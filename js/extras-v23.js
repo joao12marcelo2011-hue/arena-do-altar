@@ -1,12 +1,12 @@
 /* =====================================================================
- * Arena do Altar v2.3 — Módulo de Extras (100% Offline-First)
+ * Arena do Altar v2.3.3 — Módulo de Extras (100% Offline-First)
  *  - Áudio procedural via Web Audio API (sem arquivos externos)
- *  - Filtro "Só Pegadinhas" (#exTrapBtn) compatível com #quizMode-mc
+ *  - Duelo Relâmpago (60 s) unificado com recorde migrado
+ *  - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
  *  - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
- *  - Sessão Rápida (5 min) com ritmo real & Duelo Relâmpago (60 s)
  *  - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
- *  - Mini-player TTS fixo (pt-BR) em blocos curtos, tema claro OK
- *  - Gestos de swipe no #fcCard somente após virar (← Errei | Lembrei →)
+ *  - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
+ *  - Gestos de swipe no wrapper .fc-swipe-wrap (preserva flip 3D)
  *  - Gráfico SVG de evolução dos simulados (#tab-plano)
  *  - Gerador de Card de Conquista PNG 1080×1080 via Canvas
  * ===================================================================== */
@@ -16,6 +16,8 @@
   if (window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.__loaded) return;
 
   const DUEL_BEST_KEY = 'arena_do_altar_duel_best_v1';
+  const LEGACY_BLITZ_KEY = 'arena_do_altar_blitz_best_v1';
+  const DUEL_LAST_KEY = 'hn_blitz_last_first_v1';
 
   const THEME_PALETTES = {
     dark: {
@@ -81,14 +83,18 @@
   let duelRemain = 60;
   let duelQueue = [];
   let duelOrders = {};
+  let duelLastCorrectIndices = [];
   let duelIdx = 0;
   let duelScore = 0;
   let duelHits = 0;
+  let duelWrong = 0;
   let duelCombo = 0;
   let duelBestCombo = 0;
+  let duelPreviousBest = 0;
+  let duelBrokeRecord = false;
   let duelLocked = false;
+  let duelActive = false;
 
-  // AudioContext lazy handle
   let audioCtx = null;
 
   function getApp() {
@@ -116,19 +122,44 @@
     return THEME_PALETTES[attr] ? attr : 'dark';
   }
 
-  function getDuelBest() {
+  function readBestKey(key) {
     try {
-      const n = Number(localStorage.getItem(DUEL_BEST_KEY) || 0);
+      const n = Number(localStorage.getItem(key) || 0);
       return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
     } catch (_) {
       return 0;
     }
   }
 
+  function getDuelBest() {
+    return Math.max(readBestKey(DUEL_BEST_KEY), readBestKey(LEGACY_BLITZ_KEY));
+  }
+
   function setDuelBest(score) {
+    const clean = Math.max(0, Math.floor(Number(score) || 0));
+    const current = getDuelBest();
+    if (clean > current) {
+      try {
+        localStorage.setItem(DUEL_BEST_KEY, String(clean));
+        localStorage.setItem(LEGACY_BLITZ_KEY, String(clean));
+      } catch (_) { /* noop */ }
+      return true;
+    }
+    // Mantém ambas as chaves sincronizadas após migração
     try {
-      if (score > getDuelBest()) localStorage.setItem(DUEL_BEST_KEY, String(score));
+      if (current > 0) {
+        if (readBestKey(DUEL_BEST_KEY) < current) localStorage.setItem(DUEL_BEST_KEY, String(current));
+        if (readBestKey(LEGACY_BLITZ_KEY) < current) localStorage.setItem(LEGACY_BLITZ_KEY, String(current));
+      }
     } catch (_) { /* noop */ }
+    return false;
+  }
+
+  function notifyDuelUpdated() {
+    if (window.ALTAR_HOJE && typeof window.ALTAR_HOJE.render === 'function') {
+      window.ALTAR_HOJE.render();
+    }
+    document.dispatchEvent(new CustomEvent('altar:duel-updated', { detail: { best: getDuelBest() } }));
   }
 
   function isTrapQuestion(q) {
@@ -137,14 +168,24 @@
     if (Array.isArray(q.tags) && q.tags.some((t) => /pegadinha|trap|alerta/i.test(String(t)))) return true;
     if (q.type === 'MS') return true;
     const text = U.normalizeText(`${q.q || ''} ${q.exp || ''}`);
-    return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund)\b/.test(text);
+    return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund|divergen|gralha)\b/.test(text);
   }
 
-  function optionOrderFor(map, q, forceShuffle) {
+  function optionOrderFor(map, q, forceShuffle, avoidPos) {
     if (!map[q.id]) {
       const idxs = q.opts.map((_, i) => i);
       const shouldShuffle = q.type !== 'VF' && (forceShuffle || Boolean(getState().prefs?.shuffleOpts));
-      map[q.id] = shouldShuffle ? U.shuffle(idxs) : idxs;
+      if (!shouldShuffle) {
+        map[q.id] = idxs;
+      } else {
+        let candidate = idxs;
+        for (let attempt = 0; attempt < 12; attempt++) {
+          candidate = U.shuffle(idxs);
+          if (avoidPos == null || avoidPos < 0 || !q.ans || q.ans.length !== 1) break;
+          if (candidate.indexOf(q.ans[0]) !== avoidPos) break;
+        }
+        map[q.id] = candidate;
+      }
     }
     return map[q.id];
   }
@@ -163,226 +204,15 @@
   }
 
   function cleanTextForTts(raw) {
-    return String(raw || '')
+    const normalized = (window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.formatTextForTts === 'function')
+      ? window.ALTAR_MIDIA.formatTextForTts(raw)
+      : String(raw || '');
+    return normalized
       .replace(/cabe[cç]alho\s+e\s+reflex[aã]o[:\s-]*/gi, '')
       .replace(/t[oó]pico\s+\d+[:\s-]*/gi, '')
       .replace(/[•▪►▸★✓✕⚠️🔎]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-  }
-
-  // ==================== ESTILOS ESCOPADOS ====================
-  function injectStyles() {
-    if (U.$('#altar-extras-v23-style')) return;
-    const style = document.createElement('style');
-    style.id = 'altar-extras-v23-style';
-    style.textContent = `
-      .ex-trap-suppressed { display: none !important; }
-
-      .ex-trap-btn.is-active {
-        background: var(--warn-bg, rgba(245, 158, 11, 0.16)) !important;
-        border-color: var(--warn-border, rgba(245, 158, 11, 0.55)) !important;
-        color: var(--warn, #f59e0b) !important;
-        font-weight: 700;
-      }
-
-      .ex-hub-bar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 10px 0 14px;
-        padding: 10px 12px;
-        border-radius: 14px;
-        background: var(--surface, rgba(255,255,255,0.04));
-        border: 1px solid var(--border, rgba(255,255,255,0.12));
-        align-items: center;
-      }
-      .ex-hub-label {
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        font-weight: 700;
-        color: var(--gold, #e5b858);
-        margin-right: auto;
-      }
-      .ex-hub-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-
-      .ex-trap-panel {
-        margin-top: 8px;
-        padding: 14px;
-        border-radius: 14px;
-        background: var(--surface, rgba(255,255,255,0.04));
-        border: 1px solid var(--warn-border, rgba(245, 158, 11, 0.4));
-      }
-
-      /* Barra de progresso + barra fixa no modal de lição */
-      .ex-modal-progress-wrap {
-        position: sticky;
-        top: -16px;
-        z-index: 6;
-        height: 4px;
-        margin: -4px 0 10px;
-        border-radius: 999px;
-        background: var(--border, rgba(148,163,184,0.22));
-        overflow: hidden;
-      }
-      .ex-modal-progress-bar {
-        height: 100%;
-        width: 0%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, var(--gold, #e5b858), var(--teal, #2dc4b6));
-        transition: width 0.08s linear;
-      }
-      .ex-modal-sticky-bar {
-        position: sticky;
-        bottom: -16px;
-        z-index: 6;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-        justify-content: space-between;
-        margin: 14px -4px -4px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        background: var(--surface, #101b32);
-        border: 1px solid var(--border, rgba(148,163,184,0.25));
-        box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.18);
-      }
-
-      /* Mini-player TTS */
-      .ex-tts-player {
-        position: fixed;
-        left: 50%;
-        bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
-        transform: translateX(-50%);
-        z-index: 950;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        max-width: min(94vw, 520px);
-        width: max-content;
-        padding: 9px 12px;
-        border-radius: 999px;
-        background: var(--surface, #101b32);
-        color: var(--text, #f5f1e8);
-        border: 1px solid var(--gold, #e5b858);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
-      }
-      .ex-tts-player.hidden { display: none !important; }
-      .ex-tts-meta {
-        font-size: 0.78rem;
-        line-height: 1.2;
-        max-width: 190px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        color: var(--text);
-      }
-      .ex-tts-btn {
-        min-width: 34px;
-        height: 32px;
-        padding: 0 9px;
-        border-radius: 999px;
-        border: 1px solid var(--border, rgba(148,163,184,0.3));
-        background: transparent;
-        color: var(--text, #f5f1e8);
-        font-size: 0.76rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .ex-tts-btn:hover { border-color: var(--gold, #e5b858); }
-
-      /* Swipe nos flashcards */
-      .fc-stage { overflow: hidden; }
-      #fcCard { touch-action: pan-y; position: relative; }
-      .ex-swipe-badge {
-        position: absolute;
-        top: 12px;
-        z-index: 5;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.74rem;
-        font-weight: 800;
-        letter-spacing: 0.03em;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.08s linear;
-      }
-      .ex-swipe-badge.left {
-        right: 12px;
-        background: var(--bad, #ef4444);
-        color: var(--bad-ink, #fff);
-        border: 1px solid var(--bad-border, rgba(239,68,68,0.5));
-      }
-      .ex-swipe-badge.right {
-        left: 12px;
-        background: var(--ok, #22c55e);
-        color: var(--ok-ink, #fff);
-        border: 1px solid var(--ok-border, rgba(34,197,94,0.5));
-      }
-
-      /* Gráfico SVG */
-      .ex-chart-card {
-        margin-top: 12px;
-        padding: 12px;
-        border-radius: 12px;
-        background: var(--surface, rgba(255,255,255,0.03));
-        border: 1px solid var(--border, rgba(148,163,184,0.2));
-      }
-      .ex-chart-head {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 8px;
-      }
-      .ex-chart-svg {
-        display: block;
-        width: 100%;
-        height: auto;
-        max-height: 220px;
-      }
-
-      /* Duelo & Sessão rápida */
-      .ex-timer-track {
-        width: 100%;
-        height: 6px;
-        border-radius: 999px;
-        background: var(--border, rgba(148,163,184,0.22));
-        overflow: hidden;
-        margin: 8px 0 12px;
-      }
-      .ex-timer-fill {
-        height: 100%;
-        width: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, var(--teal, #2dc4b6), var(--gold, #e5b858));
-        transition: width 0.2s linear;
-      }
-      .ex-timer-fill.danger { background: var(--bad, #ef4444); }
-
-      .ex-share-preview {
-        display: block;
-        width: 100%;
-        max-width: 340px;
-        height: auto;
-        margin: 0 auto 12px;
-        border-radius: 14px;
-        border: 1px solid var(--border, rgba(148,163,184,0.25));
-      }
-
-      @media (max-width: 480px) {
-        .ex-hub-label { width: 100%; }
-        .ex-tts-meta { max-width: 120px; }
-      }
-    `;
-    document.head.appendChild(style);
   }
 
   // ==================== WEB AUDIO API (SFX) ====================
@@ -523,7 +353,7 @@
       ttsRate = next;
       U.$('#exTtsRate', bar).textContent = `${next.toFixed(1)}x`;
       if (ttsActive && !ttsPaused) {
-        window.speechSynthesis.cancel();
+        try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
         speakCurrentChunk();
       }
     });
@@ -541,7 +371,6 @@
       if (listenBtn) listenBtn.textContent = 'Ouvir';
       return;
     }
-    // Só exibe a barra flutuante quando o modal de leitura está fechado
     const showFloating = !modalOpen;
     bar.classList.toggle('hidden', !showFloating);
     document.body.classList.toggle('ex-tts-visible', showFloating);
@@ -575,8 +404,9 @@
         U.toast('Leitura concluída.');
       }
     };
-    utt.onerror = () => {
-      if (!ttsActive) return;
+    utt.onerror = (ev) => {
+      if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+      if (!ttsActive || ttsPaused) return;
       TTS.stop();
     };
     updateTtsUI();
@@ -592,7 +422,7 @@
       if (window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
         try { window.ALTAR_MIDIA.stopTts(); } catch (_) { /* noop */ }
       }
-      window.speechSynthesis.cancel();
+      try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
       ttsQueue = splitSpeechChunks(text, 240);
       if (!ttsQueue.length) {
         U.toast('Sem texto para ler.');
@@ -607,19 +437,14 @@
     pause() {
       if (!ttsActive || !('speechSynthesis' in window)) return;
       ttsPaused = true;
-      try { window.speechSynthesis.pause(); } catch (_) { /* noop */ }
+      // cancel() mantendo ttsIndex é mais confiável que pause() no Android Chrome
+      try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
       updateTtsUI();
     },
     resume() {
       if (!ttsActive || !('speechSynthesis' in window)) return;
       ttsPaused = false;
-      try {
-        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-        else speakCurrentChunk();
-      } catch (_) {
-        speakCurrentChunk();
-      }
-      updateTtsUI();
+      speakCurrentChunk();
     },
     stop() {
       ttsActive = false;
@@ -741,11 +566,10 @@
     refs.sheet.addEventListener('scroll', updateLessonScrollBar, { passive: true });
     refs.modal.addEventListener('scroll', updateLessonScrollBar, { passive: true });
 
+    // Ao fechar o modal, NÃO para o TTS: exibe o mini-player flutuante
     const obs = new MutationObserver(() => {
       updateTtsUI();
-      if (refs.modal.classList.contains('hidden')) {
-        if (ttsActive) TTS.stop();
-      } else {
+      if (!refs.modal.classList.contains('hidden')) {
         const inlineBtn = U.$('#modalMarkReadBtn', refs.modal);
         if (inlineBtn?.dataset.markRead) {
           activeLessonId = inlineBtn.dataset.markRead;
@@ -800,14 +624,14 @@
     panel.className = 'ex-trap-panel hidden';
     panel.innerHTML = `
       <div class="quiz-head" style="margin-bottom:8px;">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;" id="exTrapMeta"></div>
+        <div class="btn-row" id="exTrapMeta"></div>
         <span class="chip warn" id="exTrapProgress">0 / 0</span>
       </div>
-      <p id="exTrapQuestion" style="font-weight:700;font-size:1.02rem;margin-bottom:10px;"></p>
-      <p id="exTrapMsHint" class="muted hidden" style="font-size:0.8rem;margin-bottom:6px;">Múltipla seleção: marque todas as corretas e toque em Confirmar.</p>
-      <div id="exTrapOptions" class="options-grid" style="display:grid;gap:8px;"></div>
-      <button type="button" class="btn btn-primary btn-sm hidden" id="exTrapConfirmMS" style="margin-top:8px;">Confirmar seleção</button>
-      <div id="exTrapFeedback" class="feedback hidden" style="margin-top:10px;"></div>
+      <p id="exTrapQuestion" class="readable" style="font-weight:700;font-size:1.02rem;margin-bottom:10px;"></p>
+      <p id="exTrapMsHint" class="ms-banner hidden">Múltipla seleção: marque todas as corretas e toque em Confirmar.</p>
+      <div id="exTrapOptions" class="opts-list"></div>
+      <button type="button" class="btn btn-primary btn-sm hidden" id="exTrapConfirmMS" style="margin-top:10px;">Confirmar seleção</button>
+      <div id="exTrapFeedback" class="feedback-box hidden" style="margin-top:10px;" aria-live="polite"></div>
       <div class="btn-row" style="margin-top:12px;justify-content:space-between;">
         <div class="btn-row">
           <button type="button" class="btn btn-sm" id="exTrapPrev">← Anterior</button>
@@ -920,9 +744,10 @@
       } else if (q.type === 'MS' && trapPendingMS.has(origIdx)) {
         cls.push('selected');
       }
+      const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : letters[dispIdx];
       return `
         <button type="button" class="${cls.join(' ')}" data-torig="${origIdx}"${ansState ? ' disabled' : ''}>
-          <span class="opt-key">${letters[dispIdx]}</span>
+          <span class="opt-key">${keyLbl}</span>
           <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
         </button>
       `;
@@ -983,84 +808,157 @@
     U.$('#chapterFilter')?.addEventListener('change', () => {
       if (trapActive) rebuildTrapQueue(false);
     });
+    U.$('#typeFilter')?.addEventListener('change', () => {
+      if (trapActive) setTrapMode(false);
+    });
+    // Se clicar em "Embaralhar" enquanto Só Pegadinhas está ativo, embaralha a fila de pegadinhas
+    U.$('#btnShuffle')?.addEventListener('click', (e) => {
+      if (trapActive && (getApp()?.getQuizMode?.() || 'mc') === 'mc') {
+        e.stopImmediatePropagation();
+        rebuildTrapQueue(true);
+        U.toast('Pegadinhas embaralhadas!');
+      }
+    }, true);
+    // Sai de Só Pegadinhas ao acionar atalhos externos de quiz
+    document.addEventListener('click', (e) => {
+      if (trapActive && e.target.closest('#btnPracticeErrors, [data-quiz-lesson], #modalGoQuizBtn, #hnQuickQuiz')) {
+        setTrapMode(false);
+      }
+    }, true);
   }
 
-  // ==================== SWIPE NOS FLASHCARDS ====================
+  // ==================== SWIPE NOS FLASHCARDS (WRAPPER SEPARADO DO FLIP 3D) ====================
   function initFlashSwipe() {
     const card = U.$('#fcCard');
     if (!card || card.dataset.exSwipeBound) return;
     card.dataset.exSwipeBound = '1';
 
-    const leftBadge = document.createElement('span');
-    leftBadge.className = 'ex-swipe-badge left';
-    leftBadge.textContent = '← Errei';
-    const rightBadge = document.createElement('span');
-    rightBadge.className = 'ex-swipe-badge right';
-    rightBadge.textContent = 'Lembrei →';
-    card.appendChild(leftBadge);
-    card.appendChild(rightBadge);
+    const stage = card.closest('.fc-stage') || card.parentElement;
+    if (!stage) return;
+
+    // Envolve #fcCard para que o swipe NÃO sobrescreva o rotateY(180deg) do flip
+    let wrap = card.parentElement;
+    if (!wrap || !wrap.classList.contains('fc-swipe-wrap')) {
+      wrap = document.createElement('div');
+      wrap.id = 'fcSwipeWrap';
+      wrap.className = 'fc-swipe-wrap';
+      card.parentNode.insertBefore(wrap, card);
+      wrap.appendChild(card);
+    }
+
+    // Badges ficam na .fc-stage (fora do #fcCard 3D, sem espelhar!)
+    let leftBadge = U.$('.ex-swipe-badge.left', stage);
+    if (!leftBadge) {
+      leftBadge = document.createElement('span');
+      leftBadge.className = 'ex-swipe-badge left';
+      leftBadge.textContent = '← Errei';
+      stage.appendChild(leftBadge);
+    }
+    let rightBadge = U.$('.ex-swipe-badge.right', stage);
+    if (!rightBadge) {
+      rightBadge = document.createElement('span');
+      rightBadge.className = 'ex-swipe-badge right';
+      rightBadge.textContent = 'Lembrei →';
+      stage.appendChild(rightBadge);
+    }
 
     let startX = 0;
     let startY = 0;
     let lastDx = 0;
+    let lockedAxis = null;
+    let isFlippedAtStart = false;
     let tracking = false;
     let dragged = false;
 
     const resetVisual = () => {
-      card.style.transform = '';
-      card.style.transition = 'transform 0.18s ease';
+      wrap.classList.remove('ex-swiping');
+      wrap.classList.add('ex-snap');
+      wrap.style.transform = '';
       leftBadge.style.opacity = '0';
       rightBadge.style.opacity = '0';
-      setTimeout(() => { card.style.transition = ''; }, 200);
+      setTimeout(() => { wrap.classList.remove('ex-snap'); }, 220);
     };
 
-    card.addEventListener('touchstart', (e) => {
+    wrap.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
-      // Só permite swipe depois que a resposta do card foi revelada
-      if (!card.classList.contains('flipped')) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       lastDx = 0;
+      lockedAxis = null;
       dragged = false;
+      isFlippedAtStart = card.classList.contains('flipped');
       tracking = true;
-      card.style.transition = 'none';
+      wrap.classList.remove('ex-snap');
     }, { passive: true });
 
-    card.addEventListener('touchmove', (e) => {
+    wrap.addEventListener('touchmove', (e) => {
       if (!tracking || e.touches.length !== 1) return;
       const dx = e.touches[0].clientX - startX;
       const dy = e.touches[0].clientY - startY;
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 20) return;
-      lastDx = dx;
-      if (Math.abs(dx) > 12) dragged = true;
-      const rot = Math.max(-9, Math.min(9, dx / 18));
-      card.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
-      const strength = Math.min(1, Math.abs(dx) / 80);
-      rightBadge.style.opacity = dx > 12 ? String(strength) : '0';
-      leftBadge.style.opacity = dx < -12 ? String(strength) : '0';
-    }, { passive: true });
+
+      if (!lockedAxis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          lockedAxis = 'y';
+          tracking = false;
+          return;
+        }
+        lockedAxis = 'x';
+        wrap.classList.add('ex-swiping');
+      }
+
+      if (lockedAxis === 'x') {
+        e.preventDefault(); // evita scroll horizontal / touchcancel no Android Chrome
+        lastDx = dx;
+        if (Math.abs(dx) > 10) dragged = true;
+
+        if (!isFlippedAtStart) {
+          const gentle = dx * 0.22;
+          wrap.style.transform = `translateX(${gentle}px)`;
+          return;
+        }
+
+        const rot = Math.max(-10, Math.min(10, dx / 18));
+        wrap.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+        const strength = Math.min(1, Math.abs(dx) / 76);
+        rightBadge.style.opacity = dx > 12 ? String(strength) : '0';
+        leftBadge.style.opacity = dx < -12 ? String(strength) : '0';
+      }
+    }, { passive: false });
 
     const finish = () => {
       if (!tracking) return;
-      tracking = false;
       const dx = lastDx;
-      resetVisual();
-      if (Math.abs(dx) >= 72 && card.classList.contains('flipped')) {
-        if (dx > 0) U.$('#btnFcOk')?.click();
-        else U.$('#btnFcFail')?.click();
-      }
-      if (dragged) {
-        const suppressClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
-        card.addEventListener('click', suppressClick, { capture: true, once: true });
-        setTimeout(() => card.removeEventListener('click', suppressClick, true), 60);
-      }
+      const wasDragged = dragged;
+      const wasFlipped = isFlippedAtStart;
+      tracking = false;
+      lockedAxis = null;
       lastDx = 0;
       dragged = false;
+
+      resetVisual();
+
+      if (wasDragged) {
+        const suppressClick = (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+        };
+        card.addEventListener('click', suppressClick, { capture: true, once: true });
+        setTimeout(() => card.removeEventListener('click', suppressClick, true), 140);
+      }
+
+      if (wasFlipped && Math.abs(dx) >= 68 && card.classList.contains('flipped')) {
+        if (dx > 0) U.$('#btnFcOk')?.click();
+        else U.$('#btnFcFail')?.click();
+      } else if (!wasFlipped && Math.abs(dx) >= 48) {
+        U.toast('Toque no card para ver a resposta antes de avaliar.');
+      }
     };
 
-    card.addEventListener('touchend', finish, { passive: true });
-    card.addEventListener('touchcancel', () => {
+    wrap.addEventListener('touchend', finish, { passive: true });
+    wrap.addEventListener('touchcancel', () => {
       tracking = false;
+      lockedAxis = null;
       lastDx = 0;
       dragged = false;
       resetVisual();
@@ -1199,16 +1097,16 @@
     body.innerHTML = `
       ${progress}
       <p style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p>
-      <div style="display:grid;gap:8px;" id="exQsOpts">
+      <div class="opts-list" id="exQsOpts">
         ${order.map((origIdx, dispIdx) => `
           <button type="button" class="opt-btn${q.type === 'MS' && qsPendingMS.has(origIdx) ? ' selected' : ''}" data-qsorig="${origIdx}">
-            <span class="opt-key">${letters[dispIdx]}</span>
+            <span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : letters[dispIdx]}</span>
             <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
           </button>
         `).join('')}
       </div>
       ${q.type === 'MS' ? '<button type="button" class="btn btn-primary btn-sm" id="exQsConfirmMS" style="margin-top:8px;">Confirmar seleção</button>' : ''}
-      <div id="exQsFb" class="feedback hidden" style="margin-top:10px;"></div>
+      <div id="exQsFb" class="feedback-box hidden" style="margin-top:10px;"></div>
       <div class="btn-row hidden" id="exQsNextRow" style="margin-top:10px;">
         <button type="button" class="btn btn-primary btn-sm" id="exQsNext">Próximo →</button>
       </div>
@@ -1288,7 +1186,7 @@
     U.$('#exQsDone', body)?.addEventListener('click', closeQuickSession);
   }
 
-  // ==================== DUELO RELÂMPAGO (60s) ====================
+  // ==================== DUELO RELÂMPAGO UNIFICADO (60s) ====================
   function ensureDuelModal() {
     let el = U.$('#modalDuel');
     if (el) return el;
@@ -1302,8 +1200,8 @@
       <div class="modal-sheet" style="max-width:560px;">
         <div class="card-head">
           <div>
-            <span class="kicker">Desafio Rápido</span>
-            <h3 id="exDuelTitle">Duelo Relâmpago (60 s)</h3>
+            <span class="kicker">Duelo Relâmpago • 60s</span>
+            <h3 id="exDuelTitle">Responda rápido!</h3>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="chip gold" id="exDuelTimer">01:00</span>
@@ -1326,27 +1224,52 @@
   }
 
   function closeDuel() {
+    if (duelActive && duelScore > 0) setDuelBest(duelScore);
+    duelActive = false;
     stopDuelTimers();
     U.closeModal('#modalDuel');
+    notifyDuelUpdated();
   }
 
   function openDuel() {
+    ensureAudioCtx();
     const modal = ensureDuelModal();
     stopDuelTimers();
-    duelQueue = U.shuffle((D.QUESTIONS || []).filter((q) => q.type === 'ME' || q.type === 'VF'));
-    if (!duelQueue.length) {
+    const pool = (D.QUESTIONS || []).filter(
+      (q) => q && (q.type === 'ME' || q.type === 'VF') &&
+        Array.isArray(q.opts) && Array.isArray(q.ans) && q.ans.length === 1
+    );
+    if (!pool.length) {
       U.toast('Sem questões rápidas disponíveis.');
       return;
     }
+
+    const shuffled = U.shuffle(pool);
+    try {
+      const lastFirst = sessionStorage.getItem(DUEL_LAST_KEY);
+      if (shuffled.length > 1 && String(shuffled[0].id) === lastFirst) {
+        const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1));
+        [shuffled[0], shuffled[swapIdx]] = [shuffled[swapIdx], shuffled[0]];
+      }
+      sessionStorage.setItem(DUEL_LAST_KEY, String(shuffled[0].id));
+    } catch (_) { /* noop */ }
+
+    duelQueue = shuffled;
     duelOrders = {};
+    duelLastCorrectIndices = [];
     duelIdx = 0;
     duelRemain = 60;
     duelScore = 0;
     duelHits = 0;
+    duelWrong = 0;
     duelCombo = 0;
     duelBestCombo = 0;
+    duelPreviousBest = getDuelBest();
+    duelBrokeRecord = false;
     duelLocked = false;
+    duelActive = true;
 
+    U.$('#exDuelTitle', modal).textContent = 'Responda rápido!';
     U.$('#exDuelTimer', modal).textContent = '01:00';
     const fill = U.$('#exDuelFill', modal);
     fill.style.width = '100%';
@@ -1356,6 +1279,7 @@
     renderDuelQuestion();
 
     duelTimer = setInterval(() => {
+      if (!duelActive) return stopDuelTimers();
       duelRemain -= 1;
       U.$('#exDuelTimer', modal).textContent = U.formatTime(Math.max(0, duelRemain));
       fill.style.width = `${Math.max(0, (duelRemain / 60) * 100)}%`;
@@ -1367,26 +1291,35 @@
 
   function renderDuelQuestion() {
     const body = U.$('#exDuelBody');
-    if (!body) return;
+    if (!body || !duelActive) return;
     if (duelIdx >= duelQueue.length) {
       duelQueue = U.shuffle(duelQueue);
       duelOrders = {};
       duelIdx = 0;
     }
     const q = duelQueue[duelIdx];
-    const order = optionOrderFor(duelOrders, q, true);
+    const lastTwo = duelLastCorrectIndices.slice(-2);
+    const avoid = q.type !== 'VF' && lastTwo.length === 2 && lastTwo[0] === lastTwo[1] ? lastTwo[0] : -1;
+    const order = optionOrderFor(duelOrders, q, true, avoid);
+    if (q.type !== 'VF') {
+      duelLastCorrectIndices.push(order.indexOf(q.ans[0]));
+    }
     const letters = ['A', 'B', 'C', 'D', 'E'];
+
     body.innerHTML = `
       <div class="quiz-head" style="margin-bottom:8px;">
-        <span class="chip teal">Pontos: ${duelScore}</span>
-        <span class="chip ${duelCombo >= 3 ? 'gold' : ''}">Combo: x${Math.max(1, duelCombo)}</span>
+        <div class="btn-row">
+          <span class="chip teal" id="exDuelScoreChip">Pontos: ${duelScore}</span>
+          <span class="chip ${duelCombo >= 2 ? 'gold' : ''}">Combo: x${Math.min(4, Math.max(1, duelCombo))}</span>
+          ${duelBrokeRecord ? '<span class="chip ok">Recorde!</span>' : ''}
+        </div>
         <span class="chip">Recorde: ${getDuelBest()}</span>
       </div>
-      <p style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p>
-      <div style="display:grid;gap:8px;">
+      <p class="readable" style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p>
+      <div class="opts-list">
         ${order.map((origIdx, dispIdx) => `
           <button type="button" class="opt-btn" data-dorig="${origIdx}">
-            <span class="opt-key">${letters[dispIdx]}</span>
+            <span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || dispIdx + 1)}</span>
             <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
           </button>
         `).join('')}
@@ -1394,7 +1327,7 @@
     `;
     U.$$('[data-dorig]', body).forEach((b) => {
       b.addEventListener('click', () => {
-        if (duelLocked) return;
+        if (!duelActive || duelLocked || duelRemain <= 0) return;
         duelLocked = true;
         const orig = Number(b.dataset.dorig);
         const ok = q.ans.includes(orig);
@@ -1404,9 +1337,11 @@
           duelBestCombo = Math.max(duelBestCombo, duelCombo);
           duelHits += 1;
           duelScore += 10 * Math.min(4, Math.max(1, duelCombo));
+          if (setDuelBest(duelScore) && duelPreviousBest > 0) duelBrokeRecord = true;
           b.classList.add('correct');
           SFX.play(duelCombo >= 3 ? 'combo' : 'correct');
         } else {
+          duelWrong += 1;
           duelCombo = 0;
           b.classList.add('wrong');
           U.$$('[data-dorig]', body).forEach((x) => {
@@ -1414,28 +1349,35 @@
           });
           SFX.play('wrong');
         }
+        const sc = U.$('#exDuelScoreChip', body);
+        if (sc) sc.textContent = `Pontos: ${duelScore}`;
+
         duelNextTimeout = setTimeout(() => {
+          duelNextTimeout = null;
           duelLocked = false;
           duelIdx += 1;
-          if (duelRemain > 0) renderDuelQuestion();
-        }, 380);
+          if (duelActive && duelRemain > 0) renderDuelQuestion();
+        }, ok ? 380 : 850);
       });
     });
   }
 
   function finishDuel() {
+    duelActive = false;
     stopDuelTimers();
     SFX.play('finish');
-    const prevBest = getDuelBest();
-    const isRecord = duelScore > prevBest;
-    setDuelBest(duelScore);
+    const isRecord = setDuelBest(duelScore) || (duelBrokeRecord && duelScore > 0);
+    const best = getDuelBest();
+    notifyDuelUpdated();
+    const titleEl = U.$('#exDuelTitle');
+    if (titleEl) titleEl.textContent = isRecord && duelScore > 0 ? 'Novo recorde!' : 'Fim do duelo!';
     const body = U.$('#exDuelBody');
     if (!body) return;
     body.innerHTML = `
       <div class="study-block" style="text-align:center;">
-        <span class="chip ${isRecord ? 'gold' : 'teal'}" style="margin-bottom:8px;">${isRecord ? 'Novo recorde!' : 'Fim do duelo!'}</span>
+        <span class="chip ${isRecord && duelScore > 0 ? 'gold' : 'teal'}" style="margin-bottom:8px;">${isRecord && duelScore > 0 ? 'Novo recorde!' : 'Tempo esgotado!'}</span>
         <h3 style="font-size:1.5rem;margin-bottom:6px;">${duelScore} pts</h3>
-        <p class="muted" style="margin-bottom:12px;">${duelHits} acertos • Maior combo: x${Math.max(1, duelBestCombo)} • Recorde: ${getDuelBest()} pts</p>
+        <p class="muted" style="margin-bottom:12px;">${duelHits} acertos • ${duelWrong} erros • Maior combo: x${Math.max(1, duelBestCombo)} • Recorde: ${best} pts</p>
         <div class="btn-row" style="justify-content:center;">
           <button type="button" class="btn btn-primary btn-sm" id="exDuelAgain">Jogar novamente</button>
           <button type="button" class="btn btn-sm btn-teal" id="exDuelCard">Card de conquista</button>
@@ -1457,7 +1399,7 @@
     if (!card) {
       card = document.createElement('div');
       card.id = 'examEvoCard';
-      card.className = 'ex-chart-card';
+      card.className = 'ex-chart-wrap';
       histEl.parentElement.insertBefore(card, histEl);
     }
 
@@ -1467,7 +1409,7 @@
 
     if (!hist.length) {
       card.innerHTML = `
-        <div class="ex-chart-head">
+        <div class="quiz-head" style="align-items:center;margin-bottom:6px;">
           <strong style="font-size:0.9rem;">Evolução nos Simulados</strong>
           <button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button>
         </div>
@@ -1519,7 +1461,7 @@
     }).join('');
 
     card.innerHTML = `
-      <div class="ex-chart-head">
+      <div class="quiz-head" style="align-items:center;margin-bottom:8px;">
         <div>
           <strong style="font-size:0.9rem;">Evolução nos Simulados</strong>
           <span class="chip gold" style="margin-left:6px;">Última: ${U.escapeHtml(String(lastGrade))}</span>
@@ -1586,11 +1528,11 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.gold;
     ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText('VESTIBULAR BÍBLICO 2027 • LEVÍTICO & MALAQUIAS', 540, 152);
+    ctx.fillText('VESTIBULAR BÍBLICO 2027 • LEVÍTICO & MALAQUIAS', 540, 152, 880);
 
     ctx.fillStyle = pal.text;
     ctx.font = '700 72px Georgia, "Times New Roman", serif';
-    ctx.fillText('Arena do Altar', 540, 240);
+    ctx.fillText('Arena do Altar', 540, 240, 880);
 
     drawRoundRect(ctx, 290, 276, 500, 62, 31);
     ctx.fillStyle = pal.pill;
@@ -1601,11 +1543,11 @@
 
     ctx.fillStyle = pal.gold;
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Nível ${lvl.level} • ${lvl.rank}`, 540, 317);
+    ctx.fillText(`Nível ${lvl.level} • ${lvl.rank}`, 540, 317, 460);
 
     ctx.fillStyle = pal.muted;
     ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${state.xp || 0} XP acumulados • Prontidão ${ready}%`, 540, 392);
+    ctx.fillText(`${state.xp || 0} XP acumulados • Prontidão ${ready}%`, 540, 392, 860);
 
     drawRoundRect(ctx, 180, 418, 720, 20, 10);
     ctx.fillStyle = pal.track;
@@ -1624,7 +1566,7 @@
       { label: 'ACERTOS', value: String(state.totalCorrect || 0), color: pal.text },
       { label: 'SEQUÊNCIA', value: `${state.streak || 0} (máx. ${state.bestStreak || 0})`, color: pal.gold },
       { label: 'LIÇÕES LIDAS', value: `${(state.readLessons || []).length}/${D.LESSONS.length}`, color: pal.text },
-      { label: 'PRONTIDÃO', value: `${ready}%`, color: pal.teal },
+      { label: 'DUELO (RECORDE)', value: `${getDuelBest()} pts`, color: pal.teal },
       { label: 'ÚLTIMO SIMULADO', value: String(lastGrade), color: pal.gold }
     ];
 
@@ -1650,16 +1592,16 @@
 
       ctx.fillStyle = pal.muted;
       ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-      ctx.fillText(st.label, x + boxW / 2, y + 48);
+      ctx.fillText(st.label, x + boxW / 2, y + 48, boxW - 28);
 
       ctx.fillStyle = st.color;
-      ctx.font = '700 44px system-ui, -apple-system, sans-serif';
-      ctx.fillText(st.value, x + boxW / 2, y + 104);
+      ctx.font = '700 42px system-ui, -apple-system, sans-serif';
+      ctx.fillText(st.value, x + boxW / 2, y + 104, boxW - 28);
     });
 
     ctx.fillStyle = pal.muted;
     ctx.font = '500 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.3`, 540, 976);
+    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.3.3`, 540, 976, 880);
 
     return canvas;
   }
@@ -1745,7 +1687,7 @@
       bar.id = 'exHubBar';
       bar.className = 'ex-hub-bar';
       bar.innerHTML = `
-        <span class="ex-hub-label">Treinos rápidos v2.3</span>
+        <span class="ex-hub-label">Treinos rápidos v2.3.3</span>
         <div class="ex-hub-actions">
           <button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button>
           <button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button>
@@ -1786,8 +1728,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!U.$('#modalQuickSession')?.classList.contains('hidden')) stopQuickTimer();
-        if (!U.$('#modalDuel')?.classList.contains('hidden')) stopDuelTimers();
-        if (ttsActive && U.$('#modalLesson')?.classList.contains('hidden')) TTS.stop();
+        if (!U.$('#modalDuel')?.classList.contains('hidden')) closeDuel();
       }
     });
   }
@@ -1795,9 +1736,10 @@
   // ==================== API PÚBLICA & BOOT ====================
   window.ALTAR_EXTRAS = {
     __loaded: true,
-    version: '2.3',
+    version: '2.3.3',
     openQuickSession,
     openDuel,
+    getDuelBest,
     openShareCard,
     setTrapMode,
     renderExamChart
@@ -1809,7 +1751,9 @@
     S = window.ALTAR_STORAGE;
     if (!U || !D || !S) return;
 
-    injectStyles();
+    // Sincroniza eventual recorde legado (220 pts etc.) já no arranque
+    setDuelBest(getDuelBest());
+
     bindAudioHooks();
     injectLaunchers();
     initLessonSync();
