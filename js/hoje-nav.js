@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar 2.0 — Hoje + 5 Abas + 4 Temas + Duelo Relâmpago (60s)
+   Arena do Altar v2.0.1 — Hoje + 5 Abas + 4 Temas + Duelo Relâmpago (60s)
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
    ===================================================================== */
 (function () {
@@ -70,6 +70,7 @@
 
   let activeBottomKey = 'hoje';
   let ignoringObserver = false;
+  let syncingTheme = false;
   let rafQueued = false;
   let homeSection = null;
   let bottomNav = null;
@@ -80,6 +81,7 @@
   // Estado do Duelo Relâmpago (60s)
   let blitzBackdrop = null;
   let blitzTimerId = null;
+  let blitzAdvanceId = null;
   let blitzState = null;
 
   function dateKeyFromDate(d) {
@@ -111,19 +113,22 @@
     return document.documentElement.getAttribute('data-theme') || 'dark';
   }
 
-  function applyTheme(themeId) {
+  function applyTheme(themeId, persist = true) {
     const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
+    syncingTheme = true;
     document.documentElement.setAttribute('data-theme', t.id);
     document.body.setAttribute('data-theme', t.id);
     const meta = U.$('#metaThemeColor');
     if (meta) meta.setAttribute('content', t.meta);
-    try { localStorage.setItem(THEME_KEY, t.id); } catch (_) { /* noop */ }
-
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, t.id); } catch (_) { /* noop */ }
+    }
     if (homeSection) {
       U.$$('[data-hn-theme]', homeSection).forEach((btn) => {
         btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
       });
     }
+    queueMicrotask(() => { syncingTheme = false; });
   }
 
   function getBlitzBest() {
@@ -336,12 +341,18 @@
       clearInterval(blitzTimerId);
       blitzTimerId = null;
     }
+    if (blitzAdvanceId) {
+      clearTimeout(blitzAdvanceId);
+      blitzAdvanceId = null;
+    }
   }
 
   function closeBlitz() {
+    if (blitzState) setBlitzBest(blitzState.score);
     stopBlitzTimer();
     blitzState = null;
     if (blitzBackdrop) blitzBackdrop.classList.add('hidden');
+    renderHoje();
   }
 
   function shuffleArray(arr) {
@@ -354,9 +365,13 @@
   }
 
   function startBlitz() {
-    const pool = (D.QUESTIONS || []).filter((q) => q && (q.type === 'ME' || q.type === 'VF') && Array.isArray(q.opts) && Array.isArray(q.ans) && q.ans.length === 1);
+    const pool = (D.QUESTIONS || []).filter(
+      (q) => q && (q.type === 'ME' || q.type === 'VF') &&
+        Array.isArray(q.opts) && Array.isArray(q.ans) && q.ans.length === 1
+    );
     if (pool.length === 0) return;
 
+    stopBlitzTimer();
     blitzState = {
       pool: shuffleArray(pool),
       idx: 0,
@@ -366,7 +381,9 @@
       wrong: 0,
       combo: 0,
       maxCombo: 0,
-      locked: false
+      brokeRecord: false,
+      locked: false,
+      currentOpts: []
     };
 
     if (!blitzBackdrop) {
@@ -395,19 +412,26 @@
       });
     }
 
+    U.$('#hnBlitzTitle', blitzBackdrop).textContent = 'Responda rápido!';
     blitzBackdrop.classList.remove('hidden');
     renderBlitzQuestion();
 
-    stopBlitzTimer();
     blitzTimerId = setInterval(() => {
       if (!blitzState) return stopBlitzTimer();
       blitzState.timeLeft -= 1;
       const pct = Math.max(0, (blitzState.timeLeft / 60) * 100);
       const fill = U.$('#hnBlitzFill', blitzBackdrop);
       const timeEl = U.$('#hnBlitzTime', blitzBackdrop);
-      if (fill) fill.style.width = `${pct}%`;
-      if (timeEl) timeEl.textContent = `${Math.max(0, blitzState.timeLeft)}s`;
-
+      if (fill) {
+        fill.style.width = `${pct}%`;
+        fill.style.background =
+          blitzState.timeLeft <= 10 ? 'var(--bad)' :
+          blitzState.timeLeft <= 25 ? 'var(--gold-bright)' : 'var(--ok)';
+      }
+      if (timeEl) {
+        timeEl.textContent = `${Math.max(0, blitzState.timeLeft)}s`;
+        timeEl.className = `chip ${blitzState.timeLeft <= 10 ? 'bad' : blitzState.timeLeft <= 25 ? 'gold' : 'ok'}`;
+      }
       if (blitzState.timeLeft <= 0) {
         stopBlitzTimer();
         renderBlitzSummary();
@@ -420,73 +444,95 @@
     const q = blitzState.pool[blitzState.idx % blitzState.pool.length];
     const body = U.$('#hnBlitzBody', blitzBackdrop);
     const pct = Math.max(0, (blitzState.timeLeft / 60) * 100);
-    const comboTxt = blitzState.combo >= 2 ? `Combo ×${Math.min(4, blitzState.combo)}` : 'Sem combo';
+    const barColor =
+      blitzState.timeLeft <= 10 ? 'var(--bad)' :
+      blitzState.timeLeft <= 25 ? 'var(--gold-bright)' : 'var(--ok)';
+
+    // Embaralha as alternativas (mantém Verdadeiro/Falso na ordem natural)
+    const rawOpts = q.opts.map((label, origIdx) => ({
+      label,
+      isCorrect: origIdx === q.ans[0]
+    }));
+    const opts = q.type === 'VF' ? rawOpts : shuffleArray(rawOpts);
+    blitzState.currentOpts = opts;
+
+    const comboBadge = blitzState.combo >= 2
+      ? `<span class="chip teal">Combo ×${Math.min(4, blitzState.combo)}</span>`
+      : blitzState.combo === 1
+        ? '<span class="chip">1 seguida</span>'
+        : '';
 
     body.innerHTML = `
       <div class="quiz-head" style="margin-bottom:4px;">
         <div class="btn-row">
           <span class="chip gold" id="hnBlitzScore">${blitzState.score} pts</span>
-          <span class="chip teal">${comboTxt}</span>
+          ${comboBadge}
+          ${blitzState.brokeRecord ? '<span class="chip ok">Recorde!</span>' : ''}
         </div>
-        <span class="chip ${blitzState.timeLeft <= 10 ? 'bad' : 'ok'}" id="hnBlitzTime">${blitzState.timeLeft}s</span>
+        <span class="chip ${blitzState.timeLeft <= 10 ? 'bad' : blitzState.timeLeft <= 25 ? 'gold' : 'ok'}" id="hnBlitzTime">${blitzState.timeLeft}s</span>
       </div>
-      <div class="hn-blitz-timer"><div class="hn-blitz-timer-fill" id="hnBlitzFill" style="width:${pct}%;"></div></div>
+      <div class="hn-blitz-timer"><div class="hn-blitz-timer-fill" id="hnBlitzFill" style="width:${pct}%;background:${barColor};"></div></div>
       <p class="readable" style="margin-bottom:10px;font-weight:600;">${U.escapeHtml(q.q)}</p>
       <div class="opts-list">
-        ${q.opts.map((opt, i) => `
-          <button type="button" class="opt-btn" data-blitz-opt="${i}">${U.escapeHtml(opt)}</button>
+        ${opts.map((opt, i) => `
+          <button type="button" class="opt-btn" data-blitz-opt="${i}">${U.escapeHtml(opt.label)}</button>
         `).join('')}
       </div>
     `;
 
     U.$$('[data-blitz-opt]', body).forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (!blitzState || blitzState.locked) return;
+        if (!blitzState || blitzState.locked || blitzState.timeLeft <= 0) return;
         blitzState.locked = true;
-        const chosen = Number(btn.dataset.blitzOpt);
-        const right = q.ans[0];
+        const chosenIdx = Number(btn.dataset.blitzOpt);
+        const chosen = blitzState.currentOpts[chosenIdx];
+        const rightIdx = blitzState.currentOpts.findIndex((o) => o.isCorrect);
+        const isRight = Boolean(chosen && chosen.isCorrect);
 
-        if (chosen === right) {
+        if (isRight) {
           blitzState.correct += 1;
           blitzState.combo += 1;
           blitzState.maxCombo = Math.max(blitzState.maxCombo, blitzState.combo);
           const mult = Math.min(4, blitzState.combo);
           blitzState.score += 10 * mult;
+          if (setBlitzBest(blitzState.score)) blitzState.brokeRecord = true;
           btn.classList.add('correct');
         } else {
           blitzState.wrong += 1;
           blitzState.combo = 0;
           btn.classList.add('wrong');
-          const rightBtn = U.$(`[data-blitz-opt="${right}"]`, body);
+          const rightBtn = U.$(`[data-blitz-opt="${rightIdx}"]`, body);
           if (rightBtn) rightBtn.classList.add('correct');
         }
 
         const scoreEl = U.$('#hnBlitzScore', blitzBackdrop);
         if (scoreEl) scoreEl.textContent = `${blitzState.score} pts`;
 
-        setTimeout(() => {
+        if (blitzAdvanceId) clearTimeout(blitzAdvanceId);
+        blitzAdvanceId = setTimeout(() => {
+          blitzAdvanceId = null;
           if (!blitzState || blitzState.timeLeft <= 0) return;
           blitzState.idx += 1;
           blitzState.locked = false;
           renderBlitzQuestion();
-        }, 420);
+        }, isRight ? 380 : 950);
       });
     });
   }
 
   function renderBlitzSummary() {
     if (!blitzState || !blitzBackdrop) return;
-    const isRecord = setBlitzBest(blitzState.score);
+    if (setBlitzBest(blitzState.score)) blitzState.brokeRecord = true;
     const best = getBlitzBest();
     const body = U.$('#hnBlitzBody', blitzBackdrop);
-    U.$('#hnBlitzTitle', blitzBackdrop).textContent = isRecord ? 'Novo Recorde!' : 'Tempo esgotado!';
+    U.$('#hnBlitzTitle', blitzBackdrop).textContent = blitzState.brokeRecord ? 'Novo Recorde!' : 'Tempo esgotado!';
 
     body.innerHTML = `
       <div class="card card-gold" style="margin-bottom:12px;">
         <div class="kpi-row">
           <div class="kpi"><span class="kpi-lbl">Pontos</span><span class="kpi-val gold">${blitzState.score}</span></div>
           <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok">${blitzState.correct}</span></div>
-          <div class="kpi"><span class="kpi-lbl">Combo Máx</span><span class="kpi-val teal">×${Math.min(4, Math.max(1, blitzState.maxCombo))}</span></div>
+          <div class="kpi"><span class="kpi-lbl">Erros</span><span class="kpi-val" style="color:var(--bad);">${blitzState.wrong}</span></div>
           <div class="kpi"><span class="kpi-lbl">Recorde</span><span class="kpi-val">${best}</span></div>
         </div>
       </div>
@@ -497,15 +543,13 @@
     `;
 
     U.$('#hnBlitzAgain', body)?.addEventListener('click', startBlitz);
-    U.$('#hnBlitzDone', body)?.addEventListener('click', () => {
-      closeBlitz();
-      renderHoje();
-    });
+    U.$('#hnBlitzDone', body)?.addEventListener('click', closeBlitz);
   }
 
   /* ==================== BOTTOM SHEET ==================== */
   function openSheet(kind) {
     if (!sheetBackdrop || !sheetTitle || !sheetList) return;
+    U.$('.toast')?.classList.remove('show');
     const state = S.load();
     const errCount = Object.keys(state.errors || {}).length;
 
@@ -552,7 +596,7 @@
         },
         {
           title: 'Plano, Medalhas & Backup',
-          sub: 'Cronograma, preferências, JSON e diagnóstico PWA',
+          sub: 'Cronograma, JSON e diagnóstico PWA',
           icon: 'calendar',
           tone: '',
           badge: '',
@@ -612,9 +656,9 @@
 
   function syncVersionLabels() {
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v2.0 Santuário';
+    if (diag) diag.textContent = 'v2.0.1 Santuário';
     const footerStrong = U.$('.site-footer strong');
-    if (footerStrong) footerStrong.textContent = 'Arena do Altar 2.0';
+    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.0.1';
   }
 
   function renderHoje() {
@@ -627,7 +671,8 @@
     const sched = D.SCHEDULE_ITEMS || [];
     const totalQ = (D.QUESTIONS || []).length;
     const verse = getDailyVerse();
-    const currentTheme = getSavedTheme();
+    const htmlTheme = document.documentElement.getAttribute('data-theme');
+    const currentTheme = THEMES.some((t) => t.id === htmlTheme) ? htmlTheme : getSavedTheme();
     const blitzBest = getBlitzBest();
 
     const goal = Math.max(1, Number(state.prefs?.dailyGoal) || 10);
@@ -788,7 +833,7 @@
               let metaTxt = 'Não treinada';
               let statusCls = '';
               if (st.answered > 0) {
-                metaTxt = `${acc}% acertos`;
+                metaTxt = `${acc}% (${st.correct}/${st.answered})`;
                 if (acc >= 75) statusCls = ' is-done';
                 else if (acc < 50) statusCls = ' is-low';
               } else if (isRead) {
@@ -981,10 +1026,27 @@
       if (el) kpiObserver.observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
     });
 
+    // Mantém os 4 botões de tema sincronizados se o usuário clicar no ícone do topo
+    const themeObserver = new MutationObserver(() => {
+      if (syncingTheme) return;
+      const htmlTheme = document.documentElement.getAttribute('data-theme');
+      if (htmlTheme && THEMES.some((t) => t.id === htmlTheme)) {
+        applyTheme(htmlTheme, true);
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) scheduleRender();
     });
     window.addEventListener('focus', scheduleRender);
+
+    // Garante que o badge vermelho de erros apareça logo na abertura
+    window.addEventListener('load', scheduleRender, { once: true });
+    setTimeout(scheduleRender, 180);
 
     showHoje();
   }
