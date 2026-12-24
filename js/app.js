@@ -1,10 +1,17 @@
 /* =====================================================================
  * Arena do Altar v1.2 — Controlador Principal (100% Offline-First)
- * Correções v1.2:
- *  - Elimina exploits de XP infinito (lições, plano, pares, cronologia, resposta curta e flashcards)
- *  - Curva de XP integrada com storage.js (rank + nextIn consistentes)
- *  - Bônus de combo (+5 XP a cada 5 acertos seguidos no Quiz)
- *  - Modal de referências integrado com js/textos-estudo.js
+ * Correções v1.2 (revisão completa):
+ *  - Anti-exploit em lições, plano, pares, cronologia, resposta curta e flashcards
+ *  - Bloqueio de XP ao usar "Revelar resposta" na Resposta Curta
+ *  - Tolerância Levenshtein desativada em respostas puramente numéricas (ex.: 1440, 56)
+ *  - Flashcards "Do Quiz" com alternativas A–D na frente e reset 3D sem flash (.no-anim)
+ *  - Filtros exclusivos de Quiz (tipo / embaralhar A–D) ocultos fora do modo MC
+ *  - Botão Embaralhar funciona no modo ativo (Quiz, Curta ou Flashcards)
+ *  - Treinar erros limpa travas anteriores da sessão nas questões erradas
+ *  - Countdown compara datas locais sem erro de fuso/horário no dia da prova
+ *  - Simulado salva flags, remove erros dominados e preserva numeração no Gabarito
+ *  - Backup/Reset sincronizam todas as abas e timers ativos
+ *  - Modal de referências normaliza traços/espaços + Escape fecha só o topo
  * ===================================================================== */
 (function () {
   'use strict';
@@ -15,12 +22,14 @@
   const A = window.ALTAR_AUTH;
 
   let state = S.load();
+  let storageWarned = false;
 
   // Quiz state
+  let currentQuizMode = 'mc';
   let mcQueue = [];
   let mcIdx = 0;
-  let mcAnsweredMap = {};   // { qId: { selected: [], ok: bool, xpEarned: num } }
-  let mcOptionOrder = {};   // { qId: [origIdx...] }
+  let mcAnsweredMap = {};
+  let mcOptionOrder = {};
   let mcPendingMS = new Set();
   let practiceErrorsOnly = false;
 
@@ -28,6 +37,7 @@
   let shortQueue = [];
   let shortIdx = 0;
   let shortAnsweredSet = new Set();
+  let shortRevealedSet = new Set();
 
   // Flashcards state
   let fcSource = 'fast';
@@ -64,25 +74,96 @@
   let deferredInstallPrompt = null;
   let swRegistration = null;
 
-  function ensureClaimedToday() {
+  function ensureToday() {
     const today = U.todayKey();
+    if (state.goalDate !== today) {
+      state.goalDate = today;
+      state.goalDone = 0;
+    }
     if (!state.claimed || typeof state.claimed !== 'object') {
       state.claimed = {
-        lessons: [], schedule: [], quizFirst: [],
-        dailyDate: today, pairRounds: [], chronoRounds: [], shortPaid: []
+        lessons: [],
+        schedule: [],
+        quizFirst: [],
+        dailyDate: today,
+        pairRounds: [],
+        chronoRounds: [],
+        shortPaid: [],
+        flashPaid: []
       };
     } else if (state.claimed.dailyDate !== today) {
       state.claimed.dailyDate = today;
       state.claimed.pairRounds = [];
       state.claimed.chronoRounds = [];
       state.claimed.shortPaid = [];
+      state.claimed.flashPaid = [];
+    } else if (!Array.isArray(state.claimed.flashPaid)) {
+      state.claimed.flashPaid = [];
     }
   }
 
+  function safeSave() {
+    const ok = S.save(state);
+    if (!ok && !storageWarned) {
+      storageWarned = true;
+      U.toast('Aviso: armazenamento local indisponível ou cheio.');
+    }
+    return ok;
+  }
+
   function persist() {
-    S.save(state);
+    ensureToday();
+    safeSave();
     renderHeaderKPIs();
     updateDiagnostics();
+  }
+
+  function normalizeRefKey(raw) {
+    return String(raw || '')
+      .replace(/[–—−]/g, '-')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+  }
+
+  function getShortId(s) {
+    if (s && s.id) return String(s.id);
+    const slug = U.normalizeText(`${s?.ch || ''}_${s?.q || ''}`).slice(0, 48);
+    return `SH_${slug}`;
+  }
+
+  function normalizeShortInput(raw) {
+    const cleaned = String(raw || '')
+      .replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2')
+      .replace(/\ba\s*\.\s*c\s*\.?/gi, 'ac')
+      .replace(/\bd\s*\.\s*c\s*\.?/gi, 'dc')
+      .trim();
+    return U.normalizeText(cleaned);
+  }
+
+  function isShortMatch(raw, acceptedList) {
+    const norm = normalizeShortInput(raw);
+    if (!norm) return false;
+    return (acceptedList || []).some((acc) => {
+      const aNorm = normalizeShortInput(acc);
+      if (!aNorm) return false;
+      if (norm === aNorm) return true;
+      // Números puros exigem correspondência exata (evita 55 ≈ 56 ou 1441 ≈ 1440)
+      if (/^\d+$/.test(aNorm)) return false;
+      if (aNorm.length >= 4 && /[a-z]/.test(aNorm)) {
+        return U.levenshtein(norm, aNorm) <= 1;
+      }
+      return false;
+    });
+  }
+
+  function formatQuizFlashFront(q) {
+    if (!q) return '';
+    if ((q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length) {
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const lines = q.opts.map((opt, i) => `${letters[i]}) ${opt}`);
+      return `${q.q}\n\n${lines.join('\n')}`;
+    }
+    return q.q;
   }
 
   // ==================== TEMA, FONTE & PREFERÊNCIAS ====================
@@ -126,13 +207,16 @@
     const pill = U.$('#countdownPill');
     if (!pill) return;
     const raw = state.prefs.examDate;
-    if (!raw) {
+    const m = String(raw || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) {
       pill.textContent = '100% Offline • Local';
       return;
     }
-    const target = new Date(`${raw}T14:00:00`);
+    const targetDay = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     const now = new Date();
-    const diffDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const todayDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((targetDay.getTime() - todayDay.getTime()) / (1000 * 60 * 60 * 24));
+
     if (Number.isNaN(diffDays)) {
       pill.textContent = '100% Offline • Local';
     } else if (diffDays > 1) {
@@ -148,6 +232,7 @@
 
   // ==================== HEADER & KPIs ====================
   function renderHeaderKPIs() {
+    ensureToday();
     const lvl = S.getLevelInfo(state.xp);
     const ready = S.getReadiness(state, D.LESSONS.length, D.SCHEDULE_ITEMS.length);
     const acc = state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
@@ -158,7 +243,11 @@
     const elBar = U.$('#xpBar');
     const elWrap = U.$('#xpBarWrap');
     if (elLvl) elLvl.textContent = String(lvl.level);
-    if (elRank) elRank.textContent = `${lvl.rank} — Faltam ${lvl.nextIn} XP para Nível ${lvl.level + 1}`;
+    if (elRank) {
+      elRank.textContent = lvl.isMax
+        ? `${lvl.rank} — Nível máximo alcançado!`
+        : `${lvl.rank} — Faltam ${lvl.nextIn} XP para Nível ${lvl.level + 1}`;
+    }
     if (elLbl) elLbl.textContent = `${state.xp} XP • Prontidão ${ready}%`;
     if (elBar) elBar.style.width = `${lvl.pct}%`;
     if (elWrap) elWrap.setAttribute('aria-valuenow', String(lvl.pct));
@@ -256,6 +345,8 @@
         const cf = U.$('#chapterFilter');
         if (cf) cf.value = ch;
         rebuildMcQueue();
+        rebuildShortQueue();
+        rebuildFlashQueue();
         switchTab('quiz');
         switchQuizMode('mc');
       });
@@ -263,7 +354,7 @@
   }
 
   function toggleLessonRead(id) {
-    ensureClaimedToday();
+    ensureToday();
     const idx = state.readLessons.indexOf(id);
     if (idx === -1) {
       state.readLessons.push(id);
@@ -284,7 +375,7 @@
   }
 
   function openLessonModal(id) {
-    ensureClaimedToday();
+    ensureToday();
     const l = D.LESSONS.find((x) => x.id === id);
     if (!l) return;
     if (U.$('#modalLessonKicker')) U.$('#modalLessonKicker').textContent = `Lição ${l.numero} • ${l.livro} • ${l.referencia}`;
@@ -320,6 +411,8 @@
         practiceErrorsOnly = false;
         if (U.$('#chapterFilter')) U.$('#chapterFilter').value = l.id;
         rebuildMcQueue();
+        rebuildShortQueue();
+        rebuildFlashQueue();
         switchTab('quiz');
         switchQuizMode('mc');
       });
@@ -327,8 +420,16 @@
     U.openModal('#modalLesson');
   }
 
+  function lookupByNormalizedKey(map, ref) {
+    if (!map || typeof map !== 'object') return null;
+    if (map[ref]) return map[ref];
+    const target = normalizeRefKey(ref);
+    const matchKey = Object.keys(map).find((k) => normalizeRefKey(k) === target);
+    return matchKey ? map[matchKey] : null;
+  }
+
   function openRefModal(ref) {
-    const rich = window.ALTAR_TEXTOS && window.ALTAR_TEXTOS[ref];
+    const rich = lookupByNormalizedKey(window.ALTAR_TEXTOS, ref);
     if (U.$('#modalRefTitle')) U.$('#modalRefTitle').textContent = rich ? rich.titulo : ref;
     const body = U.$('#modalRefBody');
     if (!body) return;
@@ -345,18 +446,21 @@
         </div>
         <div class="study-block" style="margin-bottom:0;">
           <h4>Pontos-Chave de Prova</h4>
-          <ul>${rich.pontos.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
+          <ul>${(rich.pontos || []).map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
         </div>
       `;
     } else {
-      const text = D.BIBLICAL_REFS[ref] || 'Referência citada na apostila oficial — confira na sua Bíblia de estudo.';
-      body.innerHTML = `<div class="study-block"><p>${U.escapeHtml(text)}</p></div>`;
+      const text =
+        lookupByNormalizedKey(D.BIBLICAL_REFS, ref) ||
+        'Referência citada na apostila oficial — confira na sua Bíblia de estudo.';
+      body.innerHTML = `<div class="study-block" style="margin-bottom:0;"><p>${U.escapeHtml(text)}</p></div>`;
     }
     U.openModal('#modalRef');
   }
 
   function renderAltar(activeId = 'altar-holocausto') {
-    const place = D.ALTAR_PLACES.find((p) => p.id === activeId) || D.ALTAR_PLACES[2];
+    if (!Array.isArray(D.ALTAR_PLACES) || !D.ALTAR_PLACES.length) return;
+    const place = D.ALTAR_PLACES.find((p) => p.id === activeId) || D.ALTAR_PLACES[0];
     U.$$('.altar-pin').forEach((pin) => {
       pin.classList.toggle('active', pin.dataset.place === place.id);
     });
@@ -533,7 +637,19 @@
     });
     D.GLOSSARY.forEach((g) => {
       if (U.normalizeText(`${g.termo} ${g.def}`).includes(q)) {
-        hits.push({ tag: `Glossário (${g.idioma})`, title: g.termo, sub: g.def, action: () => { switchAtlas('glossario'); U.$('#glossarySearch').value = g.termo; renderGlossary(); } });
+        hits.push({
+          tag: `Glossário (${g.idioma})`,
+          title: g.termo,
+          sub: g.def,
+          action: () => {
+            switchAtlas('glossario');
+            const gf = U.$('#glossaryFilter');
+            if (gf) gf.value = 'all';
+            const gs = U.$('#glossarySearch');
+            if (gs) gs.value = g.termo;
+            renderGlossary();
+          }
+        });
       }
     });
     D.ALERTS.forEach((a) => {
@@ -579,10 +695,20 @@
   }
 
   function switchQuizMode(mode) {
+    currentQuizMode = mode;
     U.$$('[data-qmode]').forEach((b) => b.classList.toggle('active', b.dataset.qmode === mode));
     ['mc', 'short', 'flash'].forEach((m) => U.$(`#quizMode-${m}`)?.classList.toggle('hidden', m !== mode));
+
+    // Oculta filtros exclusivos do modo Múltipla Escolha fora do Quiz MC
+    const isMc = mode === 'mc';
+    U.$('#typeFilter')?.classList.toggle('hidden', !isMc);
+    U.$('#chkShuffleOptsWrap')?.classList.toggle('hidden', !isMc);
+
     if (mode === 'short') renderShort();
-    if (mode === 'flash') { rebuildFlashQueue(); renderFlash(); }
+    if (mode === 'flash') {
+      rebuildFlashQueue(false);
+      renderFlash();
+    }
   }
 
   function getOptionOrder(qObj, useShuffle) {
@@ -613,7 +739,7 @@
   }
 
   function recordAnswer(qObj, isOk) {
-    ensureClaimedToday();
+    ensureToday();
     state.totalAnswered += 1;
     state.goalDone += 1;
     if (!state.chapterStats[qObj.ch]) state.chapterStats[qObj.ch] = { answered: 0, correct: 0 };
@@ -632,7 +758,7 @@
         state.claimed.quizFirst.push(qObj.id);
         xpEarned = 10;
       } else {
-        xpEarned = 4; // revisão controlada
+        xpEarned = 4;
       }
 
       if (state.streak > 0 && state.streak % 5 === 0) {
@@ -761,25 +887,29 @@
   }
 
   // Resposta curta
-  function rebuildShortQueue() {
+  function rebuildShortQueue(doShuffle = false) {
     const ch = U.$('#chapterFilter')?.value || 'all';
-    shortQueue = D.SHORT_ANSWERS.filter((s) => ch === 'all' || s.ch === ch);
+    const list = D.SHORT_ANSWERS.filter((s) => ch === 'all' || s.ch === ch);
+    shortQueue = doShuffle ? U.shuffle(list) : list;
     shortIdx = 0;
   }
 
   function renderShort() {
-    if (!shortQueue.length) rebuildShortQueue();
-    const s = shortQueue[shortIdx];
     const chEl = U.$('#shortChapter');
     const prog = U.$('#shortProgress');
     const qEl = U.$('#shortQuestion');
     const inp = U.$('#shortInput');
     const fb = U.$('#shortFeedback');
-    if (!s) {
-      if (qEl) qEl.textContent = 'Nenhum desafio para este filtro.';
+    if (!shortQueue.length) {
+      if (chEl) chEl.textContent = '—';
       if (prog) prog.textContent = '0 / 0';
+      if (qEl) qEl.textContent = 'Nenhum desafio para este filtro.';
+      if (inp) inp.value = '';
+      if (fb) fb.classList.add('hidden');
       return;
     }
+    shortIdx = Math.max(0, Math.min(shortQueue.length - 1, shortIdx));
+    const s = shortQueue[shortIdx];
     const les = D.LESSONS.find((l) => l.id === s.ch);
     if (chEl) chEl.textContent = les ? `Lição ${les.numero} — ${les.livro}` : s.ch;
     if (prog) prog.textContent = `${shortIdx + 1} / ${shortQueue.length}`;
@@ -789,25 +919,25 @@
   }
 
   function checkShort() {
-    ensureClaimedToday();
+    ensureToday();
     const s = shortQueue[shortIdx];
     if (!s) return;
     const raw = (U.$('#shortInput')?.value || '').trim();
     const fb = U.$('#shortFeedback');
-    if (!raw) { U.toast('Digite sua resposta primeiro.'); return; }
-    const norm = U.normalizeText(raw);
-    const ok = s.accepted.some((acc) => {
-      const aNorm = U.normalizeText(acc);
-      if (norm === aNorm) return true;
-      if (aNorm.length >= 4 && U.levenshtein(norm, aNorm) <= 1) return true;
-      return false;
-    });
+    if (!raw) {
+      U.toast('Digite sua resposta primeiro.');
+      return;
+    }
 
-    const sid = s.id || `SH_${shortIdx}_${s.ch}`;
+    const ok = isShortMatch(raw, s.accepted);
+    const sid = getShortId(s);
+    const wasRevealed = shortRevealedSet.has(sid);
     const alreadySession = shortAnsweredSet.has(sid);
     let xpMsg = '';
 
-    if (!alreadySession) {
+    if (wasRevealed && !alreadySession) {
+      xpMsg = ' (resposta revelada — 0 XP)';
+    } else if (!alreadySession) {
       shortAnsweredSet.add(sid);
       state.totalAnswered += 1;
       state.goalDone += 1;
@@ -822,71 +952,116 @@
         } else {
           xpMsg = ' (já pontuado hoje)';
         }
+        U.haptic(15, state.prefs.vibrate);
       } else {
         state.streak = 0;
+        U.haptic([30, 30], state.prefs.vibrate);
       }
       persist();
     } else if (ok) {
-      xpMsg = ' (já respondido)';
+      xpMsg = ' (1ª tentativa já contabilizada)';
     }
 
     if (fb) {
       fb.classList.remove('hidden', 'ok', 'bad');
       fb.classList.add(ok ? 'ok' : 'bad');
-      fb.innerHTML = `<strong>${ok ? `✓ Excelente!${xpMsg}` : '✕ Ainda não.'}</strong> ${U.escapeHtml(s.exp)}`;
+      const heading = ok
+        ? (alreadySession && !wasRevealed ? `✓ Agora correto!${xpMsg}` : `✓ Excelente!${xpMsg}`)
+        : '✕ Ainda não.';
+      fb.innerHTML = `<strong>${heading}</strong> ${U.escapeHtml(s.exp)}`;
     }
   }
 
   // Flashcards SRS
-  function rebuildFlashQueue() {
+  function rebuildFlashQueue(doShuffle = false) {
     const ch = U.$('#chapterFilter')?.value || 'all';
     const base = fcSource === 'fast'
-      ? D.FLASHCARDS
+      ? D.FLASHCARDS.map((c) => ({ ...c, hasOpts: false }))
       : D.QUESTIONS.map((q) => ({
           id: `QFC_${q.id}`,
           ch: q.ch,
-          front: q.q,
+          front: formatQuizFlashFront(q),
+          hasOpts: (q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length > 0,
           back: `${q.ans.map((i) => q.opts[i]).join(' / ')} — ${q.exp}`
         }));
     const today = U.todayKey();
     const filtered = base.filter((c) => ch === 'all' || c.ch === ch);
-    fcQueue = filtered.sort((a, b) => {
-      const da = (state.srs[a.id]?.due || today) <= today ? 0 : 1;
-      const db = (state.srs[b.id]?.due || today) <= today ? 0 : 1;
-      return da - db;
-    });
+    fcQueue = doShuffle
+      ? U.shuffle(filtered)
+      : filtered.sort((a, b) => {
+          const da = (state.srs[a.id]?.due || today) <= today ? 0 : 1;
+          const db = (state.srs[b.id]?.due || today) <= today ? 0 : 1;
+          return da - db;
+        });
     fcIdx = 0;
   }
 
+  function resetFlashFaceInstant(card) {
+    if (!card) return;
+    if (card.classList.contains('flipped')) {
+      card.classList.add('no-anim');
+      card.classList.remove('flipped');
+      void card.offsetWidth;
+      card.classList.remove('no-anim');
+    }
+  }
+
   function renderFlash() {
+    ensureToday();
     const card = U.$('#fcCard');
-    if (card) card.classList.remove('flipped');
+    resetFlashFaceInstant(card);
+
     const today = U.todayKey();
     const due = fcQueue.filter((c) => (state.srs[c.id]?.due || today) <= today).length;
     if (U.$('#fcDueChip')) U.$('#fcDueChip').textContent = `${due} p/ hoje`;
     if (U.$('#fcProgress')) U.$('#fcProgress').textContent = fcQueue.length ? `${fcIdx + 1} / ${fcQueue.length}` : '0 / 0';
-    const c = fcQueue[fcIdx];
+
+    const btnOk = U.$('#btnFcOk');
+    const c = fcQueue.length ? fcQueue[fcIdx % fcQueue.length] : null;
     if (!c) {
-      if (U.$('#fcFrontText')) U.$('#fcFrontText').textContent = 'Sem cards para este filtro.';
+      if (card) card.classList.remove('tall');
+      if (U.$('#fcFrontTag')) U.$('#fcFrontTag').textContent = 'Vazio';
+      const ft = U.$('#fcFrontText');
+      if (ft) {
+        ft.classList.remove('has-opts');
+        ft.textContent = 'Sem cards para este filtro.';
+      }
       if (U.$('#fcBackText')) U.$('#fcBackText').textContent = '';
+      if (U.$('#fcBackMeta')) U.$('#fcBackMeta').textContent = '';
+      if (btnOk) btnOk.textContent = 'Lembrei';
       return;
     }
+
     const srs = state.srs[c.id] || { box: 1, due: today };
+    const eligible = S.isFlashXpEligible(state, c.id);
+    if (card) card.classList.toggle('tall', Boolean(c.hasOpts));
     if (U.$('#fcFrontTag')) U.$('#fcFrontTag').textContent = `Caixa ${srs.box} • ${c.ch}`;
-    if (U.$('#fcFrontText')) U.$('#fcFrontText').textContent = c.front;
+    const ft = U.$('#fcFrontText');
+    if (ft) {
+      ft.classList.toggle('has-opts', Boolean(c.hasOpts));
+      ft.textContent = c.front;
+    }
     if (U.$('#fcBackText')) U.$('#fcBackText').textContent = c.back;
-    if (U.$('#fcBackMeta')) U.$('#fcBackMeta').textContent = `Próxima revisão: ${U.formatDateBR(srs.due + 'T12:00:00')}`;
+    if (U.$('#fcBackMeta')) {
+      const dueStr = srs.due && srs.due.includes('-') ? `${srs.due}T12:00:00` : srs.due;
+      U.$('#fcBackMeta').textContent = `Próxima revisão: ${U.formatDateBR(dueStr)}`;
+    }
+    if (btnOk) btnOk.textContent = eligible ? 'Lembrei (+5 XP)' : 'Lembrei (revisão)';
   }
 
   function rateFlash(outcome) {
-    const c = fcQueue[fcIdx];
+    ensureToday();
+    if (!fcQueue.length) return;
+    const c = fcQueue[fcIdx % fcQueue.length];
     if (!c) return;
     const earned = S.updateSrs(state, c.id, outcome);
     persist();
     if (outcome === 'ok') {
-      U.toast(earned > 0 ? `Card avançou de caixa! +${earned} XP` : 'Revisão registrada (XP só quando pendente).');
+      U.toast(earned > 0 ? `Card avançou de caixa! +${earned} XP` : 'Revisão registrada (XP diário já ganho ou fora do prazo).');
+    } else if (outcome === 'fail') {
+      U.toast('Card voltou para a Caixa 1.');
     }
-    fcIdx = (fcIdx + 1) % Math.max(1, fcQueue.length);
+    fcIdx = (fcIdx + 1) % fcQueue.length;
     renderFlash();
   }
 
@@ -901,8 +1076,9 @@
   function ensurePairsTimerRunning() {
     const pairsPane = U.$('#gameMode-pairs');
     const jogoTab = U.$('#tab-jogo');
-    if (!pairsPane || !jogoTab || jogoTab.classList.contains('hidden') || pairsPane.classList.contains('hidden')) return;
-    if (pairTimerId || pairMatched.size >= D.PAIR_ROUNDS[pairRound].pairs.length) return;
+    const round = D.PAIR_ROUNDS && D.PAIR_ROUNDS[pairRound];
+    if (!round || !pairsPane || !jogoTab || jogoTab.classList.contains('hidden') || pairsPane.classList.contains('hidden')) return;
+    if (pairTimerId || pairMatched.size >= round.pairs.length) return;
     pairTimerId = setInterval(() => {
       pairElapsed += 1;
       if (U.$('#pairTimer')) U.$('#pairTimer').textContent = U.formatTime(pairElapsed);
@@ -911,6 +1087,7 @@
 
   function initPairsRound(roundIdx = pairRound) {
     pausePairsTimer();
+    if (!Array.isArray(D.PAIR_ROUNDS) || !D.PAIR_ROUNDS.length) return;
     pairRound = (roundIdx + D.PAIR_ROUNDS.length) % D.PAIR_ROUNDS.length;
     pairSelLeft = null;
     pairSelRight = null;
@@ -959,9 +1136,9 @@
       const b = pairSelRight;
       pairSelLeft = null;
       pairSelRight = null;
+      a.tile.classList.remove('selected');
+      b.tile.classList.remove('selected');
       if (a.idx === b.idx) {
-        a.tile.classList.remove('selected');
-        b.tile.classList.remove('selected');
         a.tile.classList.add('matched');
         b.tile.classList.add('matched');
         pairMatched.add(a.idx);
@@ -970,7 +1147,7 @@
         U.haptic(15, state.prefs.vibrate);
         if (pairMatched.size === total) {
           pausePairsTimer();
-          ensureClaimedToday();
+          ensureToday();
           const rKey = String(pairRound);
           let xpGain = 5;
           if (!state.claimed.pairRounds.includes(rKey)) {
@@ -991,14 +1168,15 @@
         b.tile.classList.add('wrong');
         U.haptic([30, 30], state.prefs.vibrate);
         setTimeout(() => {
-          a.tile.classList.remove('wrong', 'selected');
-          b.tile.classList.remove('wrong', 'selected');
+          a.tile.classList.remove('wrong');
+          b.tile.classList.remove('wrong');
         }, 380);
       }
     }
   }
 
   function initChronoRound(idx = chronoRound, doShuffle = true) {
+    if (!Array.isArray(D.CHRONO_ROUNDS) || !D.CHRONO_ROUNDS.length) return;
     chronoRound = (idx + D.CHRONO_ROUNDS.length) % D.CHRONO_ROUNDS.length;
     const round = D.CHRONO_ROUNDS[chronoRound];
     const base = round.items.map((txt, orig) => ({ orig, txt }));
@@ -1042,7 +1220,7 @@
   }
 
   function checkChrono() {
-    ensureClaimedToday();
+    ensureToday();
     const okCount = chronoOrder.filter((it, pos) => it.orig === pos).length;
     const allOk = okCount === chronoOrder.length;
     renderChronoList(true);
@@ -1079,6 +1257,14 @@
     }
   }
 
+  function stopFreeTimer() {
+    if (freeTimerId) {
+      clearInterval(freeTimerId);
+      freeTimerId = null;
+    }
+    freeRunning = false;
+  }
+
   function startExam(saved) {
     stopExamTimer();
     if (saved && Array.isArray(saved.questions) && saved.questions.length) {
@@ -1105,7 +1291,7 @@
       if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(exam.remainSec);
       if (exam.remainSec % 5 === 0) {
         state.savedExam = exam;
-        S.save(state);
+        safeSave();
       }
       if (exam.remainSec <= 0) submitExam();
     }, 1000);
@@ -1113,10 +1299,11 @@
 
   function renderExamQuestion() {
     if (!exam) return;
+    exam.cur = Math.max(0, Math.min(exam.questions.length - 1, exam.cur));
     const q = exam.questions[exam.cur];
     const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
     const chosen = exam.answers[q.id] || [];
-    const letters = ['A', 'B', 'C', 'D'];
+    const letters = ['A', 'B', 'C', 'D', 'E'];
     if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(exam.remainSec);
     if (U.$('#examQText')) U.$('#examQText').textContent = `${exam.cur + 1}. ${q.q}`;
     U.$('#examMsHint')?.classList.toggle('hidden', q.type !== 'MS');
@@ -1160,7 +1347,7 @@
             exam.answers[q.id] = [orig];
           }
           state.savedExam = exam;
-          S.save(state);
+          safeSave();
           renderExamQuestion();
         });
       });
@@ -1169,14 +1356,17 @@
 
   function submitExam() {
     if (!exam) return;
+    ensureToday();
     stopExamTimer();
     let correct = 0;
-    const details = exam.questions.map((q) => {
+    const details = exam.questions.map((q, idx) => {
       const sel = (exam.answers[q.id] || []).slice().sort((a, b) => a - b);
       const tgt = q.ans.slice().sort((a, b) => a - b);
       const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
-      if (ok) correct += 1;
-      else {
+      if (ok) {
+        correct += 1;
+        if (state.errors[q.id]) delete state.errors[q.id];
+      } else {
         const prev = state.errors[q.id] || { note: '', count: 0 };
         state.errors[q.id] = { note: prev.note || '', count: prev.count + 1, last: new Date().toISOString() };
       }
@@ -1185,14 +1375,13 @@
       if (!state.chapterStats[q.ch]) state.chapterStats[q.ch] = { answered: 0, correct: 0 };
       state.chapterStats[q.ch].answered += 1;
       if (ok) state.chapterStats[q.ch].correct += 1;
-      return { q, sel, ok };
+      return { q, sel, ok, origPos: idx + 1 };
     });
 
     const total = exam.questions.length;
     const wrong = total - correct;
     const spent = Math.max(1, exam.totalSec - exam.remainSec);
     const grade = Math.round((correct / total) * 100) / 10;
-    // Bônus de conclusão proporcional ao acerto (só ganha bônus se acertar >= 60%)
     const completionBonus = grade >= 6 ? 25 : 0;
     state.xp += correct * 8 + completionBonus;
     state.goalDone += total;
@@ -1226,13 +1415,13 @@
       el.innerHTML = `<div class="study-block" style="margin-top:10px;text-align:center;"><p class="muted">Nenhum erro neste simulado! Parabéns!</p></div>`;
       return;
     }
-    el.innerHTML = list.map((d, i) => `
+    el.innerHTML = list.map((d) => `
       <div class="gabarito-item ${d.ok ? 'ok' : 'bad'}">
         <div class="quiz-head" style="margin-bottom:6px;">
           <span class="chip ${d.ok ? 'ok' : 'bad'}">${d.ok ? '✓ Acerto' : '✕ Erro'}</span>
           <span class="chip teal">${U.escapeHtml(d.q.ch)}</span>
         </div>
-        <p style="font-weight:700;margin-bottom:6px;">${i + 1}. ${U.escapeHtml(d.q.q)}</p>
+        <p style="font-weight:700;margin-bottom:6px;">${d.origPos}. ${U.escapeHtml(d.q.q)}</p>
         <p class="muted" style="font-size:0.86rem;"><strong>Correta:</strong> ${U.escapeHtml(d.q.ans.map((x) => d.q.opts[x]).join(' / '))}</p>
         ${!d.ok && d.sel.length ? `<p class="muted" style="font-size:0.86rem;"><strong>Sua escolha:</strong> ${U.escapeHtml(d.sel.map((x) => d.q.opts[x]).join(' / '))}</p>` : ''}
         <p style="font-size:0.86rem;margin-top:6px;">${U.escapeHtml(d.q.exp)}</p>
@@ -1247,9 +1436,7 @@
 
   function toggleFreeTimer() {
     if (freeRunning) {
-      clearInterval(freeTimerId);
-      freeTimerId = null;
-      freeRunning = false;
+      stopFreeTimer();
       updateFreeTimerDisplay();
       return;
     }
@@ -1258,9 +1445,7 @@
     freeTimerId = setInterval(() => {
       freeRemainSec -= 1;
       if (freeRemainSec <= 0) {
-        clearInterval(freeTimerId);
-        freeTimerId = null;
-        freeRunning = false;
+        stopFreeTimer();
         freeRemainSec = 0;
         U.beep(state.prefs.sound);
         U.haptic([120, 80, 120], state.prefs.vibrate);
@@ -1298,13 +1483,16 @@
     }
 
     const filter = U.$('#errFilter')?.value || 'all';
-    const errIds = Object.keys(state.errors).filter((id) => {
+    const allErrIds = Object.keys(state.errors);
+    const errIds = allErrIds.filter((id) => {
       const q = D.QUESTIONS.find((x) => x.id === id);
       if (!q) return false;
       return filter === 'all' || q.ch === filter;
     });
 
-    if (U.$('#errCountChip')) U.$('#errCountChip').textContent = `${Object.keys(state.errors).length} erro${Object.keys(state.errors).length === 1 ? '' : 's'} ativo${Object.keys(state.errors).length === 1 ? '' : 's'}`;
+    if (U.$('#errCountChip')) {
+      U.$('#errCountChip').textContent = `${allErrIds.length} erro${allErrIds.length === 1 ? '' : 's'} ativo${allErrIds.length === 1 ? '' : 's'}`;
+    }
 
     const listEl = U.$('#errorsList');
     if (!listEl) return;
@@ -1341,7 +1529,7 @@
         const id = inp.dataset.errNote;
         if (state.errors[id]) {
           state.errors[id].note = inp.value;
-          S.save(state);
+          safeSave();
         }
       }, 250));
     });
@@ -1349,7 +1537,7 @@
 
   // ==================== PLANO, MEDALHAS, HISTÓRICO & DIAGNÓSTICO ====================
   function renderPlanoTab() {
-    ensureClaimedToday();
+    ensureToday();
     const schedEl = U.$('#scheduleList');
     if (schedEl) {
       schedEl.innerHTML = D.SCHEDULE_ITEMS.map((item) => {
@@ -1420,6 +1608,36 @@
     if (U.$('#diagSize')) U.$('#diagSize').textContent = `${S.sizeKB()} KB`;
   }
 
+  function syncAllAfterStateReplace() {
+    stopExamTimer();
+    stopFreeTimer();
+    pausePairsTimer();
+    exam = null;
+    lastExamResult = null;
+    mcAnsweredMap = {};
+    mcOptionOrder = {};
+    mcPendingMS.clear();
+    shortAnsweredSet.clear();
+    shortRevealedSet.clear();
+    practiceErrorsOnly = false;
+    persist();
+    applyPrefs();
+    renderLessons();
+    rebuildMcQueue();
+    rebuildShortQueue();
+    renderShort();
+    rebuildFlashQueue();
+    renderFlash();
+    initPairsRound(0);
+    initChronoRound(0, true);
+    U.$('#examActive')?.classList.add('hidden');
+    U.$('#examResult')?.classList.add('hidden');
+    U.$('#examSetup')?.classList.remove('hidden');
+    U.$('#btnResumeExam')?.classList.toggle('hidden', !state.savedExam);
+    renderErrorsTab();
+    renderPlanoTab();
+  }
+
   // ==================== BACKUP & COMPARTILHAR ====================
   async function copyBackup() {
     const json = S.exportJSON(state);
@@ -1436,20 +1654,14 @@
       const txt = await navigator.clipboard.readText();
       if (!txt) throw new Error('vazio');
       state = S.parseBackup(txt);
-      persist();
-      applyPrefs();
-      renderLessons();
-      renderPlanoTab();
+      syncAllAfterStateReplace();
       U.toast('Backup restaurado com sucesso!');
     } catch (_) {
       const manual = window.prompt('Cole aqui o texto JSON do backup:');
       if (!manual) return;
       try {
         state = S.parseBackup(manual);
-        persist();
-        applyPrefs();
-        renderLessons();
-        renderPlanoTab();
+        syncAllAfterStateReplace();
         U.toast('Backup restaurado com sucesso!');
       } catch (e) {
         U.toast('JSON inválido — não foi possível restaurar.');
@@ -1534,23 +1746,23 @@
     U.$('#btnFontDec')?.addEventListener('click', () => {
       state.prefs.fontScale = Math.max(0.85, Number(((state.prefs.fontScale || 1) - 0.05).toFixed(2)));
       applyPrefs();
-      S.save(state);
+      safeSave();
     });
     U.$('#btnFontInc')?.addEventListener('click', () => {
       state.prefs.fontScale = Math.min(1.25, Number(((state.prefs.fontScale || 1) + 0.05).toFixed(2)));
       applyPrefs();
-      S.save(state);
+      safeSave();
     });
     U.$('#btnFontToggle')?.addEventListener('click', () => {
       state.prefs.font = state.prefs.font === 'serif' ? 'sans' : 'serif';
       applyPrefs();
-      S.save(state);
+      safeSave();
       U.toast(state.prefs.font === 'serif' ? 'Fonte Serif (Editorial)' : 'Fonte Sans-serif');
     });
     U.$('#btnThemeToggle')?.addEventListener('click', () => {
       state.prefs.theme = state.prefs.theme === 'dark' ? 'light' : 'dark';
       applyPrefs();
-      S.save(state);
+      safeSave();
       U.toast(state.prefs.theme === 'light' ? 'Tema Pergaminho Claro' : 'Tema Safira & Ouro');
     });
     U.$('#btnAccount')?.addEventListener('click', () => {
@@ -1614,13 +1826,23 @@
       rebuildMcQueue();
     });
     U.$('#btnShuffle')?.addEventListener('click', () => {
-      rebuildMcQueue(true);
-      U.toast('Questões embaralhadas!');
+      if (currentQuizMode === 'short') {
+        rebuildShortQueue(true);
+        renderShort();
+        U.toast('Desafios embaralhados!');
+      } else if (currentQuizMode === 'flash') {
+        rebuildFlashQueue(true);
+        renderFlash();
+        U.toast('Flashcards embaralhados!');
+      } else {
+        rebuildMcQueue(true);
+        U.toast('Questões embaralhadas!');
+      }
     });
     U.$('#chkShuffleOpts')?.addEventListener('change', (e) => {
       state.prefs.shuffleOpts = e.target.checked;
       mcOptionOrder = {};
-      S.save(state);
+      safeSave();
       applyPrefs();
       renderMC();
     });
@@ -1638,17 +1860,24 @@
     U.$('#btnRevealShort')?.addEventListener('click', () => {
       const s = shortQueue[shortIdx];
       const fb = U.$('#shortFeedback');
-      if (s && fb) {
-        fb.classList.remove('hidden', 'ok', 'bad');
-        fb.innerHTML = `<strong>Resposta:</strong> ${U.escapeHtml(s.exp)}`;
+      if (!s || !fb) return;
+      const sid = getShortId(s);
+      if (shortAnsweredSet.has(sid)) {
+        U.toast(`Resposta oficial: ${s.exp}`);
+        return;
       }
+      shortRevealedSet.add(sid);
+      fb.classList.remove('hidden', 'ok', 'bad');
+      fb.innerHTML = `<strong>Resposta (0 XP nesta rodada):</strong> ${U.escapeHtml(s.exp)}`;
     });
     U.$('#btnPrevShort')?.addEventListener('click', () => {
-      shortIdx = (shortIdx - 1 + shortQueue.length) % Math.max(1, shortQueue.length);
+      if (!shortQueue.length) return;
+      shortIdx = (shortIdx - 1 + shortQueue.length) % shortQueue.length;
       renderShort();
     });
     U.$('#btnNextShort')?.addEventListener('click', () => {
-      shortIdx = (shortIdx + 1) % Math.max(1, shortQueue.length);
+      if (!shortQueue.length) return;
+      shortIdx = (shortIdx + 1) % shortQueue.length;
       renderShort();
     });
 
@@ -1670,11 +1899,13 @@
     U.$('#btnFcHard')?.addEventListener('click', () => rateFlash('hard'));
     U.$('#btnFcOk')?.addEventListener('click', () => rateFlash('ok'));
     U.$('#btnFcPrev')?.addEventListener('click', () => {
-      fcIdx = (fcIdx - 1 + fcQueue.length) % Math.max(1, fcQueue.length);
+      if (!fcQueue.length) return;
+      fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length;
       renderFlash();
     });
     U.$('#btnFcNext')?.addEventListener('click', () => {
-      fcIdx = (fcIdx + 1) % Math.max(1, fcQueue.length);
+      if (!fcQueue.length) return;
+      fcIdx = (fcIdx + 1) % fcQueue.length;
       renderFlash();
     });
 
@@ -1719,6 +1950,8 @@
       const idx = exam.flags.indexOf(id);
       if (idx === -1) exam.flags.push(id);
       else exam.flags.splice(idx, 1);
+      state.savedExam = exam;
+      safeSave();
       renderExamQuestion();
     });
     U.$('#btnExamPrev')?.addEventListener('click', () => { if (exam && exam.cur > 0) { exam.cur -= 1; renderExamQuestion(); } });
@@ -1761,7 +1994,10 @@
     // Erros
     U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
     U.$('#btnPracticeErrors')?.addEventListener('click', () => {
-      if (!Object.keys(state.errors).length) { U.toast('Sem erros ativos no momento!'); return; }
+      const errIds = Object.keys(state.errors);
+      if (!errIds.length) { U.toast('Sem erros ativos no momento!'); return; }
+      // Limpa travas da sessão para permitir tentar novamente as questões erradas
+      errIds.forEach((id) => delete mcAnsweredMap[id]);
       practiceErrorsOnly = true;
       if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
       if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
@@ -1771,17 +2007,17 @@
     });
 
     // Preferências
-    U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); S.save(state); });
-    U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Number(e.target.value) || 10; persist(); });
-    U.$('#themeSelect')?.addEventListener('change', (e) => { state.prefs.theme = e.target.value; applyPrefs(); S.save(state); });
-    U.$('#fontSelect')?.addEventListener('change', (e) => { state.prefs.font = e.target.value; applyPrefs(); S.save(state); });
-    U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; S.save(state); });
-    U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; S.save(state); });
+    U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); safeSave(); });
+    U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Math.max(1, Number(e.target.value) || 10); persist(); });
+    U.$('#themeSelect')?.addEventListener('change', (e) => { state.prefs.theme = e.target.value; applyPrefs(); safeSave(); });
+    U.$('#fontSelect')?.addEventListener('change', (e) => { state.prefs.font = e.target.value; applyPrefs(); safeSave(); });
+    U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; safeSave(); });
+    U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; safeSave(); });
     U.$('#prefShuffleOpts')?.addEventListener('change', (e) => {
       state.prefs.shuffleOpts = e.target.checked;
       mcOptionOrder = {};
       applyPrefs();
-      S.save(state);
+      safeSave();
       renderMC();
     });
 
@@ -1796,10 +2032,7 @@
       reader.onload = () => {
         try {
           state = S.parseBackup(String(reader.result || ''));
-          persist();
-          applyPrefs();
-          renderLessons();
-          renderPlanoTab();
+          syncAllAfterStateReplace();
           U.toast('Arquivo .JSON importado com sucesso!');
         } catch (_) {
           U.toast('Arquivo inválido — use um backup gerado pela Arena do Altar.');
@@ -1811,24 +2044,26 @@
     U.$('#btnResetAll')?.addEventListener('click', () => {
       if (!window.confirm('Apagar todo o seu progresso salvo neste aparelho? Essa ação não pode ser desfeita.')) return;
       state = S.resetAll();
-      mcAnsweredMap = {};
-      shortAnsweredSet.clear();
-      practiceErrorsOnly = false;
-      persist();
-      applyPrefs();
-      renderLessons();
-      rebuildMcQueue();
-      renderErrorsTab();
-      renderPlanoTab();
+      syncAllAfterStateReplace();
       U.toast('Progresso reiniciado.');
     });
 
     // Update Bar & Force Update
     U.$('#btnApplyUpdate')?.addEventListener('click', () => {
-      if (swRegistration && swRegistration.waiting) {
+      if ('serviceWorker' in navigator && swRegistration && swRegistration.waiting) {
+        let reloaded = false;
+        const doReload = () => {
+          if (!reloaded) {
+            reloaded = true;
+            location.reload();
+          }
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
         swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        setTimeout(doReload, 1200);
+      } else {
+        location.reload();
       }
-      location.reload();
     });
     U.$('#btnDismissUpdate')?.addEventListener('click', () => U.$('#updateBar')?.classList.add('hidden'));
     U.$('#btnForceUpdate')?.addEventListener('click', async () => {
@@ -1839,7 +2074,7 @@
         }
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update()));
+          await Promise.all(regs.map((r) => r.unregister()));
         }
         U.toast('Cache limpo! Recarregando…');
         setTimeout(() => location.reload(), 450);
@@ -1848,17 +2083,23 @@
       }
     });
 
-    // Fechar modal com Esc
+    // Escape fecha apenas o modal do topo (preservando Lição abaixo de Referência)
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (window.ALTAR_MIDIA) window.ALTAR_MIDIA.stopTts();
-        U.$$('.modal-backdrop:not(.hidden)').forEach((m) => U.closeModal(m));
+        const openModals = U.$$('.modal-backdrop:not(.hidden)');
+        if (!openModals.length) return;
+        const top = openModals[openModals.length - 1];
+        if (top.id === 'modalStudyText' && window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
+          window.ALTAR_MIDIA.stopTts();
+        }
+        U.closeModal(top);
       }
     });
   }
 
   // ==================== INICIALIZAÇÃO ====================
   function boot() {
+    ensureToday();
     applyPrefs();
     renderHeaderKPIs();
     populateChapterFilters();
@@ -1874,6 +2115,7 @@
     rebuildMcQueue();
     rebuildShortQueue();
     rebuildFlashQueue();
+    switchQuizMode('mc');
     initPairsRound(0);
     initChronoRound(0, true);
     updateFreeTimerDisplay();
