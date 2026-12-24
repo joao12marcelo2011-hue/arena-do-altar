@@ -2,100 +2,94 @@
   "meta": {
     "titulo": "Arena do Altar — Textos de Estudo (Vestibular Bíblico 2027)",
     "congresso": "25º Congresso de Adolescentes • IEADPE · COUADEPE",
-    "escopo": "Levítico & Malaquias — Lições 01 a 04",
-    "versao": "1.2",
-    "nota": "Síntese editorial fiel à apostila oficial para leitura no aplicativo e escuta por voz (TTS pt-BR), sem reprodução integral de texto protegido."
+    "escopo": "Levítico & Malaquias — Lições 01 a 04 (Alinhado às Apostilas Oficiais)",
+    "versao": "1.3",
+    "nota": "Síntese editorial fiel à apostila oficial para leitura offline e escuta por voz (TTS pt-BR / pt), com alertas de banca e conferências."
   },
   "licoes": [
     {
       "id": "L1",
       "numero": "01",
       "livro": "Levítico",
-      "referencia": "Lv 1–5; Hb 9–10",
-      "titulo": "Conhecendo o Livro de Levítico e a Adoração",
-      "resumo": "Introdução ao terceiro livro do Pentateuco (Wayyiqra), sua relação com Êxodo, propósito de santidade, estrutura temática, relação com o Novo Testamento e os cinco sacrifícios que apontam para Cristo.",
+      "referencia": "Lv 27.28-34",
+      "titulo": "Levítico, adoração e serviço ao Senhor",
+      "resumo": "Reflexão: “A verdadeira adoração a Deus é evidenciada mediante o serviço voluntário, santo e amoroso ao Reino.” Estudo de Wayyiqra, Levítico, autoria mosaica, data, relação com o NT, cinco sacrifícios, santidade e vocação sacerdotal.",
       "blocos": [
-        "Nome e origem: Em hebraico o livro chama-se Wayyiqra (\"e chamou\"), primeiras palavras do texto (Lv 1.1). A tradução grega Septuaginta (LXX) deu o título Leuitikón (\"referente aos levitas\"), de onde veio \"Levítico\".",
-        "Autoria, data e continuidade: Atribuído a Moisés, escrito por volta de 1440 a.C., ainda no contexto pós-Êxodo junto ao Monte Sinai. O versículo inicial continua diretamente a conclusão de Êxodo 40, quando a glória do Senhor encheu o Tabernáculo.",
-        "Propósito central: Ensinar o povo redimido a viver em santidade e aproximar-se de um Deus santo. A expressão \"Disse o Senhor a Moisés\" aparece cerca de 56 vezes e a palavra \"santo\" (e derivadas), cerca de 73 vezes (Lv 19.2).",
-        "Tribo de Levi: Levi teve três filhos — Gérson, Coate e Merari. Apenas a família de Arão (coatitas) exercia o sacerdócio; os demais levitas cuidavam do transporte, guarda e serviço do Tabernáculo.",
-        "Divisão do livro: Caps. 1–7 (leis das ofertas), Caps. 8–10 (consagração dos sacerdotes e Nadabe/Abiú), Caps. 11–16 (pureza ritual e Dia da Expiação), Caps. 17–27 (Código de Santidade, festas e votos).",
-        "Ligação com o Novo Testamento: Levítico é citado ou aludido cerca de 40 vezes no NT, especialmente em Hebreus (sacerdócio, sangue e acesso ao santuário), fundamentando o sacrifício perfeito de Cristo.",
-        "As cinco ofertas: Holocausto (Lv 1, Olah, consagração total), Manjares (Lv 2, oferta vegetal de gratidão e serviço), Pacífica (Lv 3, shelami/shalom, comunhão e paz), Pelo Pecado (Lv 4, purificação e expiação) e Pela Culpa (Lv 5, reparação e restituição)."
+        "Cabeçalho e reflexão (Lv 27.28-34): A verdadeira adoração a Deus é evidenciada mediante o serviço voluntário, santo e amoroso ao Reino. Objetivos: canonicidade, gênero literário, autoria e data; razão do livro; e Levítico como manual do sacerdote.",
+        "Nome e origem (1.1): Em hebraico o livro chama-se Wayyiqra (“E chamou […]”, Lv 1.1), seguindo o costume judeu (Gn 1.1; Êx 1.1). Segundo a apostila, “Levítico” (“relativo aos levitas”) veio da Vulgata Latina, que o tomou da Septuaginta (Champlin, 2001, p. 477). Atenção: fora da apostila, o AT da Vulgata veio principalmente do hebraico.",
+        "Autoria e data (1.2–1.3): A autoria de Moisés é confirmada 56 vezes por “Disse o Senhor a Moisés” (Lv 16.2; 21.1; Dt 1.1). Escrito por volta de 1440 a.C. (Elissen, 1984, p. 25), trata do “sacerdócio levítico” mencionado em Hb 7.11.",
+        "Pentateuco, NT e importância (1.4–1.6): Manual dos sacerdotes e do povo (Beacon, 2006, p. 254). Citado cerca de 40 vezes no NT; Hebreus é visto por alguns como comentário de Levítico no NT (Champlin, 2001, p. 479). Era o primeiro livro estudado pelas crianças judias. Lv 19.18 (amar o próximo) é citado em Mc 12.31, Lc 10.27, Rm 13.9 e Gl 5.14; e o capítulo 19 é chamado de “Sermão do Monte” do AT (Elissen, 1993, p. 41).",
+        "Os cinco sacrifícios (2.1): Holocausto (Lv 1) — expiação geral e devoção a Deus; Oferta de manjares (Lv 2) — honra e respeito, reconhecendo que pertencemos a Deus; Sacrifício pacífico (Lv 3) — agradecimento, paz e comunhão; Oferta pelo pecado (Lv 4) — pecado sem intenção, restaurando a comunhão; Oferta pela culpa (Lv 5) — pecados contra Deus e pessoas, assegurando compensação às partes prejudicadas.",
+        "Santidade e vocação sacerdotal (2.2–2.3): A palavra “santo” ocorre 73 vezes. Apenas o sangue aspergido sobre o altar expia a culpa (Lv 17.11). Levi teve três filhos: Gérson, Coate e Merari (Nm 26.57). Os levitas não sacerdotes cuidavam de limpeza, organização e arrumação (1Cr 15.2); Arão e seus filhos (linhagem dos coatitas) foram separados para o sacerdócio."
       ],
       "pontosChave": [
-        "Wayyiqra = \"e chamou\" (Lv 1.1).",
-        "56 vezes \"Disse o Senhor a Moisés\" e 73 vezes \"santo\".",
-        "1440 a.C. (datação clássica apresentada na apostila).",
-        "Três filhos de Levi: Gérson, Coate e Merari."
+        "Texto base: Lv 27.28-34 • Capa diz “Levíticos”, lição usa “Levítico”.",
+        "56× “Disse o Senhor a Moisés” • 73× “santo” • ≈40 citações no NT • 1440 a.C.",
+        "Hebreus = comentário de Levítico • Lv 19 = Sermão do Monte do AT.",
+        "Filhos de Levi: Gérson, Coate e Merari (coatitas = Arão e filhos)."
       ]
     },
     {
       "id": "L2",
       "numero": "02",
       "livro": "Levítico",
-      "referencia": "Lv 1–9; 16; Hb 10",
-      "titulo": "Tipologia dos Sacrifícios em Cristo",
-      "resumo": "Como cada oferta levítica, seus animais e elementos da oferta de manjares prefiguram a pessoa, o caráter sem pecado, a entrega voluntária e a obra expiatória de Jesus Cristo.",
+      "referencia": "Lv 9.15.24",
+      "titulo": "A beleza e a glória do culto levítico",
+      "resumo": "Reflexão: “Deus não se agrada de um culto que se impõe pelo ritualismo.” Os 6 princípios da adoração no Antigo Testamento e a tipologia das cinco ofertas com a pessoa e obra de Jesus Cristo.",
       "blocos": [
-        "O que é tipologia: Estudo das figuras, pessoas, objetos e rituais do Antigo Testamento que apontam para realidades espirituais cumpridas no Novo Testamento, sobretudo em Jesus Cristo.",
-        "Holocausto (Olah — Lv 1): \"Aquilo que sobe\"; o animal era inteiramente queimado no altar como oferta de aroma agradável. Tipifica a entrega total e voluntária de Cristo ao Pai (Ef 5.2; Hb 9.14).",
-        "Oferta de Manjares (Lv 2): Não envolvia sangue, mas flor de farinha de trigo (pureza e humanidade perfeita de Cristo), fogo (juízo e provação), incenso (oração e adoração agradável), azeite (ação do Espírito Santo) e sal (aliança incorruptível). Eram proibidos fermento (pecado/corrupção) e mel (doçura natural transitória).",
-        "Oferta Pacífica (Shelami / Shalom — Lv 3): Celebrava paz e comunhão entre Deus e o adorador; parte era compartilhada em refeição. Aponta para Cristo, a nossa paz (Ef 2.14; Cl 1.20).",
-        "Oferta pelo Pecado (Lv 4) e pela Culpa (Lv 5): Tratavam da expiação de pecados cometidos por ignorância/erro e da reparação por danos e faltas, apontando para Cristo que levou nossos pecados e quitou nossa dívida (2 Co 5.21; Is 53).",
-        "Tipos de animais (Lv 1–5): Novilho (força e serviço — Cristo servo), ovelha/cordeiro (mansidão e submissão — Cordeiro de Deus), bode (substituição — pecado carregado) e aves (pombinhas/rolas, acessibilidade aos pobres — Cristo que se fez pobre).",
-        "Princípio de Hb 9.22 e 10.1–10: O sangue dos animais apenas cobria temporariamente; Jesus ofereceu a si mesmo uma vez por todas, abrindo caminho ao Santo dos Santos."
+        "Cabeçalho (Lv 9.15.24 — grafia da apostila): Deus não se agrada de um culto que se impõe pelo ritualismo. Objetivos: mostrar como era o culto no AT, elencar seus elementos e explicar suas finalidades.",
+        "Os seis princípios da adoração no AT (1.1–1.6): 1) Verdadeira (sinceridade de Abel por fé, não só atos como Caim); 2) Exclusiva a Deus (Êx 20.3); 3) Sacrificial (Dia da Expiação, Lv 16, sumo sacerdote primeiro por si e depois pela nação junto ao propiciatório; sangue entre o altar do holocausto e o do incenso); 4) Reverente (sarça, Sinai, temor); 5) Alegre (canto e música dos levitas); 6) Respeitada — na prática, adoração coletiva nas “santas convocações” (Lv 23).",
+        "“Evangelho do AT” — Holocausto e Manjares (2.1–2.2): Olah (“fazer subir”, Lv 1.3-5) era inteiramente queimado, voluntário e perfeito. Em Manjares (oblação, Lv 2.1-16): trigo esmagado = sofrimento na cruz; fogo = provação até a morte; incenso = fragrância da vida de Cristo diante de Deus; ausência de fermento = compromisso com a verdade (Jo 14.6); azeite = unção do Espírito Santo (Jo 1.1-32; 6.27); sal = santidade de Deus que impede o fermento e aliança eterna e incorruptível.",
+        "Pacífica, Pelo Pecado e “Oferta de Animais” (2.3–2.5): Pacífica (shelami / shalom, Lv 3.1-17) = paz de Cristo (Cl 1.20; Ef 2.14,17). Pelo pecado (Lv 4.1-35) = substituição de Cristo, “feito pecado pelo pecador”, com queima fora do arraial (morte fora da cidade). “Oferta de animais” (Lv 5.14-19 na apostila) = obediência perfeita: novilho = servo paciente e sofredor; aves = inocência e pobreza (Lv 5.7; 2Co 8.9).",
+        "Alertas da Lição 02: Na lista inicial, a apostila troca os apelidos “de restituição” (Lv 4) e “de substituição” (Lv 5). O item 2.5 mistura Lv 5.14-19 (carneiro) com novilho e aves. Fora da apostila: Am 4.15 não existe (vai ao v. 13) e “Jo 1.1-32” parece gralha de Jo 1.32."
       ],
       "pontosChave": [
-        "Sem fermento (pecado) e sem mel; com sal (aliança), azeite (Espírito) e incenso (adoração).",
-        "Olah = subir (consagração total); Shalom = paz (comunhão).",
-        "Aves garantiam acesso também aos pobres no altar.",
-        "Alerta: diferenciar oferta pelo pecado (Lv 4) e pela culpa (Lv 5, restituição)."
+        "Texto base: Lv 9.15.24 • Levítico = “Evangelho do AT”.",
+        "6 princípios: verdadeira, exclusiva, sacrificial, reverente, alegre e respeitada (coletiva).",
+        "Manjares: trigo, fogo, incenso, sem fermento, azeite e sal.",
+        "Novilho (servo sofredor) e aves (inocência e pobreza)."
       ]
     },
     {
       "id": "L3",
       "numero": "03",
       "livro": "Malaquias",
-      "referencia": "Ml 1–4; Ne 13",
-      "titulo": "Contexto Histórico e Visão Geral de Malaquias",
-      "resumo": "O último profeta do Antigo Testamento, a cronologia pós-exílica, o significado de seu nome, a estrutura de seis disputas, o alerta contra a apatia espiritual e a promessa dos 400 anos até o Messias.",
+      "referencia": "Ml 1.1; 2.10-16",
+      "titulo": "Malaquias: a sacralidade da família",
+      "resumo": "Reflexão: “É da vontade expressa de Deus que levemos a sério o nosso relacionamento com Ele, com a família e com a sociedade.” Nome, estrutura, cronologia pós-exílica, culto, matrimônio e dízimos.",
       "blocos": [
-        "Nome e significado: Malaquias (Malakhyah / Maleachy) significa \"meu mensageiro\" (Ml 3.1). É conhecido como o \"selo dos profetas\" por encerrar a revelação profética do Antigo Testamento antes dos cerca de 400 anos de silêncio profético.",
-        "Contexto pós-exílico: 537 a.C. (decreto de Ciro e retorno), 516 a.C. (reconstrução do Templo com Zorobabel, Ageu e Zacarias), 457 a.C. (Esdras), 444 a.C. (Neemias reconstrói os muros) e ministério de Malaquias entre cerca de 433–425 a.C. (apostila também cita 432 a.C. ao referir-se ao período de Neemias).",
-        "Cenário espiritual: Os muros e o Templo estavam prontos, mas o povo caiu em cinismo, tédio religioso, ofertas defeituosas, casamentos mistos, divórcio injusto e infidelidade nos dízimos.",
-        "Estilo e estrutura: Escrito em forma de \"sentença\" ou \"peso\" (hebraico massa), estruturado em seis disputas/diálogos nos quais Deus afirma uma verdade, o povo questiona (\"Em que...?\") e o Senhor responde com provas.",
-        "As três bênçãos mencionadas na lição e os três erros corrigidos: o amor eletivo de Deus (Ml 1.2–5), a aliança com Levi (Ml 2.4–7) e a promessa de restauração e \"Sol da Justiça\" (Ml 4.2), confrontados com culto profanado, infidelidade conjugal/social e roubo de dízimos.",
-        "Atenção textual importante: no hebraico Malaquias tem apenas 3 capítulos (Ml 3.19–24 corresponde a Ml 4.1–6 nas Bíblias em português). Além disso, alerta para diferenciar passagens como Ml 1.6–14 (ofertas defeituosas) de Ml 3.10–11 (dízimos)."
+        "Cabeçalho e nome (Ml 1.1; 2.10-16): No exílio babilônico a idolatria de Judá foi erradicada; agora o foco era o relacionamento com Deus e com a família. Malakhyah = “anjo” ou “mensageiro de Jeová”; Maleachy (abreviado) = “meu mensageiro”. Tradição (Moody, sd, p. 26): integrava a Grande Sinagoga e era levita nascido em Sufa de Zebulom.",
+        "Estrutura e mensagem (1.2 e 3.1): Encerra o AT e os profetas menores. Abre com massa (“peso, sentença pesada, oráculo, pronunciamento, profecia” — Ml 1.1; Hc 1.1; Zc 9.1; 12.1). Tem 6 partes com afirmação e pergunta (“vós dizeis” ou “perguntais”: Ml 1.2,6; 2.14,17; 3.7,13). Na Bíblia Hebraica tem 3 capítulos (os 6 versículos do cap. 4 foram deslocados para o fim do cap. 3). Anuncia o “Sol da Justiça” (Ml 4.2) e Elias/João Batista (Ml 4.5,6); “Jacó e Esaú” (Ml 1.2,3) reaparece em Rm 9.13.",
+        "Época e cronologia (1.3–2.2): Pelo menos um século após o retorno (Mears, 1997, p. 295). Não menciona muros, construção do Templo, Esdras ou Neemias. Datas (Elissen, 2004, p. 344): 537 a.C. (Zorobabel governador da Judeia); 516 a.C. (Templo reconstruído); 465–425 a.C. (reinado de Artaxerxes I Longímano); 457 a.C. (Esdras restaura o culto); 444 a.C. (muros reerguidos e governo de Neemias); 433–425 a.C. (ausência de Neemias no ano 32 de Artaxerxes, Ne 13.6,7; em 2.1, volta à Pérsia em 432 a.C.). Sem dízimos, as colheitas fracassaram.",
+        "Relevância para a Igreja — culto e matrimônio (3.2–3.3): Somos sacerdotes e oferta: corpos em “sacrifício vivo, santo e agradável a Deus, que é o vosso culto racional” (Rm 12.1; Hb 10.22). O casamento é instituição divina e indissolúvel (Mt 19.6). Exceção citada por Jesus: “prostituição”, grego porneia (Mt 5.32; 19.9). Mesmo assim, perdão e restauração são a preferência de Deus (Ml 2.16).",
+        "Dízimos e ofertas (3.4): Recomendados por Jesus (Mt 23.23) e Paulo (1Co 9.9-14). As três promessas aos dizimistas: (a) multiplicação (Ml 3.10); (b) proteção (Ml 3.11); e (c) prosperidade material (Ml 3.12). Três princípios finais: culto verdadeiro, casamento indissolúvel e dízimos e ofertas."
       ],
       "pontosChave": [
-        "Maleachy = \"meu mensageiro\"; Malakhyah = \"mensageiro de Jeová\".",
-        "Cronologia: 537 → 516 → 457 → 444 → 433–425 a.C.",
-        "Massa = peso / sentença profética.",
-        "3 capítulos no hebraico = 4 capítulos no português."
+        "Texto base: Ml 1.1; 2.10-16 (leia 2.10-16 na Bíblia ARC).",
+        "Malakhyah (mensageiro de Jeová) × Maleachy (meu mensageiro).",
+        "537 (Zorobabel) → 516 (Templo) → 457 (Esdras) → 444 (Neemias) → 432 / 433–425 a.C.",
+        "3 promessas: multiplicação (3.10), proteção (3.11), prosperidade material (3.12)."
       ]
     },
     {
       "id": "L4",
       "numero": "04",
       "livro": "Malaquias",
-      "referencia": "Ml 1–4; Rm 12.1",
-      "titulo": "A Verdadeira Adoração em Malaquias e no NT",
-      "resumo": "Comparação entre os seis princípios do culto no Antigo Testamento e as quatro marcas da verdadeira adoração em Malaquias, ligando ao culto racional, à integridade familiar e ao temor do Senhor.",
+      "referencia": "Ml 3.10-11",
+      "titulo": "A verdadeira adoração e o cuidado com o sagrado no livro do profeta Malaquias",
+      "resumo": "Reflexão: “Devemos adorar a Deus ‘em espírito e em verdade’, a partir de um ‘culto racional’.” Perigo da adoração vazia (3 erros, cansaço e 2 verdades) e as 4 características da verdadeira adoração.",
       "blocos": [
-        "Duas verdades centrais sobre adoração: Deus busca adoradores que o honrem de coração (não meros rituais mecânicos) e a verdadeira adoração exige coerência entre o altar e a vida diária.",
-        "Os seis princípios da adoração no Antigo Testamento: 1) Direcionada exclusivamente a Deus (teocêntrica); 2) Baseada na revelação bíblica; 3) Com reverência e santidade; 4) Por meio do sacrifício prescrito (apontando para Cristo — cristocêntrica); 5) Com o melhor de si (primícias, sem defeito); 6) Expressa em obediência prática.",
-        "As quatro características em Malaquias: 1) Adoração reverente (honra ao Pai e ao Senhor — Ml 1.6); 2) Adoração íntegra/pura (sem ofertas mancas, cegas ou doentes — Ml 1.8,14); 3) Adoração fiel nas alianças (casamento e justiça social — Ml 2.10–16); 4) Adoração generosa e obediente (dízimos e ofertas no alfoli — Ml 3.8–10).",
-        "O problema das ofertas defeituosas (Ml 1.6–14): Oferecer a Deus o que não se daria nem ao governador revelava desprezo ao nome do Senhor. O altar recusa \"restos\" e exige o melhor.",
-        "Família e santidade (Ml 2.10–16): A infidelidade conjugal (porneia é lembrada no NT para imoralidade sexual) e o trato desleal com o próximo feriam a aliança e impediam que Deus aceitasse a oferta.",
-        "O dia do Senhor e o Sol da Justiça (Ml 4.1–6): Enquanto os soberbos serão julgados como palha, para os que temem o nome do Senhor nascerá o \"Sol da Justiça\", trazendo cura sob suas asas. João Batista cumpre a figura de Elias que prepara o caminho (Ml 3.1; 4.5).",
-        "Ponte com o Novo Testamento: Em Romanos 12.1, Paulo resume a essência de Levítico e Malaquias como \"culto racional\" — oferecer o próprio corpo como sacrifício vivo, santo e agradável a Deus (e fazer tudo em nome do Senhor, Cl 3.17)."
+        "Cabeçalho e introdução (Ml 3.10-11): Reflexão: adorar “em espírito e em verdade” (Jo 4.23,24), a partir de um “culto racional”. Embora o texto base seja Ml 3.10-11 (dízimos), o corpo da lição foca em Ml 1.6-14.",
+        "Falta de honra e cansaço espiritual (1.1–1.2): Os três erros ao sacrificar (Ml 1.6-7): (1) conveniência (mesquinhos quanto possível); (2) negligência (não atentavam para o modo de ofertar); (3) completa desobediência (sacrificavam à própria maneira). Em Ml 1.12-13 os sacerdotes diziam “Que canseira!” ou “Que tédio!”, achando a adoração “muito enfadonha” (Aplicação Pessoal, 2007, p. 1201–1202).",
+        "Adoração negligente — duas verdades (1.3 — Lopes, 2026): 1ª verdade: a vida do adorador vem antes da oferta (Ageu e Zacarias motivaram a reconstrução do templo; pão imundo; pecamos por irreverência, superficialidade e leviandade; “Eu não tenho prazer em vós… nem aceitarei da vossa mão a vossa oferta”, Ml 1.10). 2ª verdade: o culto é bíblico ou é anátema — nada de fogo estranho, sacrifícios impuros ou menos que o melhor!",
+        "Quatro características da verdadeira adoração (2.1–2.4): 1) Sincera (glorificar a Deus de coração, não mecânica — Sl 103.1-2; Jo 4.23); 2) Teocêntrica (sem espelho; Deus no centro, não antropocêntrico — Sl 115.1; Mt 4.10; prostração reverente); 3) Cristocêntrica (Jesus é o centro — Rm 11.33-36; Ap 4–5; 7; Bruce, 2010, página 2026); 4) Ultracircunstancial (não depende de circunstâncias favoráveis — Sl 57.7; Hc 3.17,18; At 16.25; Fp 4.12,13).",
+        "Conclusão e alertas de referência: Deus examina a motivação do coração (1Sm 16.7); oração de Davi em Sl 139.1,2. Atenção: a apostila cita Filipenses 3.17 (fora da apostila, corresponde a Colossenses 3.17 — Cl 3.17) e At 10.45 para prostração (fora da apostila, provável At 10.25). E em Bruce, 2010, p. 2026, o número 2026 é a página, não o ano!"
       ],
       "pontosChave": [
-        "Teocêntrica + Cristocêntrica + Culto racional (Rm 12.1).",
-        "6 princípios do AT × 4 marcas em Malaquias.",
-        "Cuidado com pegadinha de referência: Cl 3.17 (não Fp 3.17) e At 10.25 (não At 10.45) em citações comparativas.",
-        "Sol da Justiça (Ml 4.2) aponta para Jesus Cristo."
+        "Texto base: Ml 3.10-11 (conteúdo foca em Ml 1.6-14).",
+        "3 erros: conveniência, negligência, completa desobediência.",
+        "4 características: Sincera, Teocêntrica, Cristocêntrica e Ultracircunstancial.",
+        "Bruce (2010, p. 2026 = página!) • Cl 3.17 (não Fp 3.17) • At 10.25 (não At 10.45)."
       ]
     }
   ]
