@@ -19,6 +19,30 @@
     return String(lang || '').replace(/_/g, '-').toLowerCase();
   }
 
+  function normalizarParaTTS(texto) {
+  const livros = {
+    'Gn': 'Gênesis', 'Êx': 'Êxodo', 'Ex': 'Êxodo', 'Lv': 'Levítico',
+    'Nm': 'Números', 'Dt': 'Deuteronômio', '1Sm': 'Primeiro Samuel',
+    'Sl': 'Salmos', 'Is': 'Isaías', 'Hc': 'Habacuque', 'Ml': 'Malaquias',
+    'Mt': 'Mateus', 'Lc': 'Lucas', 'Jo': 'João', 'At': 'Atos',
+    'Rm': 'Romanos', '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
+    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses', 'Cl': 'Colossenses',
+    'Hb': 'Hebreus', '1Pe': 'Primeira Pedro'
+  };
+  let t = String(texto || '');
+  // Ex.: Lv 27.28-34 -> Levítico, capítulo 27, versículos 28 a 34
+  t = t.replace(/\b(1Sm|1Co|2Co|1Pe|[A-ZÊ][a-z]{1,2})\s+(\d+)\.(\d+)[–-](\d+)\b/g,
+    (_, sig, cap, v1, v2) => `${livros[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
+  // Ex.: Ml 3.10 -> Malaquias, capítulo 3, versículo 10
+  t = t.replace(/\b(1Sm|1Co|2Co|1Pe|[A-ZÊ][a-z]{1,2})\s+(\d+)\.(\d+)\b/g,
+    (_, sig, cap, v) => `${livros[sig] || sig}, capítulo ${cap}, versículo ${v}`);
+  return t
+    .replace(/\ba\.C\./g, 'antes de Cristo')
+    .replace(/\bNT\b/g, 'Novo Testamento')
+    .replace(/\bAT\b/g, 'Antigo Testamento')
+    .replace(/\bp\.\s*(\d+)/g, 'página $1');
+}
+
   function formatTextForTts(text) {
     return String(text || '')
       .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
@@ -34,6 +58,7 @@
       .replace(/\bLongímano\b/gi, 'Lonjímano')
       .replace(/\bCOUADEPE\b/g, 'Couadépe');
   }
+
 
   function loadVoices() {
     if (!('speechSynthesis' in window)) return [];
