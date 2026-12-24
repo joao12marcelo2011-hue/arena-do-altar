@@ -2,10 +2,11 @@
  * Arena do Altar v2.3 — Módulo de Extras (100% Offline-First)
  *  - Áudio procedural via Web Audio API (sem arquivos externos)
  *  - Filtro "Só Pegadinhas" (#exTrapBtn) compatível com #quizMode-mc
- *  - Sessão Rápida (5 min) & Duelo Relâmpago (60 s) via window.ALTAR_APP
- *  - Barra de progresso + barra fixa sincronizada (altar:lesson-state)
- *  - Mini-player TTS fixo (pt-BR) em blocos curtos p/ mobile
- *  - Gestos de swipe no #fcCard (← Errei | Lembrei →)
+ *  - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
+ *  - Sessão Rápida (5 min) com ritmo real & Duelo Relâmpago (60 s)
+ *  - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
+ *  - Mini-player TTS fixo (pt-BR) em blocos curtos, tema claro OK
+ *  - Gestos de swipe no #fcCard somente após virar (← Errei | Lembrei →)
  *  - Gráfico SVG de evolução dos simulados (#tab-plano)
  *  - Gerador de Card de Conquista PNG 1080×1080 via Canvas
  * ===================================================================== */
@@ -63,7 +64,9 @@
   // Quick 5-min session state
   let qsTimer = null;
   let qsRemain = 300;
+  let qsStartTime = 0;
   let qsQueue = [];
+  let qsOrders = {};
   let qsIdx = 0;
   let qsHits = 0;
   let qsTotal = 0;
@@ -77,6 +80,7 @@
   let duelNextTimeout = null;
   let duelRemain = 60;
   let duelQueue = [];
+  let duelOrders = {};
   let duelIdx = 0;
   let duelScore = 0;
   let duelHits = 0;
@@ -98,7 +102,7 @@
       return {
         xp: 0, totalAnswered: 0, totalCorrect: 0, streak: 0, bestStreak: 0,
         readLessons: [], scheduleDone: [], examHistory: [],
-        prefs: { theme: 'dark', sound: true, vibrate: true, shuffleOpts: false }
+        prefs: { theme: 'dark', sound: true, vibrate: true, shuffleOpts: true }
       };
     }
   }
@@ -136,10 +140,10 @@
     return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund)\b/.test(text);
   }
 
-  function optionOrderFor(map, q) {
+  function optionOrderFor(map, q, forceShuffle) {
     if (!map[q.id]) {
       const idxs = q.opts.map((_, i) => i);
-      const shouldShuffle = Boolean(getState().prefs?.shuffleOpts) && q.type !== 'VF';
+      const shouldShuffle = q.type !== 'VF' && (forceShuffle || Boolean(getState().prefs?.shuffleOpts));
       map[q.id] = shouldShuffle ? U.shuffle(idxs) : idxs;
     }
     return map[q.id];
@@ -156,6 +160,15 @@
       msLine = `<div style="font-size:0.82rem;margin:4px 0 6px;opacity:0.95;"><strong>Você marcou:</strong> ${picked} • <strong>Corretas:</strong> ${right}</div>`;
     }
     return `<strong>${ok ? `✓ Correta! (${xpTxt})` : '✕ Incorreta — foi para Erros'}</strong><br>${msLine}${U.escapeHtml(q.exp || '')}`;
+  }
+
+  function cleanTextForTts(raw) {
+    return String(raw || '')
+      .replace(/cabe[cç]alho\s+e\s+reflex[aã]o[:\s-]*/gi, '')
+      .replace(/t[oó]pico\s+\d+[:\s-]*/gi, '')
+      .replace(/[•▪►▸★✓✕⚠️🔎]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   // ==================== ESTILOS ESCOPADOS ====================
@@ -180,7 +193,7 @@
         margin: 10px 0 14px;
         padding: 10px 12px;
         border-radius: 14px;
-        background: var(--card, var(--surface, rgba(255,255,255,0.04)));
+        background: var(--surface, rgba(255,255,255,0.04));
         border: 1px solid var(--border, rgba(255,255,255,0.12));
         align-items: center;
       }
@@ -202,7 +215,7 @@
         margin-top: 8px;
         padding: 14px;
         border-radius: 14px;
-        background: var(--card, var(--surface, rgba(255,255,255,0.04)));
+        background: var(--surface, rgba(255,255,255,0.04));
         border: 1px solid var(--warn-border, rgba(245, 158, 11, 0.4));
       }
 
@@ -236,16 +249,16 @@
         margin: 14px -4px -4px;
         padding: 10px 12px;
         border-radius: 12px;
-        background: var(--card, var(--surface, #101b32));
+        background: var(--surface, #101b32);
         border: 1px solid var(--border, rgba(148,163,184,0.25));
-        box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.22);
+        box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.18);
       }
 
       /* Mini-player TTS */
       .ex-tts-player {
         position: fixed;
         left: 50%;
-        bottom: 16px;
+        bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
         transform: translateX(-50%);
         z-index: 950;
         display: flex;
@@ -255,10 +268,10 @@
         width: max-content;
         padding: 9px 12px;
         border-radius: 999px;
-        background: var(--card, #101b32);
+        background: var(--surface, #101b32);
         color: var(--text, #f5f1e8);
         border: 1px solid var(--gold, #e5b858);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
       }
       .ex-tts-player.hidden { display: none !important; }
       .ex-tts-meta {
@@ -268,6 +281,7 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        color: var(--text);
       }
       .ex-tts-btn {
         min-width: 34px;
@@ -284,6 +298,7 @@
       .ex-tts-btn:hover { border-color: var(--gold, #e5b858); }
 
       /* Swipe nos flashcards */
+      .fc-stage { overflow: hidden; }
       #fcCard { touch-action: pan-y; position: relative; }
       .ex-swipe-badge {
         position: absolute;
@@ -300,14 +315,14 @@
       }
       .ex-swipe-badge.left {
         right: 12px;
-        background: var(--bad-bg, rgba(239,68,68,0.18));
-        color: var(--bad, #ef4444);
+        background: var(--bad, #ef4444);
+        color: var(--bad-ink, #fff);
         border: 1px solid var(--bad-border, rgba(239,68,68,0.5));
       }
       .ex-swipe-badge.right {
         left: 12px;
-        background: var(--ok-bg, rgba(34,197,94,0.18));
-        color: var(--ok, #22c55e);
+        background: var(--ok, #22c55e);
+        color: var(--ok-ink, #fff);
         border: 1px solid var(--ok-border, rgba(34,197,94,0.5));
       }
 
@@ -446,7 +461,7 @@
 
   // ==================== MINI-PLAYER TTS FIXO ====================
   function splitSpeechChunks(text, maxLen) {
-    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    const clean = cleanTextForTts(text);
     if (!clean) return [];
     const sentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
     const chunks = [];
@@ -519,12 +534,17 @@
   function updateTtsUI() {
     const bar = ensureTtsPlayer();
     const listenBtn = U.$('#exStickyTtsBtn');
+    const modalOpen = !U.$('#modalLesson')?.classList.contains('hidden');
     if (!ttsActive) {
       bar.classList.add('hidden');
+      document.body.classList.remove('ex-tts-visible');
       if (listenBtn) listenBtn.textContent = 'Ouvir';
       return;
     }
-    bar.classList.remove('hidden');
+    // Só exibe a barra flutuante quando o modal de leitura está fechado
+    const showFloating = !modalOpen;
+    bar.classList.toggle('hidden', !showFloating);
+    document.body.classList.toggle('ex-tts-visible', showFloating);
     if (U.$('#exTtsMeta', bar)) {
       U.$('#exTtsMeta', bar).textContent = `${ttsTitle || 'Lição'} (${Math.min(ttsIndex + 1, ttsQueue.length)}/${ttsQueue.length})`;
     }
@@ -620,6 +640,8 @@
     const modal = U.$('#modalLesson');
     const sheet = modal ? U.$('.modal-sheet', modal) : null;
     if (!modal || !sheet) return null;
+
+    modal.classList.add('has-ex-sticky-bar');
 
     let progWrap = U.$('#exLessonProgressWrap', sheet);
     if (!progWrap) {
@@ -720,11 +742,12 @@
     refs.modal.addEventListener('scroll', updateLessonScrollBar, { passive: true });
 
     const obs = new MutationObserver(() => {
+      updateTtsUI();
       if (refs.modal.classList.contains('hidden')) {
         if (ttsActive) TTS.stop();
       } else {
         const inlineBtn = U.$('#modalMarkReadBtn', refs.modal);
-        if (inlineBtn?.dataset.markRead && !activeLessonId) {
+        if (inlineBtn?.dataset.markRead) {
           activeLessonId = inlineBtn.dataset.markRead;
           const st = getApp()?.getLessonReadState?.(activeLessonId);
           if (st) syncStickyLessonBtn({ id: activeLessonId, ...st });
@@ -752,8 +775,17 @@
       btn.classList.add('ex-trap-btn');
     }
 
-    const mode = getApp()?.getQuizMode?.() || 'mc';
-    btn.classList.toggle('hidden', mode !== 'mc');
+    const syncVisibility = (mode) => {
+      const m = mode || getApp()?.getQuizMode?.() || 'mc';
+      btn.classList.toggle('hidden', m !== 'mc');
+      if (m !== 'mc' && trapActive) setTrapMode(false);
+    };
+
+    syncVisibility();
+    U.$$('[data-qmode]').forEach((t) => {
+      t.addEventListener('click', () => setTimeout(() => syncVisibility(t.dataset.qmode), 0));
+    });
+
     btn.addEventListener('click', () => setTrapMode(!trapActive));
     return btn;
   }
@@ -859,7 +891,7 @@
     const q = trapQueue[trapIdx];
     const les = D.LESSONS.find((l) => l.id === q.ch);
     const ansState = trapAnswered[q.id];
-    const order = optionOrderFor(trapOrders, q);
+    const order = optionOrderFor(trapOrders, q, true);
     const letters = ['A', 'B', 'C', 'D', 'E'];
 
     meta.innerHTML = `
@@ -984,6 +1016,8 @@
 
     card.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
+      // Só permite swipe depois que a resposta do card foi revelada
+      if (!card.classList.contains('flipped')) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       lastDx = 0;
@@ -1011,7 +1045,7 @@
       tracking = false;
       const dx = lastDx;
       resetVisual();
-      if (Math.abs(dx) >= 72) {
+      if (Math.abs(dx) >= 72 && card.classList.contains('flipped')) {
         if (dx > 0) U.$('#btnFcOk')?.click();
         else U.$('#btnFcFail')?.click();
       }
@@ -1083,11 +1117,13 @@
     const qsQs = U.shuffle((D.QUESTIONS || []).slice()).slice(0, 5).map((q) => ({ kind: 'q', item: q }));
     const qsFcs = U.shuffle((D.FLASHCARDS || []).slice()).slice(0, 3).map((c) => ({ kind: 'fc', item: c }));
     qsQueue = U.shuffle(qsQs.concat(qsFcs));
+    qsOrders = {};
     qsIdx = 0;
     qsHits = 0;
     qsTotal = 0;
     qsXp = 0;
     qsRemain = 300;
+    qsStartTime = Date.now();
     qsPendingMS.clear();
     qsAnswered = false;
     qsFlipped = false;
@@ -1158,15 +1194,16 @@
     }
 
     const q = entry.item;
+    const order = optionOrderFor(qsOrders, q, true);
     const letters = ['A', 'B', 'C', 'D', 'E'];
     body.innerHTML = `
       ${progress}
       <p style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p>
       <div style="display:grid;gap:8px;" id="exQsOpts">
-        ${q.opts.map((opt, idx) => `
-          <button type="button" class="opt-btn${q.type === 'MS' && qsPendingMS.has(idx) ? ' selected' : ''}" data-qsidx="${idx}">
-            <span class="opt-key">${letters[idx]}</span>
-            <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(opt)}</span>
+        ${order.map((origIdx, dispIdx) => `
+          <button type="button" class="opt-btn${q.type === 'MS' && qsPendingMS.has(origIdx) ? ' selected' : ''}" data-qsorig="${origIdx}">
+            <span class="opt-key">${letters[dispIdx]}</span>
+            <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
           </button>
         `).join('')}
       </div>
@@ -1189,30 +1226,30 @@
       qsXp += res.xpEarned || 0;
       SFX.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
 
-      U.$$('[data-qsidx]', body).forEach((b) => {
-        const i = Number(b.dataset.qsidx);
+      U.$$('[data-qsorig]', body).forEach((b) => {
+        const orig = Number(b.dataset.qsorig);
         b.disabled = true;
-        if (q.ans.includes(i)) b.classList.add('correct');
-        else if (sel.includes(i)) b.classList.add('wrong');
+        if (q.ans.includes(orig)) b.classList.add('correct');
+        else if (sel.includes(orig)) b.classList.add('wrong');
       });
       U.$('#exQsConfirmMS', body)?.classList.add('hidden');
       const fb = U.$('#exQsFb', body);
       fb.classList.remove('hidden', 'ok', 'bad');
       fb.classList.add(ok ? 'ok' : 'bad');
-      fb.innerHTML = `<strong>${ok ? `✓ Acerto! (+${res.xpEarned} XP)` : '✕ Erro — foi p/ Erros'}</strong><br>${U.escapeHtml(q.exp || '')}`;
+      fb.innerHTML = renderMcFeedbackHtml(q, order, sel, ok, res.xpEarned, res.comboBonus);
       U.$('#exQsNextRow', body)?.classList.remove('hidden');
     };
 
-    U.$$('[data-qsidx]', body).forEach((b) => {
+    U.$$('[data-qsorig]', body).forEach((b) => {
       b.addEventListener('click', () => {
         if (qsAnswered) return;
-        const i = Number(b.dataset.qsidx);
+        const orig = Number(b.dataset.qsorig);
         if (q.type === 'MS') {
-          if (qsPendingMS.has(i)) qsPendingMS.delete(i);
-          else qsPendingMS.add(i);
+          if (qsPendingMS.has(orig)) qsPendingMS.delete(orig);
+          else qsPendingMS.add(orig);
           b.classList.toggle('selected');
         } else {
-          commit([i]);
+          commit([orig]);
         }
       });
     });
@@ -1233,11 +1270,12 @@
     SFX.play('finish');
     const body = U.$('#exQsBody');
     if (!body) return;
+    const elapsedSec = qsStartTime ? Math.max(1, Math.round((Date.now() - qsStartTime) / 1000)) : Math.max(1, 300 - qsRemain);
     body.innerHTML = `
       <div class="study-block" style="text-align:center;">
         <span class="chip ok" style="margin-bottom:8px;">${U.escapeHtml(title)}</span>
         <h3 style="margin-bottom:6px;">${qsHits} / ${qsTotal} acertos</h3>
-        <p class="muted" style="margin-bottom:10px;">Ganho total nesta sessão: <strong>+${qsXp} XP</strong> (já salvo no progresso!).</p>
+        <p class="muted" style="margin-bottom:10px;">Tempo: <strong>${U.formatTime(elapsedSec)}</strong> • Ganho: <strong>+${qsXp} XP</strong> (salvo no progresso!).</p>
         <div class="btn-row" style="justify-content:center;">
           <button type="button" class="btn btn-primary btn-sm" id="exQsAgain">Nova sessão</button>
           <button type="button" class="btn btn-sm btn-teal" id="exQsCard">Card de conquista</button>
@@ -1300,6 +1338,7 @@
       U.toast('Sem questões rápidas disponíveis.');
       return;
     }
+    duelOrders = {};
     duelIdx = 0;
     duelRemain = 60;
     duelScore = 0;
@@ -1331,9 +1370,11 @@
     if (!body) return;
     if (duelIdx >= duelQueue.length) {
       duelQueue = U.shuffle(duelQueue);
+      duelOrders = {};
       duelIdx = 0;
     }
     const q = duelQueue[duelIdx];
+    const order = optionOrderFor(duelOrders, q, true);
     const letters = ['A', 'B', 'C', 'D', 'E'];
     body.innerHTML = `
       <div class="quiz-head" style="margin-bottom:8px;">
@@ -1343,20 +1384,20 @@
       </div>
       <p style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p>
       <div style="display:grid;gap:8px;">
-        ${q.opts.map((opt, idx) => `
-          <button type="button" class="opt-btn" data-didx="${idx}">
-            <span class="opt-key">${letters[idx]}</span>
-            <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(opt)}</span>
+        ${order.map((origIdx, dispIdx) => `
+          <button type="button" class="opt-btn" data-dorig="${origIdx}">
+            <span class="opt-key">${letters[dispIdx]}</span>
+            <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
           </button>
         `).join('')}
       </div>
     `;
-    U.$$('[data-didx]', body).forEach((b) => {
+    U.$$('[data-dorig]', body).forEach((b) => {
       b.addEventListener('click', () => {
         if (duelLocked) return;
         duelLocked = true;
-        const idx = Number(b.dataset.didx);
-        const ok = q.ans.includes(idx);
+        const orig = Number(b.dataset.dorig);
+        const ok = q.ans.includes(orig);
         getApp()?.recordQuickAnswer?.(q, ok);
         if (ok) {
           duelCombo += 1;
@@ -1368,8 +1409,8 @@
         } else {
           duelCombo = 0;
           b.classList.add('wrong');
-          U.$$('[data-didx]', body).forEach((x) => {
-            if (q.ans.includes(Number(x.dataset.didx))) x.classList.add('correct');
+          U.$$('[data-dorig]', body).forEach((x) => {
+            if (q.ans.includes(Number(x.dataset.dorig))) x.classList.add('correct');
           });
           SFX.play('wrong');
         }
@@ -1471,7 +1512,7 @@
       const lbl = p.g.toFixed(1).replace('.', ',');
       const shortDate = U.formatDateBR(p.d).slice(0, 5);
       return `
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--card, #0f172a)" stroke-width="2" />
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--surface, #0f172a)" stroke-width="2" />
         <text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text, #f5f1e8)">${lbl}</text>
         <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--muted, #94a3b8)">${U.escapeHtml(shortDate)}</text>
       `;
@@ -1525,27 +1566,23 @@
     canvas.height = 1080;
     const ctx = canvas.getContext('2d');
 
-    // Background gradient
     const bg = ctx.createLinearGradient(0, 0, 1080, 1080);
     bg.addColorStop(0, pal.bg1);
     bg.addColorStop(1, pal.bg2);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1080, 1080);
 
-    // Subtle radial highlight
     const rad = ctx.createRadialGradient(540, 220, 40, 540, 220, 560);
     rad.addColorStop(0, pal.pill);
     rad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rad;
     ctx.fillRect(0, 0, 1080, 1080);
 
-    // Frame border
     drawRoundRect(ctx, 56, 56, 968, 968, 36);
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.border;
     ctx.stroke();
 
-    // Header
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.gold;
     ctx.font = '700 24px system-ui, -apple-system, sans-serif';
@@ -1555,7 +1592,6 @@
     ctx.font = '700 72px Georgia, "Times New Roman", serif';
     ctx.fillText('Arena do Altar', 540, 240);
 
-    // Level pill
     drawRoundRect(ctx, 290, 276, 500, 62, 31);
     ctx.fillStyle = pal.pill;
     ctx.fill();
@@ -1567,7 +1603,6 @@
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.fillText(`Nível ${lvl.level} • ${lvl.rank}`, 540, 317);
 
-    // XP progress bar
     ctx.fillStyle = pal.muted;
     ctx.font = '600 24px system-ui, -apple-system, sans-serif';
     ctx.fillText(`${state.xp || 0} XP acumulados • Prontidão ${ready}%`, 540, 392);
@@ -1584,7 +1619,6 @@
     ctx.fillStyle = barGrad;
     ctx.fill();
 
-    // 2x3 Stats grid
     const stats = [
       { label: 'PRECISÃO', value: `${acc}%`, color: pal.teal },
       { label: 'ACERTOS', value: String(state.totalCorrect || 0), color: pal.text },
@@ -1623,7 +1657,6 @@
       ctx.fillText(st.value, x + boxW / 2, y + 104);
     });
 
-    // Footer
     ctx.fillStyle = pal.muted;
     ctx.font = '500 22px system-ui, -apple-system, sans-serif';
     ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.3`, 540, 976);
