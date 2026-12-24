@@ -1,4 +1,4 @@
-/* Arena do Altar v1.1 — Módulo Textos de Estudo & Leitura Guiada TTS (pt-BR) */
+/* Arena do Altar v1.3.1 — Módulo Textos de Estudo & Leitura Guiada TTS (pt-BR) */
 (function () {
   'use strict';
 
@@ -14,17 +14,40 @@
   let currentVoiceName = '';
   let voices = [];
 
+  function normalizeLang(lang) {
+    return String(lang || '').replace(/_/g, '-').toLowerCase();
+  }
+
+  function formatTextForTts(text) {
+    return String(text || '')
+      .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
+      .replace(/\bOlah\b/gi, 'Olhá')
+      .replace(/\bMinchah\b/gi, 'Min-rrá')
+      .replace(/\bShelamim\b/gi, 'Shelamim')
+      .replace(/\bChatat\b/gi, 'Rratát')
+      .replace(/\bAsham\b/gi, 'Asham')
+      .replace(/\bQorban\b/gi, 'Corbân')
+      .replace(/\bMal['’]?akhi\b/gi, 'Malaquí');
+  }
+
   function loadVoices() {
     if (!('speechSynthesis' in window)) return [];
     const all = window.speechSynthesis.getVoices() || [];
-    const pt = all.filter((v) => /^pt/i.test(v.lang));
-    voices = pt.length ? pt : all;
+    const ptBR = all.filter((v) => /^pt-br\b/.test(normalizeLang(v.lang)));
+    const ptOther = all.filter((v) => /^pt\b/.test(normalizeLang(v.lang)) && !/^pt-br\b/.test(normalizeLang(v.lang)));
+    voices = [...ptBR, ...ptOther];
+    if (!voices.length) voices = all;
+
+    const currentValid = voices.some((v) => v.name === currentVoiceName);
+    if (!currentValid && voices[0]) {
+      currentVoiceName = voices[0].name;
+    }
+
     const sel = U.$('#ttsVoiceSelect');
     if (sel && voices.length) {
       sel.innerHTML = voices
         .map((v) => `<option value="${U.escapeHtml(v.name)}"${v.name === currentVoiceName ? ' selected' : ''}>${U.escapeHtml(v.name)} (${U.escapeHtml(v.lang)})</option>`)
         .join('');
-      if (!currentVoiceName && voices[0]) currentVoiceName = voices[0].name;
     }
     return voices;
   }
@@ -52,6 +75,7 @@
     }
     if (!activeBlocks.length) return;
     stopTts();
+    loadVoices();
     activeIdx = Math.max(0, Math.min(activeBlocks.length - 1, idx));
     isSpeaking = true;
 
@@ -65,11 +89,17 @@
       highlightBlock(activeIdx);
       const st = U.$('#ttsStatus');
       if (st) st.textContent = `Lendo parágrafo ${activeIdx + 1} de ${activeBlocks.length}…`;
-      const utter = new SpeechSynthesisUtterance(activeBlocks[activeIdx]);
-      utter.lang = 'pt-BR';
-      utter.rate = currentRate;
+
+      const utter = new SpeechSynthesisUtterance(formatTextForTts(activeBlocks[activeIdx]));
       const v = voices.find((item) => item.name === currentVoiceName);
-      if (v) utter.voice = v;
+      if (v) {
+        utter.voice = v;
+        utter.lang = normalizeLang(v.lang) === 'pt-br' ? 'pt-BR' : v.lang.replace(/_/g, '-');
+      } else {
+        utter.lang = 'pt-BR';
+      }
+      utter.rate = currentRate;
+
       utter.onend = () => {
         if (!isSpeaking) return;
         activeIdx += 1;
@@ -207,7 +237,6 @@
       const data = await resp.json();
       library = Array.isArray(data.licoes) ? data.licoes : [];
     } catch (_) {
-      // Fallback offline para os mesmos dados embutidos em dados-altar.js
       library = Array.isArray(D.LESSONS) ? D.LESSONS : [];
     }
 
