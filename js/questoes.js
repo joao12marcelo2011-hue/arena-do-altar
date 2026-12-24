@@ -1,242 +1,243 @@
-/* Arena do Altar v1.1 — Banco de Questões, Desafios, Flashcards & Jogos */
+/* Arena do Altar v1.3 — Banco Principal 100% alinhado à apostila oficial (Lições 01–04) */
 (function () {
   'use strict';
 
   const QUESTIONS = [
     // ==================== LIÇÃO 01 (17 questões) ====================
-    { id: 'Q101', ch: 'L1', type: 'ME', q: 'Qual é o significado do título hebraico "Wayyiqra", atribuído ao livro de Levítico?', opts: ['"E chamou"', '"Referente aos levitas"', '"A lei dos sacerdotes"', '"A nuvem da glória"'], ans: [0], exp: 'Em hebraico o livro começa com Wayyiqra ("e chamou", Lv 1.1). O título "Levítico" veio do grego Leuitikón (LXX).' },
-    { id: 'Q102', ch: 'L1', type: 'ME', q: 'De qual tradução antiga se originou o nome "Levítico" ("referente aos levitas")?', opts: ['Septuaginta grega (LXX)', 'Targum aramaico', 'Peshitta siríaca', 'Código de Aleppo'], ans: [0], exp: 'A tradução grega Septuaginta (LXX) deu o título Leuitikón ("referente aos levitas").' },
-    { id: 'Q103', ch: 'L1', type: 'ME', q: 'Segundo a datação clássica adotada na apostila, em que período Levítico foi escrito?', opts: ['Por volta de 1440 a.C.', 'Por volta de 537 a.C.', 'Por volta de 433 a.C.', 'Por volta de 970 a.C.'], ans: [0], exp: 'Atribuído a Moisés, escrito por volta de 1440 a.C. junto ao Monte Sinai, logo após Êxodo 40.' },
-    { id: 'Q104', ch: 'L1', type: 'ME', q: 'O versículo inicial de Levítico (Lv 1.1) dá continuidade direta à conclusão de qual capítulo bíblico?', opts: ['Êxodo 40', 'Gênesis 50', 'Números 1', 'Deuteronômio 34'], ans: [0], exp: 'Lv 1.1 continua Êxodo 40, logo após a glória do Senhor encher o Tabernáculo.' },
-    { id: 'Q105', ch: 'L1', type: 'ME', q: 'Aproximadamente quantas vezes a expressão "Disse o Senhor a Moisés" aparece em Levítico?', opts: ['56 vezes', '12 vezes', '40 vezes', '73 vezes'], ans: [0], exp: 'São cerca de 56 ocorrências de "Disse o Senhor a Moisés"; já "santo" (e derivadas) aparece cerca de 73 vezes.' },
-    { id: 'Q106', ch: 'L1', type: 'ME', q: 'Aproximadamente quantas vezes a palavra "santo" e suas derivadas aparecem em Levítico?', opts: ['73 vezes', '56 vezes', '40 vezes', '27 vezes'], ans: [0], exp: 'A palavra "santo" (e derivadas) ocorre cerca de 73 vezes, destacando o propósito de santidade (Lv 19.2).' },
-    { id: 'Q107', ch: 'L1', type: 'ME', q: 'Quais foram os três filhos de Levi mencionados na Lição 01?', opts: ['Gérson, Coate e Merari', 'Nadabe, Abiú e Eleazar', 'Ruben, Simeão e Judá', 'Gérson, Arão e Miriã'], ans: [0], exp: 'Os três filhos de Levi foram Gérson, Coate e Merari. Apenas a família de Arão (coatitas) exercia o sacerdócio.' },
-    { id: 'Q108', ch: 'L1', type: 'ME', q: 'Aproximadamente quantas vezes Levítico é citado ou aludido no Novo Testamento?', opts: ['Cerca de 40 vezes', 'Cerca de 5 vezes', 'Cerca de 120 vezes', 'Cerca de 73 vezes'], ans: [0], exp: 'Levítico é citado ou aludido cerca de 40 vezes no NT, especialmente na Epístola aos Hebreus.' },
-    { id: 'Q109', ch: 'L1', type: 'ME', q: 'Em qual divisão temática de Levítico se encontram as leis das cinco ofertas?', opts: ['Capítulos 1–7', 'Capítulos 8–10', 'Capítulos 11–16', 'Capítulos 17–27'], ans: [0], exp: 'Caps. 1–7 = leis das ofertas; 8–10 = sacerdotes; 11–16 = pureza e Dia da Expiação; 17–27 = Código de Santidade.' },
-    { id: 'Q110', ch: 'L1', type: 'ME', q: 'Qual é o conteúdo principal dos capítulos 11–16 de Levítico?', opts: ['Pureza ritual e Dia da Expiação', 'Leis das cinco ofertas', 'Consagração de Arão e filhos', 'Festas solenes e votos finais'], ans: [0], exp: 'Os caps. 11–16 tratam de pureza ritual e do Dia da Expiação.' },
-    { id: 'Q111', ch: 'L1', type: 'ME', q: 'Qual família exercia exclusivamente o sacerdócio em Israel?', opts: ['Família de Arão (coatitas)', 'Todos os filhos de Gérson', 'Todos os filhos de Merari', 'Qualquer israelita primogênito'], ans: [0], exp: 'Apenas a família de Arão (linhagem de Coate) exercia o sacerdócio; os demais levitas serviam no transporte e guarda.' },
-    { id: 'Q112', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: A forma correta do nome do livro em português é "Levíticos" (no plural).', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! A forma correta é no singular: Levítico.' },
-    { id: 'Q113', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: O capítulo 8–10 de Levítico abrange a consagração dos sacerdotes e o episódio de Nadabe e Abiú.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Caps. 8–10 tratam da consagração sacerdotal e da advertência com Nadabe e Abiú.' },
-    { id: 'Q114', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: A oferta de manjares (Lv 2) é uma oferta vegetal de gratidão e serviço.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! É a única das cinco ofertas que não envolvia sangue.' },
-    { id: 'Q115', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: Todos os levitas das famílias de Gérson, Coate e Merari podiam entrar no Santo dos Santos como sacerdotes.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Apenas a família de Arão exercia o sacerdócio; os demais levitas cuidavam do transporte, guarda e serviço.' },
-    { id: 'Q116', ch: 'L1', type: 'MS', q: 'Marque TODAS as afirmações corretas sobre as cinco ofertas de Levítico 1–5:', opts: ['Holocausto (Lv 1) — Olah, consagração total', 'Pacífica (Lv 3) — shelami/shalom, comunhão e paz', 'Pela Culpa (Lv 5) — reparação e restituição', 'Manjares (Lv 2) — oferta com derramamento obrigatório de sangue'], ans: [0, 1, 2], exp: 'Corretas: Holocausto, Pacífica e Pela Culpa. A oferta de manjares (Lv 2) era vegetal e sem sangue.' },
-    { id: 'Q117', ch: 'L1', type: 'MS', q: 'Marque TODOS os filhos de Levi mencionados na Lição 01:', opts: ['Gérson', 'Coate', 'Merari', 'Nadabe'], ans: [0, 1, 2], exp: 'Gérson, Coate e Merari eram os três filhos de Levi. Nadabe era filho de Arão.' },
+    { id: 'Q101', ch: 'L1', type: 'ME', q: 'Qual é o texto base da Lição 01 (“Levítico, adoração e serviço ao Senhor”)?', opts: ['Lv 27.28-34', 'Lv 9.15.24', 'Lv 16.1-34', 'Lv 19.18'], ans: [0], exp: 'O texto base da Lição 01 é Lv 27.28-34. (Lv 9.15.24 é o texto base da Lição 02.)' },
+    { id: 'Q102', ch: 'L1', type: 'ME', q: 'Qual é o significado do título hebraico “Wayyiqra”, atribuído ao livro de Levítico?', opts: ['“E chamou […]” (Lv 1.1)', '“Relativo aos levitas”', '“Lei dos sacerdotes”', '“A nuvem da glória”'], ans: [0], exp: 'Wayyiqra significa “E chamou […]” (Lv 1.1), seguindo o costume judeu de nomear livros pelas palavras iniciais.' },
+    { id: 'Q103', ch: 'L1', type: 'ME', q: 'Segundo a Lição 01, o título “Levítico” veio da ______, que o tomou da ______:', opts: ['Vulgata Latina; Septuaginta', 'Septuaginta; Vulgata Latina', 'Bíblia Hebraica; Septuaginta', 'Vulgata Latina; Bíblia Hebraica'], ans: [0], exp: 'Na apostila (Champlin, 2001, p. 477), veio da Vulgata Latina, que o tomou da Septuaginta. (Fora da apostila: o AT da Vulgata veio sobretudo do hebraico.)' },
+    { id: 'Q104', ch: 'L1', type: 'ME', q: 'Quantas vezes a expressão “Disse o Senhor a Moisés” se repete em Levítico?', opts: ['56 vezes', '73 vezes', '40 vezes', '27 vezes'], ans: [0], exp: 'São 56 ocorrências confirmando a autoria mosaica; já “santo” ocorre 73 vezes.' },
+    { id: 'Q105', ch: 'L1', type: 'ME', q: 'Quantas vezes a palavra “santo” ocorre em Levítico?', opts: ['73 vezes', '56 vezes', '40 vezes', '19 vezes'], ans: [0], exp: 'A palavra “santo” aparece 73 vezes (L01, item 2.2).' },
+    { id: 'Q106', ch: 'L1', type: 'ME', q: 'Em que ano aproximado Levítico foi escrito, segundo Elissen (1984, p. 25) citado na L01?', opts: ['1440 a.C.', '537 a.C.', '433 a.C.', '1000 a.C.'], ans: [0], exp: 'A apostila data Levítico por volta de 1440 a.C.' },
+    { id: 'Q107', ch: 'L1', type: 'ME', q: 'Aproximadamente quantas vezes Levítico é citado no Novo Testamento?', opts: ['Cerca de 40 vezes', 'Cerca de 56 vezes', 'Cerca de 73 vezes', 'Cerca de 12 vezes'], ans: [0], exp: 'Levítico é citado cerca de 40 vezes no NT; Hebreus é considerado por alguns um comentário de Levítico no NT.' },
+    { id: 'Q108', ch: 'L1', type: 'ME', q: 'Qual livro do Novo Testamento alguns consideram um “comentário de Levítico”?', opts: ['Hebreus', 'Romanos', 'Gálatas', '1 Pedro'], ans: [0], exp: 'Champlin (2001, p. 479) destaca que alguns consideram Hebreus um comentário de Levítico no NT.' },
+    { id: 'Q109', ch: 'L1', type: 'ME', q: 'Qual capítulo de Levítico é chamado de “Sermão do Monte” do Antigo Testamento?', opts: ['Capítulo 19', 'Capítulo 16', 'Capítulo 23', 'Capítulo 27'], ans: [0], exp: 'Segundo Elissen (1993, p. 41), o capítulo 19 é chamado de “Sermão do Monte” do AT.' },
+    { id: 'Q110', ch: 'L1', type: 'ME', q: 'Quais foram os três filhos de Levi mencionados na Lição 01 (Nm 26.57)?', opts: ['Gérson, Coate e Merari', 'Nadabe, Abiú e Eleazar', 'Arão, Coate e Merari', 'Gérson, Arão e Miriã'], ans: [0], exp: 'Os três filhos de Levi foram Gérson, Coate e Merari; Arão e seus filhos foram separados para o sacerdócio.' },
+    { id: 'Q111', ch: 'L1', type: 'ME', q: 'Na tabela da Lição 01 (item 2.1), qual oferta assegurava compensação às partes prejudicadas?', opts: ['Oferta pela culpa (Lv 5)', 'Holocausto (Lv 1)', 'Oferta de manjares (Lv 2)', 'Sacrifício pacífico (Lv 3)'], ans: [0], exp: 'Na L01, a oferta pela culpa (Lv 5) expiava pecados contra Deus e contra pessoas e assegurava compensação às partes prejudicadas.' },
+    { id: 'Q112', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: A forma correta do livro na Lição 01 é “Levítico” (singular), embora a introdução geral da apostila traga “Levíticos”.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! É um dos alertas editoriais da apostila.' },
+    { id: 'Q113', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: Os levitas não sacerdotes realizavam tarefas auxiliares, como limpeza, organização e arrumação (1Cr 15.2).', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Arão e seus filhos exerceram o sacerdócio; os demais levitas fizeram tarefas auxiliares.' },
+    { id: 'Q114', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: Segundo a Lição 01, Pedro citou Levítico ao orientar os cristãos sobre o dízimo.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Pedro remeteu a Levítico ao ensinar santidade (Lv 11.44; 20.26; 1Pe 1.16).' },
+    { id: 'Q115', ch: 'L1', type: 'VF', q: 'Verdadeiro ou Falso: Em Levítico 17.11, somente o sangue aspergido sobre o altar pode expiar a culpa.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! A Lição 01 (item 2.2) destaca que o sangue expia a culpa, revelando santidade e graça.' },
+    { id: 'Q116', ch: 'L1', type: 'MS', q: 'Marque TODAS as afirmações corretas conforme a tabela de sacrifícios da Lição 01 (item 2.1):', opts: ['O holocausto (Lv 1) expressava devoção a Deus.', 'O sacrifício pacífico (Lv 3) demonstrava agradecimento.', 'A oferta pelo pecado (Lv 4) expiava pecado sem intenção.', 'A oferta de manjares (Lv 2) assegurava compensação ao prejudicado.'], ans: [0, 1, 2], exp: 'Corretas: holocausto, sacrifício pacífico e oferta pelo pecado. Compensação às partes prejudicadas era a oferta pela culpa (Lv 5).' },
+    { id: 'Q117', ch: 'L1', type: 'MS', q: 'Marque TODAS as afirmações verdadeiras sobre a relação de Levítico com o NT (L01):', opts: ['Jesus citou Lv 19.18 como o 2º mandamento que resume a Lei.', 'Paulo citou Lv 19.18 em Rm 13.9 e Gl 5.14.', 'Hb 7.11 traz a expressão “sacerdócio levítico”.', 'Levítico costumava ser o último livro estudado pelas crianças judias.'], ans: [0, 1, 2], exp: 'Era o PRIMEIRO livro estudado pelas crianças judias — e costuma ser um dos últimos que os cristãos estudam!' },
 
     // ==================== LIÇÃO 02 (17 questões) ====================
-    { id: 'Q201', ch: 'L2', type: 'ME', q: 'O que significa o termo hebraico "Olah", ligado ao Holocausto em Levítico 1?', opts: ['"Aquilo que sobe"', '"Aquilo que limpa"', '"Pão da mesa"', '"Voto de paz"'], ans: [0], exp: 'Olah significa "aquilo que sobe", pois o animal era inteiramente queimado no altar como aroma agradável.' },
-    { id: 'Q202', ch: 'L2', type: 'ME', q: 'Na tipologia da Oferta de Manjares (Lv 2), o que representa a "flor de farinha de trigo"?', opts: ['Pureza e humanidade perfeita de Cristo', 'Juízo e provação', 'Ação do Espírito Santo', 'Pecado e corrupção'], ans: [0], exp: 'Flor de farinha = pureza e humanidade perfeita de Cristo.' },
-    { id: 'Q203', ch: 'L2', type: 'ME', q: 'Na Oferta de Manjares (Lv 2), qual elemento representa a "aliança incorruptível"?', opts: ['Sal', 'Azeite', 'Mel', 'Fermento'], ans: [0], exp: 'O sal aponta para a aliança incorruptível; o azeite aponta para o Espírito Santo.' },
-    { id: 'Q204', ch: 'L2', type: 'ME', q: 'Na Oferta de Manjares (Lv 2), quais dois itens eram expressamente proibidos?', opts: ['Fermento e mel', 'Sal e azeite', 'Incenso e trigo', 'Fogo e água'], ans: [0], exp: 'Fermento (pecado/corrupção) e mel (doçura natural transitória) eram proibidos.' },
-    { id: 'Q205', ch: 'L2', type: 'ME', q: 'O que simbolizava o "azeite" na Oferta de Manjares (Lv 2)?', opts: ['Ação do Espírito Santo', 'Oração e adoração', 'Juízo e provação', 'Riqueza do ofertante'], ans: [0], exp: 'Azeite = ação do Espírito Santo; incenso = oração e adoração agradável; fogo = juízo e provação.' },
-    { id: 'Q206', ch: 'L2', type: 'ME', q: 'O que tipificava o "incenso" na Oferta de Manjares (Lv 2)?', opts: ['Oração e adoração agradável', 'Pecado oculto', 'Restituição material', 'Pureza da farinha'], ans: [0], exp: 'Incenso simbolizava oração e adoração agradável diante de Deus.' },
-    { id: 'Q207', ch: 'L2', type: 'ME', q: 'Qual oferta levítica celebrava paz e comunhão entre Deus e o adorador em refeição compartilhada?', opts: ['Pacífica (shelami / shalom — Lv 3)', 'Holocausto (Olah — Lv 1)', 'Pelo Pecado (Lv 4)', 'Pela Culpa (Lv 5)'], ans: [0], exp: 'A oferta pacífica (Lv 3) aponta para Cristo, a nossa paz (Ef 2.14; Cl 1.20).' },
-    { id: 'Q208', ch: 'L2', type: 'ME', q: 'Qual animal dos sacrifícios (Lv 1–5) representa "força e serviço — Cristo servo"?', opts: ['Novilho', 'Cordeiro', 'Bode', 'Rola / pombinha'], ans: [0], exp: 'Novilho = força e serviço; cordeiro = mansidão; bode = substituição; aves = acesso aos pobres.' },
-    { id: 'Q209', ch: 'L2', type: 'ME', q: 'Qual animal simbolizava acessibilidade aos pobres (Cristo que se fez pobre)?', opts: ['Aves (pombinhas / rolas)', 'Novilho', 'Bode', 'Carneiro de dois anos'], ans: [0], exp: 'Aves permitiam que até os mais pobres se aproximassem do altar (Lv 1–5; Lv 5.7).' },
-    { id: 'Q210', ch: 'L2', type: 'ME', q: 'Na tipologia animal, o que o "bode" tipificava principalmente?', opts: ['Substituição (pecado carregado)', 'Humanidade sem sangue', 'Doçura transitória', 'Força de trabalho'], ans: [0], exp: 'O bode apontava para a substituição — o pecado carregado.' },
-    { id: 'Q211', ch: 'L2', type: 'ME', q: 'Qual a principal diferença entre a oferta pelo pecado (Lv 4) e a oferta pela culpa (Lv 5)?', opts: ['Lv 4 foca purificação/expiação; Lv 5 enfatiza reparação e restituição', 'Lv 4 não usa sangue; Lv 5 é vegetal', 'Lv 4 era só para estrangeiros; Lv 5 só para reis', 'Não há diferença entre elas'], ans: [0], exp: 'Oferta pelo pecado (Lv 4) = expiação/purificação de erros; oferta pela culpa (Lv 5) = reparação por danos e restituição.' },
-    { id: 'Q212', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: A Oferta de Manjares (Lv 2) não envolvia derramamento de sangue.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Era composta por flor de farinha, azeite, incenso, fogo e sal.' },
-    { id: 'Q213', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: O mel era incentivado na Oferta de Manjares como símbolo de aliança incorruptível.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! O sal simbolizava aliança incorruptível; o mel era proibido (doçura natural transitória).' },
-    { id: 'Q214', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: Segundo Hb 9.22 e 10.1–10, o sangue dos animais removia o pecado definitivamente.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Apenas cobria temporariamente até que Jesus se oferecesse uma vez por todas.' },
-    { id: 'Q215', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: O cordeiro/ovelha tipifica mansidão e submissão — o Cordeiro de Deus.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Prefigura Cristo, o Cordeiro manso e submisso.' },
-    { id: 'Q216', ch: 'L2', type: 'MS', q: 'Marque TODOS os elementos PERMITIDOS na Oferta de Manjares (Lv 2):', opts: ['Flor de farinha de trigo', 'Incenso e azeite', 'Sal', 'Fermento'], ans: [0, 1, 2], exp: 'Eram usados trigo, fogo, incenso, azeite e sal; fermento e mel eram proibidos.' },
-    { id: 'Q217', ch: 'L2', type: 'MS', q: 'Marque TODAS as associações tipológicas corretas:', opts: ['Holocausto (Olah) → entrega total de Cristo (Ef 5.2)', 'Pacífica (Shalom) → Cristo, nossa paz (Ef 2.14)', 'Fogo na oferta de manjares → juízo e provação', 'Fermento → ação pura do Espírito Santo'], ans: [0, 1, 2], exp: 'Azeite aponta para o Espírito Santo; fermento representa pecado/corrupção.' },
+    { id: 'Q201', ch: 'L2', type: 'ME', q: 'Na Lição 02 (“A beleza e a glória do culto levítico”), qual é a grafia do texto base na apostila?', opts: ['Lv 9.15.24', 'Lv 27.28-34', 'Lv 16.1-34', 'Lv 1.1-17'], ans: [0], exp: 'A apostila grafa literalmente “Lv 9.15.24” (parece faltar um hífen para Lv 9.15-24).' },
+    { id: 'Q202', ch: 'L2', type: 'ME', q: 'Qual é o apelido dado a Levítico na Lição 02 por apontar diretamente para a cruz?', opts: ['“Evangelho do Antigo Testamento”', '“Sermão do Monte do AT”', '“Comentário de Hebreus”', '“Selo dos profetas”'], ans: [0], exp: 'Não troque: “Evangelho do AT” = Levítico (L02); “Sermão do Monte do AT” = Lv 19 (L01); “comentário de Levítico” = Hebreus (L01).' },
+    { id: 'Q203', ch: 'L2', type: 'ME', q: 'O que significa o termo hebraico “Olah” (holocausto, Lv 1.3-5)?', opts: ['“Fazer subir”', '“Estar em paz”', '“Sentença pesada”', '“E chamou”'], ans: [0], exp: 'Olah significa “fazer subir”: a oferta era inteiramente queimada e subia como aroma agradável.' },
+    { id: 'Q204', ch: 'L2', type: 'ME', q: 'Na oferta de manjares (L02, item 2.2), o que representa a ausência de fermento?', opts: ['Compromisso de Cristo com a verdade (Jo 14.6)', 'Unção do Espírito Santo', 'Sofrimento na cruz', 'Aliança eterna e incorruptível'], ans: [0], exp: 'Ausência de fermento = compromisso com a verdade (Jo 14.6). Trigo esmagado = sofrimento; azeite = Espírito Santo; sal = santidade/aliança.' },
+    { id: 'Q205', ch: 'L2', type: 'ME', q: 'Na oferta de manjares (L02, item 2.2), o que representa o “sal”?', opts: ['Santidade de Deus que impede o fermento; aliança eterna e incorruptível', 'Provação até a morte', 'Fragrância da vida de Cristo', 'Unção do Espírito Santo'], ans: [0], exp: 'O sal expressa a santidade de Deus (impede a ação do fermento) e simboliza a aliança eterna e incorruptível.' },
+    { id: 'Q206', ch: 'L2', type: 'ME', q: 'Na oferta de manjares (L02, item 2.2), o que simboliza o “incenso”?', opts: ['Fragrância da vida de Cristo diante de Deus', 'Sofrimento na cruz', 'Compromisso com a verdade', 'Unção do Espírito Santo'], ans: [0], exp: 'Incenso = fragrância da vida dele diante de Deus; fogo = provação até a morte; trigo esmagado = sofrimento na cruz.' },
+    { id: 'Q207', ch: 'L2', type: 'ME', q: 'Na oferta pacífica (Lv 3.1-17), a qual verbo hebraico se relaciona o termo “shelami”?', opts: ['Shalom (“ser completo, estar em paz, fazer paz”)', 'Olah (“fazer subir”)', 'Massa (“peso, oráculo”)', 'Wayyiqra (“e chamou”)'], ans: [0], exp: 'Shelami (“pacífico”) se relaciona a shalom. Tipifica a paz de Cristo (Cl 1.20; Ef 2.14,17).' },
+    { id: 'Q208', ch: 'L2', type: 'ME', q: 'Qual era o momento mais importante da adoração nacional no Antigo Testamento (L02, item 1.3)?', opts: ['Dia da Expiação (Lv 16)', 'Oferta de manjares (Lv 2)', 'Santas convocações semanais', 'Reforma de Esdras'], ans: [0], exp: 'No Dia da Expiação (Lv 16), o sumo sacerdote entrava no Santo dos Santos: sacrificava primeiro por si mesmo e depois, junto ao propiciatório, pela nação.' },
+    { id: 'Q209', ch: 'L2', type: 'ME', q: 'Na oferta pelo pecado (L02, item 2.4), o que simboliza a queima fora do arraial?', opts: ['A morte de Cristo fora da cidade', 'A pobreza de Cristo', 'A música dos levitas', 'A adoração coletiva'], ans: [0], exp: 'A queima fora do arraial simboliza a morte de Cristo fora da cidade (“feito pecado pelo pecador”).' },
+    { id: 'Q210', ch: 'L2', type: 'ME', q: 'Na Lição 02 (item 2.5 — “oferta de animais”), o que representa o “novilho”?', opts: ['Servo paciente e sofredor, obediente até a morte', 'Inocência e pobreza', 'Unção do Espírito Santo', 'Paz e reconciliação'], ans: [0], exp: 'Novilho = servo paciente e sofredor (Hb 12.2,3; Is 53.1-7). Já as aves representam inocência e pobreza (Lv 5.7; 2Co 8.9).' },
+    { id: 'Q211', ch: 'L2', type: 'ME', q: 'Na Lição 02, o princípio 1.6 traz o título “A adoração deve ser respeitada”, mas trata principalmente de:', opts: ['Adoração coletiva nas “santas convocações” (Lv 23)', 'Proibição de instrumentos musicais', 'Exclusividade contra ídolos (Êx 20.3)', 'Sacrifícios apenas individuais'], ans: [0], exp: 'Pegadinha da apostila! O título 1.6 diz “respeitada”, mas o conteúdo ensina que a adoração individual não substituía a coletiva (Lv 23).' },
+    { id: 'Q212', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: No princípio 1.1 da L02, Caim adorou por fé, enquanto Abel praticou apenas atos religiosos.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! É o inverso: Abel adorou por sua fé, e Caim apenas com atos religiosos.' },
+    { id: 'Q213', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: No Dia da Expiação (Lv 16), o sumo sacerdote sacrificava primeiro por si mesmo e depois pela nação.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Depois entrava junto ao propiciatório (tampa da Arca da Aliança).' },
+    { id: 'Q214', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: Sem o sangue do holocausto, ninguém chegaria ao altar do incenso (L02, item 1.3).', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! O caminho entre os dois altares era marcado pelo sangue (Hb 10.22).' },
+    { id: 'Q215', ch: 'L2', type: 'VF', q: 'Verdadeiro ou Falso: Reverência e alegria se excluem no culto do AT, que devia ser frio e sem instrumentos.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Reverência e alegria caminham juntas; os levitas cuidavam do canto e da música instrumental (1Cr 15.16; Sl 100; 150).' },
+    { id: 'Q216', ch: 'L2', type: 'MS', q: 'Marque TODOS os princípios da adoração no AT apresentados na Lição 02 (itens 1.1 a 1.6):', opts: ['Verdadeira (Abel por fé)', 'Exclusiva a Deus (Êx 20.3)', 'Sacrificial (Lv 16; sangue)', 'Alegre (música dos levitas)'], ans: [0, 1, 2, 3], exp: 'Os 6 princípios da L02 são: verdadeira, exclusiva, sacrificial, reverente, alegre e respeitada (coletiva).' },
+    { id: 'Q217', ch: 'L2', type: 'MS', q: 'Marque TODAS as associações corretas da oferta de manjares (L02, item 2.2):', opts: ['Trigo esmagado → sofrimento na cruz', 'Fogo → provação até a morte', 'Azeite → unção do Espírito Santo', 'Incenso → compromisso com a verdade'], ans: [0, 1, 2], exp: 'Incenso = fragrância da vida de Cristo; ausência de fermento = compromisso com a verdade (Jo 14.6).' },
 
     // ==================== LIÇÃO 03 (17 questões) ====================
-    { id: 'Q301', ch: 'L3', type: 'ME', q: 'Qual é o significado do nome Malaquias (Malakhyah / Maleachy)?', opts: ['"Meu mensageiro"', '"Deus é forte"', '"Consolador"', '"Voz no deserto"'], ans: [0], exp: 'Malaquias significa "meu mensageiro" (Ml 3.1).' },
-    { id: 'Q302', ch: 'L3', type: 'ME', q: 'Por que Malaquias é conhecido como o "selo dos profetas"?', opts: ['Encerra a revelação profética do AT antes dos ~400 anos de silêncio', 'Escreveu o maior livro profético da Bíblia', 'Foi contemporâneo direto de Moisés', 'Escreveu todas as cartas do NT'], ans: [0], exp: 'Ele fecha o Antigo Testamento antes dos cerca de 400 anos de silêncio profético.' },
-    { id: 'Q303', ch: 'L3', type: 'ME', q: 'Em que ano ocorreu o decreto de Ciro e o retorno do exílio babilônico?', opts: ['537 a.C.', '516 a.C.', '457 a.C.', '444 a.C.'], ans: [0], exp: '537 a.C. = decreto de Ciro e retorno; 516 a.C. = Templo; 457 a.C. = Esdras; 444 a.C. = muros de Neemias.' },
-    { id: 'Q304', ch: 'L3', type: 'ME', q: 'Em que ano o Templo foi reconstruído com Zorobabel, Ageu e Zacarias?', opts: ['516 a.C.', '537 a.C.', '444 a.C.', '433 a.C.'], ans: [0], exp: 'O Templo foi concluído em 516 a.C. sob Zorobabel, com incentivo de Ageu e Zacarias.' },
-    { id: 'Q305', ch: 'L3', type: 'ME', q: 'Qual marco histórico pós-exílico aconteceu em 444 a.C.?', opts: ['Neemias reconstrói os muros de Jerusalém', 'Decreto de Ciro', 'Retorno de Esdras', 'Escrita de Levítico'], ans: [0], exp: 'Em 444 a.C. Neemias liderou a reconstrução dos muros.' },
-    { id: 'Q306', ch: 'L3', type: 'ME', q: 'Em qual faixa de datas se situa o ministério de Malaquias na cronologia pós-exílica?', opts: ['433–425 a.C. (apostila também cita 432 a.C.)', '586–537 a.C.', '722–700 a.C.', '1440–1400 a.C.'], ans: [0], exp: 'Malaquias profetizou entre 433–425 a.C., e a apostila também cita 432 a.C. em ligação ao período de Neemias.' },
-    { id: 'Q307', ch: 'L3', type: 'ME', q: 'Qual é o sentido da palavra hebraica "massa", usada no estilo/abertura de Malaquias (Ml 1.1)?', opts: ['"Sentença" ou "peso" profético', '"Cântico de alegria"', '"Aliança perpétua"', '"Dízimo voluntário"'], ans: [0], exp: 'Massa significa "sentença" ou "peso" profético.' },
-    { id: 'Q308', ch: 'L3', type: 'ME', q: 'Em quantas disputas/diálogos o livro de Malaquias está estruturado?', opts: ['6 disputas', '3 disputas', '10 disputas', '12 disputas'], ans: [0], exp: 'São seis disputas em que Deus afirma, o povo questiona ("Em que…?") e o Senhor responde com provas.' },
-    { id: 'Q309', ch: 'L3', type: 'ME', q: 'Quantos capítulos o livro de Malaquias possui no texto hebraico original?', opts: ['3 capítulos (Ml 3.19–24 = Ml 4.1–6)', '4 capítulos idênticos ao português', '6 capítulos', '2 capítulos'], ans: [0], exp: 'No hebraico tem apenas 3 capítulos; Ml 3.19–24 corresponde a Ml 4.1–6 em português.' },
-    { id: 'Q310', ch: 'L3', type: 'ME', q: 'Qual passagem de Malaquias denuncia especificamente as ofertas defeituosas?', opts: ['Ml 1.6–14', 'Ml 3.10–11', 'Ml 4.5–6', 'Ml 1.2–3'], ans: [0], exp: 'Ml 1.6–14 confronta ofertas defeituosas; já Ml 3.8–11 trata dos dízimos e ofertas no alfoli.' },
-    { id: 'Q311', ch: 'L3', type: 'ME', q: 'Qual passagem de Malaquias trata diretamente dos dízimos?', opts: ['Ml 3.10–11 (com Ml 3.8–9)', 'Ml 1.6–14', 'Ml 2.1–3', 'Ml 4.1'], ans: [0], exp: 'Alerta da banca: diferenciar Ml 1.6–14 (ofertas defeituosas) de Ml 3.10–11 (dízimos).' },
-    { id: 'Q312', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: A obra de Esdras no período pós-exílico é situada em 457 a.C.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! 537 (Ciro), 516 (Templo), 457 (Esdras), 444 (Neemias), 433–425 (Malaquias).' },
-    { id: 'Q313', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: Malaquias atuou quando os muros e o Templo ainda estavam totalmente destruídos.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Os muros e o Templo já estavam prontos, mas o povo caiu em cinismo e apatia espiritual.' },
-    { id: 'Q314', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: Em hebraico, Ml 3.19–24 corresponde a Ml 4.1–6 nas Bíblias em português.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! No hebraico Malaquias tem 3 capítulos.' },
-    { id: 'Q315', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: Os 400 anos de silêncio profético ocorreram antes do exílio babilônico.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Ocorreram após Malaquias, entre o Antigo e o Novo Testamento.' },
-    { id: 'Q316', ch: 'L3', type: 'MS', q: 'Marque TODAS as três bênçãos mencionadas na Lição 03 de Malaquias:', opts: ['Amor eletivo de Deus (Ml 1.2–5)', 'Aliança com Levi (Ml 2.4–7)', 'Promessa de restauração e "Sol da Justiça" (Ml 4.2)', 'Promessa da destruição eterna do Templo sem restauração'], ans: [0, 1, 2], exp: 'As três bênçãos destacadas são o amor eletivo, a aliança com Levi e a promessa do Sol da Justiça.' },
-    { id: 'Q317', ch: 'L3', type: 'MS', q: 'Marque TODOS os erros espirituais presentes no povo em Malaquias:', opts: ['Ofertas defeituosas', 'Casamentos mistos e divórcio injusto', 'Infidelidade nos dízimos', 'Idolatria exclusiva ao bezerro de ouro no Sinai'], ans: [0, 1, 2], exp: 'Ofertas defeituosas, casamentos mistos/divórcio injusto e roubo nos dízimos marcaram o período de Malaquias.' },
+    { id: 'Q301', ch: 'L3', type: 'ME', q: 'Qual é o texto base da Lição 03 (“Malaquias: a sacralidade da família”)?', opts: ['Ml 1.1; 2.10-16', 'Ml 3.10-11', 'Ml 4.1-6', 'Ml 1.6-14'], ans: [0], exp: 'O texto base da Lição 03 é Ml 1.1; 2.10-16. (Ml 3.10-11 é o texto base da Lição 04.)' },
+    { id: 'Q302', ch: 'L3', type: 'ME', q: 'Qual é a diferença entre “Malakhyah” e “Maleachy” na Lição 03?', opts: ['Malakhyah = “anjo/mensageiro de Jeová”; Maleachy = “meu mensageiro”', 'Malakhyah = “meu mensageiro”; Maleachy = “peso profético”', 'Ambos significam “Sufa de Zebulom”', 'Malakhyah é grego; Maleachy é hebraico'], ans: [0], exp: 'Cuidado com troca na prova: Malakhyah (completo) = “anjo” ou “mensageiro de Jeová”; Maleachy (abreviado) = “meu mensageiro”.' },
+    { id: 'Q303', ch: 'L3', type: 'ME', q: 'Segundo a Lição 03, em quantas partes o livro de Malaquias se organiza?', opts: ['6 partes (“vós dizeis” / “perguntais”)', '3 partes', '4 partes', '12 partes'], ans: [0], exp: 'São 6 partes (Ml 1.2,6; 2.14,17; 3.7,13) — não confundir com os 3 capítulos na Bíblia Hebraica!' },
+    { id: 'Q304', ch: 'L3', type: 'ME', q: 'Quantos capítulos Malaquias possui na Bíblia Hebraica?', opts: ['3 capítulos (os 6 versículos do cap. 4 foram deslocados para o fim do cap. 3)', '4 capítulos idênticos ao português', '6 capítulos', '2 capítulos'], ans: [0], exp: 'Na Bíblia Hebraica são 3 capítulos (Ml 3.19–24 = Ml 4.1–6 em português).' },
+    { id: 'Q305', ch: 'L3', type: 'ME', q: 'Qual palavra hebraica abre a profecia de Malaquias (Ml 1.1)?', opts: ['Massa (“peso, sentença pesada, oráculo, pronunciamento, profecia”)', 'Olah (“fazer subir”)', 'Wayyiqra (“e chamou”)', 'Porneia (“prostituição”)'], ans: [0], exp: 'Massa também ocorre em Hc 1.1 e Zc 9.1; 12.1.' },
+    { id: 'Q306', ch: 'L3', type: 'ME', q: 'Na Lição 03 (item 2.1), quem foi nomeado governador da Judeia em 537 a.C.?', opts: ['Zorobabel', 'Neemias', 'Esdras', 'Artaxerxes I'], ans: [0], exp: 'Zorobabel foi nomeado governador em 537 a.C., e nenhum filho dele o sucedeu (Elissen, 2004, p. 344).' },
+    { id: 'Q307', ch: 'L3', type: 'ME', q: 'Assinale a ordem cronológica CORRETA apresentada na Lição 03 (item 2.2):', opts: ['Zorobabel (537) → Templo (516) → Esdras (457) → muros/Neemias (444)', 'Templo (516) → Zorobabel (537) → muros (444) → Esdras (457)', 'Zorobabel (537) → Esdras (457) → Templo (516) → muros (444)', 'Templo (516) → Esdras (457) → Zorobabel (537) → muros (444)'], ans: [0], exp: 'Sequência exata da apostila: 537 (Zorobabel), 516 (Templo), 457 (Esdras), 444 (muros e Neemias).' },
+    { id: 'Q308', ch: 'L3', type: 'ME', q: 'Qual rei da Pérsia governou entre 465 e 425 a.C., em cuja corte Neemias trabalhava?', opts: ['Artaxerxes I, chamado Longímano', 'Dario II', 'Ciro, o Grande', 'Nabucodonosor'], ans: [0], exp: 'Neemias voltou à metrópole “no ano trinta e dois de Artaxerxes” (Ne 13.6,7). Ausência: 433–425 a.C. (2.1 cita 432 a.C.).' },
+    { id: 'Q309', ch: 'L3', type: 'ME', q: 'Qual termo grego traduzido por “prostituição” é a exceção citada por Jesus para o divórcio (Mt 5.32; 19.9)?', opts: ['Porneia', 'Leuitikón', 'Anátema', 'Massa'], ans: [0], exp: 'Porneia abrange adultério e outras imoralidades sexuais. Mesmo assim, perdão e restauração são a preferência de Deus (Ml 2.16).' },
+    { id: 'Q310', ch: 'L3', type: 'ME', q: 'Qual é a sequência exata das 3 promessas aos dizimistas na Lição 03 (item 3.4)?', opts: ['Multiplicação (Ml 3.10), proteção (Ml 3.11) e prosperidade material (Ml 3.12)', 'Proteção (Ml 3.10), multiplicação (Ml 3.11) e paz (Ml 3.12)', 'Prosperidade (Ml 3.10), saúde (Ml 3.11) e proteção (Ml 3.12)', 'Restauração (Ml 3.10), perdão (Ml 3.11) e vitória (Ml 3.12)'], ans: [0], exp: 'Decore os versículos: 3.10 = multiplicação; 3.11 = proteção; 3.12 = prosperidade material.' },
+    { id: 'Q311', ch: 'L3', type: 'ME', q: 'Em qual passagem do NT é retomada a declaração “amei a Jacó e aborreci Esaú” (Ml 1.2,3)?', opts: ['Romanos 9.13', 'Romanos 12.1', 'Hebreus 10.22', 'Mateus 19.6'], ans: [0], exp: 'Soares (2003, p. 221) aponta a citação em Rm 9.13.' },
+    { id: 'Q312', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: No livro de Malaquias, Neemias e os muros de Jerusalém não são mencionados.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Também não são mencionados a construção da Casa de Deus nem Esdras — indicando que o Templo já estava pronto.' },
+    { id: 'Q313', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: Durante o exílio na Babilônia, a idolatria de Judá foi definitivamente erradicada (Introdução da L03).', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Após o exílio, o problema passou a ser o relacionamento com Deus e com a família.' },
+    { id: 'Q314', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: Segundo a Lição 03, a proteção contra o devorador é prometida em Ml 3.10.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Ml 3.10 promete multiplicação; a proteção é em Ml 3.11 e a prosperidade material em Ml 3.12.' },
+    { id: 'Q315', ch: 'L3', type: 'VF', q: 'Verdadeiro ou Falso: O Novo Testamento identifica a vinda de Elias (Ml 4.5,6) com João Batista (Mc 1.2; Mt 11.10,14; 17.11).', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Precursor do Messias anunciado junto ao “Sol da Justiça” (Ml 4.2).' },
+    { id: 'Q316', ch: 'L3', type: 'MS', q: 'Marque TODAS as afirmações corretas sobre o contexto e a mensagem da Lição 03:', opts: ['Sem dízimos, as colheitas fracassaram.', 'Segundo a tradição, Malaquias era levita nascido em Sufa de Zebulom.', 'Em Rm 12.1 somos chamados a oferecer os corpos em “culto racional”.', 'O texto bíblico de Ml 1.1 identifica os pais e a cidade natal de Malaquias.'], ans: [0, 1, 2], exp: 'A Bíblia NÃO informa pais, cidade natal nem época; “Grande Sinagoga” e “Sufa de Zebulom” são tradições (Moody, sd, p. 26).' },
+    { id: 'Q317', ch: 'L3', type: 'MS', q: 'Marque TODOS os três princípios finais de Malaquias para Judá e para a Igreja (Considerações finais da L03):', opts: ['Culto verdadeiro', 'União indissolúvel do casamento', 'Observância dos dízimos e ofertas', 'Retorno da idolatria babilônica'], ans: [0, 1, 2], exp: 'Os três princípios finais são: culto verdadeiro, casamento indissolúvel e dízimos e ofertas.' },
 
     // ==================== LIÇÃO 04 (17 questões) ====================
-    { id: 'Q401', ch: 'L4', type: 'ME', q: 'Em qual passagem Paulo resume Levítico e Malaquias com a expressão "culto racional"?', opts: ['Romanos 12.1', 'Filipenses 3.17', 'Gálatas 5.22', 'Atos 10.45'], ans: [0], exp: 'Rm 12.1: apresentar os corpos em sacrifício vivo, santo e agradável a Deus, que é o vosso culto racional.' },
-    { id: 'Q402', ch: 'L4', type: 'ME', q: 'Quantos são os princípios da adoração no AT e quantas são as características em Malaquias comparados na Lição 04?', opts: ['6 princípios no AT × 4 características em Malaquias', '4 princípios no AT × 6 características em Malaquias', '3 princípios no AT × 3 características em Malaquias', '7 princípios no AT × 5 características em Malaquias'], ans: [0], exp: 'São 6 princípios gerais no AT comparados às 4 características específicas em Malaquias.' },
-    { id: 'Q403', ch: 'L4', type: 'ME', q: 'Qual é a referência correta para "fazei tudo em nome do Senhor Jesus" (alerta de pegadinha)?', opts: ['Colossenses 3.17 (Cl 3.17)', 'Filipenses 3.17 (Fp 3.17)', 'Atos 10.45', 'Malaquias 3.17'], ans: [0], exp: 'Atenção: o texto correto é Cl 3.17, e não Fp 3.17.' },
-    { id: 'Q404', ch: 'L4', type: 'ME', q: 'Em Malaquias 1.6–14, por que as ofertas defeituosas revelavam desprezo ao Senhor?', opts: ['O povo oferecia o que não daria nem ao governador', 'Porque eram ofertas vegetais', 'Porque não usavam mel', 'Porque vinham fora de Jerusalém'], ans: [0], exp: 'O altar recusa "restos"; oferecer animais mancos, cegos ou doentes desonrava o nome do Senhor.' },
-    { id: 'Q405', ch: 'L4', type: 'ME', q: 'O que significa a palavra grega "porneia", lembrada no contexto de santidade em Malaquias 2.10–16?', opts: ['Imoralidade sexual', 'Dízimo voluntário', 'Sentença profética', 'Oferta de paz'], ans: [0], exp: 'Porneia refere-se à imoralidade sexual, ligada ao zelo pela aliança conjugal e familiar.' },
-    { id: 'Q406', ch: 'L4', type: 'ME', q: 'Qual título messiânico em Ml 4.2 traz "cura sob suas asas" aos que temem o nome do Senhor?', opts: ['Sol da Justiça', 'Leão de Judá', 'Raiz de Jessé', 'Selo dos Profetas'], ans: [0], exp: 'Ml 4.2 promete que nascerá o "Sol da Justiça", trazendo cura sob suas asas.' },
-    { id: 'Q407', ch: 'L4', type: 'ME', q: 'Quem cumpre no Novo Testamento a figura de "Elias" que prepara o caminho (Ml 3.1; 4.5)?', opts: ['João Batista', 'Pedro', 'Barnabé', 'Neemias'], ans: [0], exp: 'João Batista cumpre o papel do Elias anunciado para preparar o caminho do Senhor.' },
-    { id: 'Q408', ch: 'L4', type: 'ME', q: 'O que significa dizer que a adoração verdadeira é "teocêntrica"?', opts: ['Direcionada exclusivamente a Deus', 'Centrada nas preferências do povo', 'Limitada ao prédio físico', 'Apenas ritual externo'], ans: [0], exp: 'Teocêntrica = Deus como centro exclusivo da adoração.' },
-    { id: 'Q409', ch: 'L4', type: 'ME', q: 'Qual característica em Malaquias corresponde aos "dízimos e ofertas no alfoli" (Ml 3.8–10)?', opts: ['Adoração generosa e obediente', 'Adoração apenas silenciosa', 'Adoração sem sacrifício', 'Adoração eventual'], ans: [0], exp: 'A quarta marca em Malaquias é a adoração generosa e obediente nos dízimos e ofertas.' },
-    { id: 'Q410', ch: 'L4', type: 'ME', q: 'Qual alerta de referência compara Cornélio prostrando-se diante de Pedro?', opts: ['At 10.25 (não confundir com At 10.45)', 'Cl 3.17 (não confundir com At 10.25)', 'Rm 12.1 (não confundir com Rm 1.12)', 'Hb 9.22 (não confundir com Hb 10.22)'], ans: [0], exp: 'A apostila traz alerta para diferenciar At 10.25 de At 10.45 nas citações comparativas.' },
-    { id: 'Q411', ch: 'L4', type: 'ME', q: 'No Dia do Senhor descrito em Ml 4.1–6, como serão julgados os soberbos?', opts: ['Como palha', 'Como sal sem sabor', 'Como fermento velho', 'Como rochas imóveis'], ans: [0], exp: 'Os soberbos serão queimados/julgados como palha, enquanto aos tementes nascerá o Sol da Justiça.' },
-    { id: 'Q412', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: Segundo a Lição 04, Deus se agrada de rituais mecânicos mesmo sem coerência na vida diária.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! As duas verdades centrais mostram que Deus busca adoração de coração e coerência entre o altar e a vida.' },
-    { id: 'Q413', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: Em Ml 2.10–16, a infidelidade conjugal e a deslealdade social impediam que Deus aceitasse a oferta.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! O culto está ligado à fidelidade nas alianças.' },
-    { id: 'Q414', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: Um dos seis princípios do AT é oferecer a Deus o melhor de si (primícias, sem defeito).', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Deus recusa sobras e exige o melhor.' },
-    { id: 'Q415', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: Na apostila, o comentário de F. F. Bruce apresenta uma gralha editorial de página ("p. 2026").', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! É um dos alertas editoriais catalogados na aba Alertas de Banca.' },
-    { id: 'Q416', ch: 'L4', type: 'MS', q: 'Marque TODAS as quatro características da verdadeira adoração em Malaquias:', opts: ['Reverente (Ml 1.6)', 'Íntegra / pura — sem defeitos (Ml 1.8, 14)', 'Fiel nas alianças — casamento e justiça (Ml 2.10–16)', 'Generosa e obediente nos dízimos (Ml 3.8–10)'], ans: [0, 1, 2, 3], exp: 'Todas as quatro compõem o quadro da verdadeira adoração em Malaquias!' },
-    { id: 'Q417', ch: 'L4', type: 'MS', q: 'Marque TODOS os princípios da adoração no AT apresentados na Lição 04:', opts: ['Teocêntrica (exclusivamente a Deus)', 'Baseada na revelação bíblica', 'Por meio do sacrifício prescrito (cristocêntrica)', 'Baseada apenas em tradições humanas mutáveis'], ans: [0, 1, 2], exp: 'A adoração bíblica não se baseia em tradições humanas inventadas, mas na revelação de Deus.' }
+    { id: 'Q401', ch: 'L4', type: 'ME', q: 'Qual é o texto base da Lição 04 (“A verdadeira adoração e o cuidado com o sagrado…”)?', opts: ['Ml 3.10-11', 'Ml 1.6-14', 'Ml 2.10-16', 'Ml 4.5,6'], ans: [0], exp: 'Alerta de pegadinha! O texto base é Ml 3.10-11 (dízimos), embora o corpo da lição se concentre em Ml 1.6-14.' },
+    { id: 'Q402', ch: 'L4', type: 'ME', q: 'Em Ml 1.6-7 (item 1.1 da L04), em que consistia a “negligência” ao sacrificar?', opts: ['Não atentar para o modo como ofereciam os sacrifícios', 'Ser o mais mesquinho possível', 'Sacrificar à própria maneira', 'Recusar-se totalmente a entrar no Templo'], ans: [0], exp: 'Conveniência = mesquinhez; negligência = não atentar para o modo; completa desobediência = sacrificar à própria maneira.' },
+    { id: 'Q403', ch: 'L4', type: 'ME', q: 'Em Ml 1.12-13 (item 1.2 da L04), o que diziam os sacerdotes entediados diante do altar?', opts: ['“Que canseira!” (ou “Que tédio!”)', '“Não temos ofertas!”', '“O Templo ainda está destruído!”', '“Não há profeta entre nós!”'], ans: [0], exp: 'Eles suspiravam de enfado, considerando a adoração “muito enfadonha” (Aplicação Pessoal, 2007, p. 1202).' },
+    { id: 'Q404', ch: 'L4', type: 'ME', q: 'Quais profetas motivaram o povo a reconstruir o Templo (L04, item 1.3 — Lopes, 2026)?', opts: ['Ageu e Zacarias', 'Esdras e Neemias', 'Elias e Eliseu', 'Isaías e Jeremias'], ans: [0], exp: 'Não troque! Quem motivou a reconstrução do templo foram Ageu e Zacarias, não Esdras e Neemias.' },
+    { id: 'Q405', ch: 'L4', type: 'ME', q: 'Complete Ml 1.10 citado na Lição 04: “Eu não tenho ______ em vós, diz o Senhor dos Exércitos, nem aceitarei da vossa mão a vossa ______.”', opts: ['prazer; oferta', 'agrado; oferta', 'prazer; adoração', 'alegria; oblação'], ans: [0], exp: 'Citação literal na L04 (item 1.3): “Eu não tenho prazer em vós… nem aceitarei da vossa mão a vossa oferta.”' },
+    { id: 'Q406', ch: 'L4', type: 'ME', q: 'Segundo a 2ª verdade de Lopes (2026) na L04, o culto é “bíblico ou é ______”:', opts: ['anátema', 'ritualista', 'conveniente', 'antropocêntrico'], ans: [0], exp: '“O culto é bíblico ou é anátema.” Deus não aceita fogo estranho nem nada menos que o melhor!' },
+    { id: 'Q407', ch: 'L4', type: 'ME', q: 'Qual é o oposto de “teocêntrica” citado na Lição 04 (item 2.2)?', opts: ['Antropocêntrico (homem no centro)', 'Cristocêntrica', 'Ultracircunstancial', 'Sincera'], ans: [0], exp: 'Na verdadeira adoração não há lugar para o espelho: Deus no centro (teocêntrica), não o homem (antropocêntrico).' },
+    { id: 'Q408', ch: 'L4', type: 'ME', q: 'O que significa dizer que a adoração genuína é “ultracircunstancial” (L04, item 2.4)?', opts: ['Não depende de circunstâncias favoráveis', 'Acontece apenas em dias de festa', 'Exige prosperidade material primeiro', 'Depende apenas da emoção do momento'], ans: [0], exp: 'Adora na abundância e na escassez, na alegria e na tristeza (2Cr 20; At 16.25; Fp 4.12,13; Hc 3.17,18).' },
+    { id: 'Q409', ch: 'L4', type: 'ME', q: 'Qual referência bíblica real corresponde ao trecho sobre fazer tudo em nome de Cristo que a apostila atribui a “Filipenses 3.17”?', opts: ['Colossenses 3.17 (Cl 3.17)', 'Atos 10.25', 'Romanos 12.1', 'Malaquias 3.17'], ans: [0], exp: 'Alerta de banca! Na apostila está grafado Filipenses 3.17, mas o conteúdo bíblico corresponde a Colossenses 3.17.' },
+    { id: 'Q410', ch: 'L4', type: 'ME', q: 'Sobre a referência “At 10.45” usada pela Lição 04 no item 2.2 (prostração reverente), é correto saber que:', opts: ['At 10.45 não trata de prostração (talvez a intenção fosse At 10.25)', 'At 10.45 é sobre o Dia da Expiação', 'At 10.45 cita o Sol da Justiça', 'At 10.45 resume Rm 12.1'], ans: [0], exp: 'Fora da apostila: em At 10.25 Cornélio se prostra aos pés de Pedro; At 10.45 trata do dom do Espírito Santo sobre os gentios.' },
+    { id: 'Q411', ch: 'L4', type: 'ME', q: 'Em que passagem bíblica a Conclusão da Lição 04 lembra que Deus examina a motivação do coração (e qual a oração de Davi)?', opts: ['1Sm 16.7 e Sl 139.1,2', 'Sl 95.6 e Êx 3.5', 'Ml 4.2 e Rm 9.13', 'Lv 19.18 e 1Pe 1.16'], ans: [0], exp: 'Deus examina a motivação do coração (1Sm 16.7); oração de Davi: “Senhor, tu me sondaste e me conheces” (Sl 139.1,2).' },
+    { id: 'Q412', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: A primeira verdade destacada em Lopes (2026) na L04 é que a vida do adorador precisa vir antes da oferta.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! Se Deus não aceitar nossa vida, também não aceitará nossa oferta.' },
+    { id: 'Q413', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: A verdadeira adoração depende de circunstâncias favoráveis para acontecer.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! Ela é ultracircunstancial (Hc 3.17,18; At 16.25; Fp 4.12,13).' },
+    { id: 'Q414', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: Na citação “(Bruce, 2010, p. 2026)” da Lição 04, o número 2026 é o ano de publicação.', opts: ['Verdadeiro', 'Falso'], ans: [1], exp: 'Falso! 2010 é o ano da obra (Comentário Bíblico NVI); “p. 2026” é o número da página!' },
+    { id: 'Q415', ch: 'L4', type: 'VF', q: 'Verdadeiro ou Falso: Os sacerdotes em Malaquias ofereciam pão imundo na Casa de Deus, profanando o santuário.', opts: ['Verdadeiro', 'Falso'], ans: [0], exp: 'Verdadeiro! A oferta deles era reflexo da vida errada que levavam (L04, item 1.3).' },
+    { id: 'Q416', ch: 'L4', type: 'MS', q: 'Marque TODAS as quatro características da verdadeira adoração apresentadas na Lição 04 (itens 2.1–2.4):', opts: ['Sincera (2.1)', 'Teocêntrica (2.2)', 'Cristocêntrica (2.3)', 'Ultracircunstancial (2.4)'], ans: [0, 1, 2, 3], exp: 'Todas as quatro formam a seção 2 da Lição 04!' },
+    { id: 'Q417', ch: 'L4', type: 'MS', q: 'Marque TODAS as atitudes pelas quais pecamos na maneira de cultuar (L04, item 1.3):', opts: ['Irreverência', 'Superficialidade', 'Leviandade', 'Sinceridade de coração'], ans: [0, 1, 2], exp: 'Na L04 (1.3): pecamos pela irreverência, superficialidade e leviandade.' }
   ];
 
   const SHORT_ANSWERS = [
     // L1
-    { id: 'S101', ch: 'L1', q: 'Qual o nome hebraico de Levítico (Lv 1.1)?', accepted: ['wayyiqra', 'vayiqra'], hint: 'Começa com W e significa "e chamou".', exp: 'Wayyiqra ("e chamou").' },
-    { id: 'S102', ch: 'L1', q: 'Quantas vezes ocorre a expressão "Disse o Senhor a Moisés" em Levítico?', accepted: ['56', '56 vezes'], hint: 'Número entre 50 e 60.', exp: 'Cerca de 56 vezes.' },
-    { id: 'S103', ch: 'L1', q: 'Quantas vezes a palavra "santo" (e derivadas) aparece em Levítico?', accepted: ['73', '73 vezes'], hint: 'Número entre 70 e 75.', exp: 'Cerca de 73 vezes.' },
-    { id: 'S104', ch: 'L1', q: 'Qual tradução grega criou o título Leuitikón ("Levítico")?', accepted: ['septuaginta', 'lxx'], hint: 'Três letras: LXX.', exp: 'Septuaginta (LXX).' },
-    { id: 'S105', ch: 'L1', q: 'Qual a datação clássica (a.C.) de Levítico segundo a apostila?', accepted: ['1440', '1440 ac', '1440 a c'], hint: 'Século XV a.C.', exp: 'Por volta de 1440 a.C.' },
-    { id: 'S106', ch: 'L1', q: 'Qual capítulo de Êxodo é continuado diretamente por Lv 1.1?', accepted: ['40', 'exodo 40', 'ex 40'], hint: 'Último capítulo de Êxodo.', exp: 'Êxodo 40.' },
+    { id: 'S101', ch: 'L1', q: 'Qual é o nome hebraico de Levítico (Lv 1.1)?', accepted: ['wayyiqra', 'vayiqra'], hint: 'Começa com W e significa “E chamou”.', exp: 'Wayyiqra (“E chamou […]”).' },
+    { id: 'S102', ch: 'L1', q: 'Quantas vezes se repete “Disse o Senhor a Moisés” em Levítico?', accepted: ['56', '56 vezes'], hint: 'Entre 50 e 60.', exp: '56 vezes.' },
+    { id: 'S103', ch: 'L1', q: 'Quantas vezes a palavra “santo” ocorre em Levítico?', accepted: ['73', '73 vezes'], hint: 'Entre 70 e 75.', exp: '73 vezes.' },
+    { id: 'S104', ch: 'L1', q: 'Qual é a data aproximada de escrita de Levítico (a.C.) na apostila?', accepted: ['1440', '1440 ac', '1440 a c'], hint: 'Elissen, 1984, p. 25.', exp: 'Por volta de 1440 a.C.' },
+    { id: 'S105', ch: 'L1', q: 'Que capítulo de Levítico é chamado de “Sermão do Monte” do AT?', accepted: ['19', 'cap 19', 'capitulo 19', 'lv 19'], hint: 'Entre 18 e 20.', exp: 'Capítulo 19 (Elissen, 1993, p. 41).' },
+    { id: 'S106', ch: 'L1', q: 'Que livro do NT alguns consideram um comentário de Levítico?', accepted: ['hebreus'], hint: 'Epístola com Hb 7.11 e Hb 10.22.', exp: 'Hebreus (Champlin, 2001, p. 479).' },
     // L2
-    { id: 'S201', ch: 'L2', q: 'Termo hebraico para Holocausto ("aquilo que sobe"): ', accepted: ['olah', 'ola'], hint: '4 letras, começa com O.', exp: 'Olah (Lv 1).' },
-    { id: 'S202', ch: 'L2', q: 'Palavra hebraica para paz associada à Oferta Pacífica (Lv 3):', accepted: ['shalom', 'shelami', 'shelamim'], hint: 'Significa paz/comunhão.', exp: 'Shelami / Shalom.' },
-    { id: 'S203', ch: 'L2', q: 'Elemento da Oferta de Manjares que representa a aliança incorruptível:', accepted: ['sal'], hint: 'Tempero conservante.', exp: 'Sal (Lv 2).' },
-    { id: 'S204', ch: 'L2', q: 'Elemento proibido na Oferta de Manjares que simboliza pecado/corrupção:', accepted: ['fermento'], hint: 'Faz a massa crescer.', exp: 'Fermento.' },
-    { id: 'S205', ch: 'L2', q: 'Elemento da Oferta de Manjares que tipifica o Espírito Santo:', accepted: ['azeite', 'oleo'], hint: 'Usado em unções.', exp: 'Azeite.' },
-    { id: 'S206', ch: 'L2', q: 'Quais ofertas mais acessíveis garantiam entrada dos pobres no altar (Lv 1–5; 5.7)?', accepted: ['aves', 'pombinhas', 'rolas', 'pombas'], hint: 'Criaturas voadoras.', exp: 'Aves (pombinhas/rolas).' },
+    { id: 'S201', ch: 'L2', q: 'Termo hebraico do holocausto que significa “fazer subir”:', accepted: ['olah', 'ola'], hint: '4 letras, começa com O.', exp: 'Olah (Lv 1.3-5).' },
+    { id: 'S202', ch: 'L2', q: 'Verbo hebraico ligado a “shelami” (oferta pacífica):', accepted: ['shalom'], hint: 'Significa paz/completude.', exp: 'Shalom (Lv 3.1-17).' },
+    { id: 'S203', ch: 'L2', q: 'Outro nome dado à oferta de manjares na Lição 02:', accepted: ['oblacao'], hint: 'Começa com O.', exp: 'Oblação (Lv 2.1-16).' },
+    { id: 'S204', ch: 'L2', q: 'Na oferta de manjares, que elemento representa a santidade de Deus que impede o fermento?', accepted: ['sal'], hint: 'Aliança eterna e incorruptível.', exp: 'Sal.' },
+    { id: 'S205', ch: 'L2', q: 'Na oferta de manjares, qual elemento simboliza a unção do Espírito Santo?', accepted: ['azeite', 'oleo'], hint: 'Derramado sobre a oferta.', exp: 'Azeite.' },
+    { id: 'S206', ch: 'L2', q: 'Nome da tampa da Arca da Aliança no Santo dos Santos (Lv 16):', accepted: ['propiciatorio'], hint: 'Começa com P.', exp: 'Propiciatório.' },
     // L3
-    { id: 'S301', ch: 'L3', q: 'O que significa o nome Malaquias (Maleachy)?', accepted: ['meu mensageiro', 'mensageiro'], hint: 'Duas palavras (Ml 3.1).', exp: '"Meu mensageiro".' },
-    { id: 'S302', ch: 'L3', q: 'Palavra hebraica para "sentença" ou "peso" profético em Ml 1.1:', accepted: ['massa'], hint: '5 letras.', exp: 'Massa.' },
-    { id: 'S303', ch: 'L3', q: 'Quantos capítulos tem Malaquias no texto hebraico original?', accepted: ['3', 'tres', '3 capitulos'], hint: 'Um a menos que em português.', exp: '3 capítulos (Ml 3.19–24 = 4.1–6).' },
-    { id: 'S304', ch: 'L3', q: 'Ano (a.C.) do decreto de Ciro e retorno do exílio:', accepted: ['537', '537 ac', '537 a c'], hint: 'Primeiro ano da lista pós-exílica.', exp: '537 a.C.' },
-    { id: 'S305', ch: 'L3', q: 'Ano (a.C.) da reconstrução do Templo com Zorobabel:', accepted: ['516', '516 ac', '516 a c'], hint: '21 anos após 537 a.C.', exp: '516 a.C.' },
-    { id: 'S306', ch: 'L3', q: 'Ano (a.C.) da reconstrução dos muros por Neemias:', accepted: ['444', '444 ac', '444 a c'], hint: 'Três dígitos iguais.', exp: '444 a.C.' },
+    { id: 'S301', ch: 'L3', q: 'Forma abreviada de Malaquias que significa “meu mensageiro”:', accepted: ['maleachy', 'malakhi', 'malaquias'], hint: 'Na apostila: começa com M e termina com y.', exp: 'Maleachy (“meu mensageiro”).' },
+    { id: 'S302', ch: 'L3', q: 'Palavra hebraica que abre Malaquias 1.1 (“peso, sentença pesada”):', accepted: ['massa'], hint: '5 letras.', exp: 'Massa.' },
+    { id: 'S303', ch: 'L3', q: 'Quantos capítulos Malaquias possui na Bíblia Hebraica?', accepted: ['3', 'tres', '3 capitulos'], hint: 'Um a menos que em português.', exp: '3 capítulos.' },
+    { id: 'S304', ch: 'L3', q: 'Em que ano (a.C.) Zorobabel foi nomeado governador da Judeia?', accepted: ['537', '537 ac', '537 a c'], hint: 'Início da cronologia da L03.', exp: '537 a.C.' },
+    { id: 'S305', ch: 'L3', q: 'Em que ano (a.C.) o Templo foi reconstruído (L03, item 2.2)?', accepted: ['516', '516 ac', '516 a c'], hint: '21 anos após 537 a.C.', exp: '516 a.C.' },
+    { id: 'S306', ch: 'L3', q: 'Palavra grega para “prostituição” na exceção conjugal citada por Jesus (Mt 19.9):', accepted: ['porneia'], hint: '7 letras, começa com P.', exp: 'Porneia.' },
     // L4
-    { id: 'S401', ch: 'L4', q: 'Expressão de Romanos 12.1 que resume Levítico e Malaquias:', accepted: ['culto racional'], hint: 'Duas palavras (Rm 12.1).', exp: 'Culto racional.' },
-    { id: 'S402', ch: 'L4', q: 'Título messiânico de Ml 4.2 que traz cura sob suas asas:', accepted: ['sol da justica'], hint: 'Começa com "Sol".', exp: 'Sol da Justiça.' },
-    { id: 'S403', ch: 'L4', q: 'Palavra grega lembrada na apostila para imoralidade sexual (Ml 2.10–16):', accepted: ['porneia'], hint: '7 letras, começa com P.', exp: 'Porneia.' },
-    { id: 'S404', ch: 'L4', q: 'Quem cumpre a figura de Elias que prepara o caminho no NT?', accepted: ['joao batista', 'joao o batista'], hint: 'Profeta que batizava no Jordão.', exp: 'João Batista.' },
-    { id: 'S405', ch: 'L4', q: 'Qual a referência correta (em vez de Fp 3.17) para "tudo em nome do Senhor"?', accepted: ['cl 3 17', 'colossenses 3 17', 'cl3 17'], hint: 'Carta aos Colossenses.', exp: 'Cl 3.17.' },
-    { id: 'S406', ch: 'L4', q: 'Qual a referência correta para Cornélio prostrado diante de Pedro (não At 10.45)?', accepted: ['at 10 25', 'atos 10 25'], hint: 'Vinte versículos antes de 10.45.', exp: 'At 10.25.' }
+    { id: 'S401', ch: 'L4', q: 'Qual é o texto base (referência) da Lição 04?', accepted: ['ml 3 10 11', 'ml3 10 11', 'malaquias 3 10 11', 'ml 3.10-11'], hint: 'Capítulo 3 de Malaquias, dois versículos.', exp: 'Ml 3.10-11.' },
+    { id: 'S402', ch: 'L4', q: 'Qual palavra usada por Lopes (2026) completa: “o culto é bíblico ou é ______”?', accepted: ['anatema'], hint: 'Começa com A.', exp: 'Anátema.' },
+    { id: 'S403', ch: 'L4', q: 'Termo que designa o erro oposto à adoração teocêntrica (homem no centro):', accepted: ['antropocentrico', 'antropocentrica', 'antropocentrismo'], hint: 'Começa com “antropo”.', exp: 'Antropocêntrico.' },
+    { id: 'S404', ch: 'L4', q: 'Característica da adoração que independe de circunstâncias favoráveis:', accepted: ['ultracircunstancial'], hint: 'Começa com “ultra”.', exp: 'Ultracircunstancial.' },
+    { id: 'S405', ch: 'L4', q: 'Expressão de Romanos 12.1 presente na Reflexão da Lição 04:', accepted: ['culto racional'], hint: 'Duas palavras.', exp: 'Culto racional.' },
+    { id: 'S406', ch: 'L4', q: 'Qual a referência bíblica real (não Fp 3.17) para fazer tudo em nome de Cristo?', accepted: ['cl 3 17', 'colossenses 3 17', 'cl3 17'], hint: 'Carta aos Colossenses.', exp: 'Colossenses 3.17 (Cl 3.17).' }
   ];
 
   const FLASHCARDS = [
-    { id: 'F101', ch: 'L1', front: 'Wayyiqra (Lv 1.1)', back: '"E chamou" — nome hebraico de Levítico.' },
-    { id: 'F102', ch: 'L1', front: 'Leuitikón (LXX)', back: '"Referente aos levitas" — origem grega de "Levítico".' },
-    { id: 'F103', ch: 'L1', front: '56× e 73× em Levítico', back: '56× "Disse o Senhor a Moisés" • 73× "santo" e derivadas.' },
-    { id: 'F104', ch: 'L1', front: 'Três filhos de Levi', back: 'Gérson, Coate e Merari (só a família de Arão era sacerdotal).' },
-    { id: 'F105', ch: 'L1', front: 'Datação clássica & vínculo com Êxodo', back: 'c. 1440 a.C., continuação direta de Êxodo 40.' },
-    { id: 'F106', ch: 'L1', front: '4 divisões de Levítico', back: '1–7 Ofertas • 8–10 Sacerdotes • 11–16 Pureza/Expiação • 17–27 Santidade.' },
-    { id: 'F107', ch: 'L1', front: 'Levítico no Novo Testamento', back: 'Citado ou aludido ~40 vezes, sobretudo em Hebreus.' },
+    { id: 'F101', ch: 'L1', front: 'Lição 01 — Título & Texto Base', back: '“Levítico, adoração e serviço ao Senhor” • Lv 27.28-34.' },
+    { id: 'F102', ch: 'L1', front: 'Wayyiqra × Levítico (L01)', back: 'Wayyiqra = “E chamou […]” (Lv 1.1). Levítico = “relativo aos levitas” (apostila: Vulgata ← Septuaginta).' },
+    { id: 'F103', ch: 'L1', front: '56×, 73× e ≈40× em Levítico', back: '56× “Disse o Senhor a Moisés” • 73× “santo” • ≈40 citações no NT.' },
+    { id: 'F104', ch: 'L1', front: 'Apelidos de Hebreus e de Lv 19', back: 'Hebreus = “comentário de Levítico no NT” • Lv 19 = “Sermão do Monte” do AT.' },
+    { id: 'F105', ch: 'L1', front: 'Três filhos de Levi (Nm 26.57)', back: 'Gérson, Coate e Merari (Arão e filhos = sacerdócio; demais = tarefas auxiliares).' },
+    { id: 'F106', ch: 'L1', front: '5 ofertas na tabela da L01', back: 'Holocausto (devoção) • Manjares (honra/pertencemos a Deus) • Pacífica (agradecimento/paz) • Pecado (sem intenção) • Culpa (compensação).' },
+    { id: 'F107', ch: 'L1', front: 'Reflexão da Lição 01', back: '“A verdadeira adoração a Deus é evidenciada mediante o serviço voluntário, santo e amoroso ao Reino.”' },
 
-    { id: 'F201', ch: 'L2', front: 'Olah (Lv 1 — Holocausto)', back: '"Aquilo que sobe": consagração e entrega total de Cristo (Ef 5.2).' },
-    { id: 'F202', ch: 'L2', front: 'Shelami / Shalom (Lv 3 — Pacífica)', back: '"Paz": comunhão entre Deus e o adorador; Cristo nossa paz (Ef 2.14).' },
-    { id: 'F203', ch: 'L2', front: 'Flor de farinha & Fogo (Lv 2)', back: 'Farinha = pureza/humanidade de Cristo • Fogo = juízo e provação.' },
-    { id: 'F204', ch: 'L2', front: 'Incenso, Azeite e Sal (Lv 2)', back: 'Incenso = oração/adoração • Azeite = Espírito Santo • Sal = aliança incorruptível.' },
-    { id: 'F205', ch: 'L2', front: 'Proibidos em Lv 2', back: 'Fermento (pecado/corrupção) e mel (doçura natural transitória).' },
-    { id: 'F206', ch: 'L2', front: 'Animais de Lv 1–5', back: 'Novilho (servo) • Cordeiro (mansidão) • Bode (substituição) • Aves (pobres).' },
-    { id: 'F207', ch: 'L2', front: 'Pecado (Lv 4) × Culpa (Lv 5)', back: 'Lv 4 = expiação/purificação • Lv 5 = reparação/restituição da dívida.' },
+    { id: 'F201', ch: 'L2', front: 'Lição 02 — Título & Texto Base', back: '“A beleza e a glória do culto levítico” • Lv 9.15.24 (grafia da apostila).' },
+    { id: 'F202', ch: 'L2', front: '6 princípios da adoração no AT (L02)', back: '1. Verdadeira • 2. Exclusiva • 3. Sacrificial • 4. Reverente • 5. Alegre • 6. Respeitada (coletiva, Lv 23).' },
+    { id: 'F203', ch: 'L2', front: 'Olah & Shelami / Shalom', back: 'Olah = “fazer subir” (holocausto) • Shelami/Shalom = paz, ser completo (pacífica).' },
+    { id: 'F204', ch: 'L2', front: 'Manjares (L02, item 2.2)', back: 'Trigo (cruz) • Fogo (provação) • Incenso (fragrância) • Sem fermento (verdade) • Azeite (Espírito) • Sal (santidade/aliança).' },
+    { id: 'F205', ch: 'L2', front: 'Dia da Expiação (Lv 16)', back: 'Sumo sacerdote entrava no Santo dos Santos: primeiro por si mesmo, depois pela nação no propiciatório.' },
+    { id: 'F206', ch: 'L2', front: 'Novilho e aves (L02, item 2.5)', back: 'Novilho = servo paciente e sofredor • Aves = inocência e pobreza (Lv 5.7; 2Co 8.9).' },
+    { id: 'F207', ch: 'L2', front: 'Apelido de Levítico na L02', back: '“Evangelho do Antigo Testamento” (por apontar diretamente para a cruz).' },
 
-    { id: 'F301', ch: 'L3', front: 'Maleachy / Malakhyah', back: '"Meu mensageiro" (Ml 3.1) — selo dos profetas.' },
-    { id: 'F302', ch: 'L3', front: 'Massa (Ml 1.1)', back: '"Sentença" ou "peso" profético.' },
-    { id: 'F303', ch: 'L3', front: '537 a.C. → 516 a.C.', back: '537: decreto de Ciro/retorno • 516: Templo reconstruído.' },
-    { id: 'F304', ch: 'L3', front: '457 a.C. → 444 a.C.', back: '457: Esdras • 444: muros reconstruídos por Neemias.' },
-    { id: 'F305', ch: 'L3', front: '433–425 a.C. (ref. 432)', back: 'Ministério de Malaquias; seguido de ~400 anos de silêncio profético.' },
-    { id: 'F306', ch: 'L3', front: 'Capítulos no hebraico × PT', back: '3 capítulos no hebraico (Ml 3.19–24 = Ml 4.1–6 em português).' },
-    { id: 'F307', ch: 'L3', front: 'Ml 1.6–14 × Ml 3.10–11', back: '1.6–14: ofertas defeituosas • 3.10–11: dízimos no alfoli.' },
+    { id: 'F301', ch: 'L3', front: 'Lição 03 — Título & Texto Base', back: '“Malaquias: a sacralidade da família” • Ml 1.1; 2.10-16.' },
+    { id: 'F302', ch: 'L3', front: 'Malakhyah × Maleachy', back: 'Malakhyah = “anjo/mensageiro de Jeová” • Maleachy = “meu mensageiro”.' },
+    { id: 'F303', ch: 'L3', front: 'Massa & 6 partes / 3 capítulos', back: 'Massa = peso/sentença/oráculo (Ml 1.1). 6 partes no livro; 3 capítulos na Bíblia Hebraica.' },
+    { id: 'F304', ch: 'L3', front: 'Cronologia pós-exílica (L03)', back: '537 (Zorobabel) → 516 (Templo) → 457 (Esdras) → 444 (muros/Neemias) → 432 / 433–425 a.C.' },
+    { id: 'F305', ch: 'L3', front: 'Artaxerxes I, Longímano', back: 'Rei da Pérsia de 465 a 425 a.C.; ano 32 em Ne 13.6,7.' },
+    { id: 'F306', ch: 'L3', front: 'Matrimônio & Porneia (L03)', back: 'União indissolúvel (Mt 19.6); exceção: porneia (Mt 5.32; 19.9); preferência de Deus: perdão/restauração (Ml 2.16).' },
+    { id: 'F307', ch: 'L3', front: '3 promessas aos dizimistas (L03)', back: 'Multiplicação (Ml 3.10) • Proteção (Ml 3.11) • Prosperidade material (Ml 3.12).' },
 
-    { id: 'F401', ch: 'L4', front: 'Culto racional (Rm 12.1)', back: 'Oferecer o próprio corpo como sacrifício vivo, santo e agradável a Deus.' },
-    { id: 'F402', ch: 'L4', front: '6 princípios no AT', back: 'Teocêntrica, bíblica, reverente, sacrifício prescrito, o melhor e obediência.' },
-    { id: 'F403', ch: 'L4', front: '4 marcas em Malaquias', back: 'Reverente, íntegra/pura, fiel nas alianças, generosa nos dízimos.' },
-    { id: 'F404', ch: 'L4', front: 'Porneia', back: 'Imoralidade sexual (alerta sobre pureza conjugal em Ml 2.10–16).' },
-    { id: 'F405', ch: 'L4', front: 'Sol da Justiça (Ml 4.2)', back: 'Promessa messiânica de cura sob suas asas aos tementes.' },
-    { id: 'F406', ch: 'L4', front: 'Elias em Ml 3.1; 4.5', back: 'Cumprido em João Batista preparando o caminho do Senhor.' },
-    { id: 'F407', ch: 'L4', front: 'Pegadinhas Cl 3.17 e At 10.25', back: 'Usar Cl 3.17 (não Fp 3.17) e At 10.25 (não At 10.45).' }
+    { id: 'F401', ch: 'L4', front: 'Lição 04 — Texto Base & Reflexão', back: 'Ml 3.10-11 • “Devemos adorar a Deus ‘em espírito e em verdade’, a partir de um ‘culto racional’.”' },
+    { id: 'F402', ch: 'L4', front: '3 erros ao sacrificar (Ml 1.6-7)', back: '1. Conveniência (mesquinhez) • 2. Negligência (modo) • 3. Completa desobediência (própria maneira).' },
+    { id: 'F403', ch: 'L4', front: '2 verdades (Lopes, 2026)', back: '1ª: A vida do adorador vem antes da oferta. • 2ª: O culto é bíblico ou é anátema.' },
+    { id: 'F404', ch: 'L4', front: '4 características da verdadeira adoração (L04)', back: 'Sincera • Teocêntrica • Cristocêntrica • Ultracircunstancial.' },
+    { id: 'F405', ch: 'L4', front: 'Quem motivou a reconstrução do Templo?', back: 'Ageu e Zacarias (não Esdras e Neemias!).' },
+    { id: 'F406', ch: 'L4', front: 'Pegadinhas Fp 3.17 / At 10.45 / Bruce', back: 'Fp 3.17 → Cl 3.17 • At 10.45 → At 10.25 • Bruce (2010, p. 2026 = página!).' },
+    { id: 'F407', ch: 'L4', front: 'Conclusão da Lição 04', back: 'Deus examina a motivação do coração (1Sm 16.7); oração de Davi (Sl 139.1,2).' }
   ];
 
   const PAIR_ROUNDS = [
     {
       title: 'Hebraico, Grego & Significados',
       pairs: [
-        ['Wayyiqra', '“E chamou” (Lv 1.1)'],
-        ['Leuitikón', '“Referente aos levitas”'],
-        ['Olah', '“Aquilo que sobe” (Lv 1)'],
-        ['Shelami / Shalom', 'Paz e comunhão (Lv 3)'],
-        ['Maleachy', '“Meu mensageiro” (Ml 3.1)'],
-        ['Massa', 'Peso / sentença profética']
+        ['Wayyiqra', '“E chamou […]” (Lv 1.1)'],
+        ['Leuitikón', '“Relativo aos levitas”'],
+        ['Olah', '“Fazer subir” (holocausto)'],
+        ['Shelami / Shalom', 'Paz e completude (Lv 3)'],
+        ['Malakhyah', '“Mensageiro de Jeová”'],
+        ['Maleachy', '“Meu mensageiro”']
       ]
     },
     {
-      title: 'Oferta de Manjares (Lv 2) & Animais',
+      title: 'Oferta de Manjares (L02, item 2.2)',
       pairs: [
-        ['Flor de farinha', 'Humanidade perfeita de Cristo'],
-        ['Azeite', 'Ação do Espírito Santo'],
-        ['Sal', 'Aliança incorruptível'],
-        ['Fermento', 'Proibido (pecado/corrupção)'],
-        ['Novilho', 'Força e Cristo servo'],
-        ['Aves (pombinhas)', 'Acesso aos pobres']
+        ['Trigo esmagado', 'Sofrimento na cruz'],
+        ['Fogo', 'Provação até a morte'],
+        ['Incenso', 'Fragrância da vida de Cristo'],
+        ['Ausência de fermento', 'Compromisso com a verdade'],
+        ['Azeite', 'Unção do Espírito Santo'],
+        ['Sal', 'Santidade e aliança eterna']
       ]
     },
     {
-      title: 'Cronologia & Números de Ouro',
+      title: 'Cronologia & Datas da Apostila',
       pairs: [
-        ['1440 a.C.', 'Levítico no Monte Sinai'],
-        ['537 a.C.', 'Decreto de Ciro / retorno'],
-        ['516 a.C.', 'Reconstrução do Templo'],
-        ['457 a.C.', 'Chegada de Esdras'],
-        ['444 a.C.', 'Muros de Neemias'],
-        ['433–425 a.C.', 'Ministério de Malaquias']
+        ['1440 a.C.', 'Escrita de Levítico (L01)'],
+        ['537 a.C.', 'Zorobabel governador (L03)'],
+        ['516 a.C.', 'Templo reconstruído (L03)'],
+        ['457 a.C.', 'Esdras restaura o culto'],
+        ['444 a.C.', 'Muros e Neemias'],
+        ['465–425 a.C.', 'Reinado de Artaxerxes I']
       ]
     },
     {
-      title: 'Referências & Alertas de Banca',
+      title: 'Textos-Base, Referências & Conceitos',
       pairs: [
-        ['56× em Levítico', '“Disse o Senhor a Moisés”'],
-        ['73× em Levítico', 'Palavra “santo” e derivadas'],
-        ['Ml 1.6–14', 'Ofertas defeituosas'],
-        ['Ml 3.10–11', 'Dízimos no alfoli'],
-        ['Rm 12.1', 'Culto racional'],
-        ['Cl 3.17', 'Tudo em nome do Senhor']
+        ['Lv 27.28-34', 'Texto base da Lição 01'],
+        ['Lv 9.15.24', 'Texto base da Lição 02'],
+        ['Ml 1.1; 2.10-16', 'Texto base da Lição 03'],
+        ['Ml 3.10-11', 'Texto base da Lição 04'],
+        ['Ml 3.12', 'Prosperidade material'],
+        ['1Sm 16.7', 'Deus examina o coração']
       ]
     }
   ];
 
   const CHRONO_ROUNDS = [
     {
-      title: 'Coloque em ordem a cronologia pós-exílica até Cristo:',
+      title: 'Coloque em ordem a cronologia da Lição 03 (pós-exílio):',
       items: [
-        '537 a.C. — Decreto de Ciro e retorno do exílio',
-        '516 a.C. — Reconstrução do Templo (Zorobabel, Ageu e Zacarias)',
-        '457 a.C. — Esdras e ensino da Lei',
-        '444 a.C. — Neemias reconstrói os muros',
-        '433–425 a.C. — Ministério profético de Malaquias',
-        '~400 anos — Período de silêncio profético até o Messias'
+        '537 a.C. — Zorobabel nomeado governador da Judeia',
+        '516 a.C. — Templo reconstruído',
+        '457 a.C. — Esdras restaura o culto',
+        '444 a.C. — Muros reerguidos; Neemias assume o governo',
+        '433–425 a.C. (432*) — Ausência de Neemias / Malaquias'
       ]
     },
     {
-      title: 'Ordene os blocos temáticos de Levítico (Caps. 1 a 27):',
+      title: 'Ordene os 6 princípios da adoração no AT (Lição 02, 1.1 a 1.6):',
       items: [
-        'Caps. 1–7 — Leis das cinco ofertas',
-        'Caps. 8–10 — Consagração dos sacerdotes (e Nadabe/Abiú)',
-        'Caps. 11–16 — Pureza ritual e Dia da Expiação',
-        'Caps. 17–27 — Código de Santidade, festas e votos'
+        '1.1 — A adoração deve ser verdadeira (Abel × Caim)',
+        '1.2 — A adoração deve ser exclusiva a Deus (Êx 20.3)',
+        '1.3 — A adoração deve ser sacrificial (Lv 16)',
+        '1.4 — A adoração deve ser reverente (Êx 3.1-5)',
+        '1.5 — A adoração deve ser alegre (Sl 100; 150)',
+        '1.6 — A adoração deve ser respeitada (coletiva, Lv 23)'
       ]
     },
     {
-      title: 'Ordene as cinco ofertas exatamente de Levítico 1 a Levítico 5:',
+      title: 'Ordene as cinco ofertas de Levítico 1 a Levítico 5:',
       items: [
         'Lv 1 — Holocausto (Olah)',
-        'Lv 2 — Oferta de Manjares (vegetal)',
-        'Lv 3 — Oferta Pacífica (shelami / shalom)',
-        'Lv 4 — Oferta pelo Pecado (expiação)',
-        'Lv 5 — Oferta pela Culpa (reparação/restituição)'
+        'Lv 2 — Oferta de manjares (oblação)',
+        'Lv 3 — Oferta pacífica / da paz (shelami)',
+        'Lv 4 — Oferta pelo pecado',
+        'Lv 5 — Oferta pela culpa'
       ]
     }
   ];
 
   const SCHEDULE_ITEMS = [
-    { id: 'SC1', label: 'Ler e marcar a Lição 01 (Levítico Intro, 56× / 73×, Wayyiqra).' },
-    { id: 'SC2', label: 'Ler Levítico 1–5 e 19.2 na Bíblia ARC.' },
-    { id: 'SC3', label: 'Dominar a Lição 02 (tipologia, Manjares sem fermento/mel, Lv 4 × Lv 5).' },
-    { id: 'SC4', label: 'Estudar o Diagrama do Altar e revisar Hebreus 9–10.' },
-    { id: 'SC5', label: 'Memorizar a cronologia de Malaquias (537 → 516 → 457 → 444 → 433–425 a.C.).' },
-    { id: 'SC6', label: 'Ler Malaquias 1–4 comparando os 3 capítulos do hebraico.' },
-    { id: 'SC7', label: 'Revisar todos os Alertas de Banca (Cl 3.17, At 10.25, Ml 1.6 × Ml 3.10).' },
+    { id: 'SC1', label: 'Decorar os 4 títulos, reflexões e textos-base (Lv 27.28-34; Lv 9.15.24; Ml 1.1; 2.10-16; Ml 3.10-11).' },
+    { id: 'SC2', label: 'Estudar a Lição 01 (Wayyiqra, Vulgata/LXX, 56×, 73×, ≈40×, 1440 a.C., Lv 19.18, filhos de Levi).' },
+    { id: 'SC3', label: 'Ler Lv 1–5, 8–9, 16, 19, 23 e 27 na Bíblia ARC (versão usada na prova de 2025).' },
+    { id: 'SC4', label: 'Dominar a Lição 02 (6 princípios, Dia da Expiação, tipologia de Manjares, novilho e aves).' },
+    { id: 'SC5', label: 'Estudar a Lição 03 (Malakhyah × Maleachy, cronologia 537→432, porneia, Ml 3.10–12).' },
+    { id: 'SC6', label: 'Ler Malaquias 1–4 inteiro na Bíblia ARC (inclui Ml 2.10-16, não detalhado na lição).' },
+    { id: 'SC7', label: 'Dominar a Lição 04 (3 erros, 2 verdades, 4 características) + todos os Alertas de Banca.' },
     { id: 'SC8', label: 'Fazer pelo menos 2 simulados cronometrados com nota ≥ 8,0.' }
   ];
 
-      const MEDALS = [
+  const MEDALS = [
     { id: 'M1', icon: '📖', title: 'Primeiro Passo', desc: 'Leia sua primeira lição completa.', check: (s) => s.readLessons.length >= 1 },
     { id: 'M2', icon: '📚', title: 'Apostila Zerada', desc: 'Conclua a leitura das 4 lições oficiais.', check: (s) => s.readLessons.length >= 4 },
     { id: 'M3', icon: '🔥', title: 'Chama no Altar', desc: 'Alcance sequência de 5 acertos seguidos.', check: (s) => s.bestStreak >= 5 },
