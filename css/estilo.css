@@ -1415,3 +1415,161 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
     border-bottom: 1px dashed var(--border);
   }
 }
+
+/* =====================================================================
+   Arena do Altar 2.0 — Temas Extras + Bento Motion + Duelo Relâmpago
+   (Cole ao final do ./css/hoje-nav.css)
+   ===================================================================== */
+
+/* Temas extras para nunca enjoar do visual */
+[data-theme="emerald"] {
+  --bg: #071612;
+  --surface: #0d241e;
+  --surface-2: #123129;
+  --surface-3: #173f35;
+  --surface-hover: #1b4a3e;
+  --text: #ecfdf5;
+  --text-soft: #a7f3d0;
+  --muted: #6ee7b7;
+  --gold: #d4a843;
+  --gold-bright: #f2cf70;
+  --gold-bg: rgba(212, 168, 67, 0.14);
+  --gold-bg-strong: rgba(212, 168, 67, 0.24);
+  --border: rgba(110, 231, 183, 0.14);
+  --border-strong: rgba(110, 231, 183, 0.26);
+  --border-gold: rgba(242, 207, 112, 0.35);
+  --nav-bg: rgba(7, 22, 18, 0.88);
+}
+
+[data-theme="oled"] {
+  --bg: #000000;
+  --surface: #0c0d10;
+  --surface-2: #15171c;
+  --surface-3: #1f222a;
+  --surface-hover: #272b35;
+  --text: #f8fafc;
+  --text-soft: #cbd5e1;
+  --muted: #94a3b8;
+  --gold: #f59e0b;
+  --gold-bright: #fbbf24;
+  --gold-bg: rgba(245, 158, 11, 0.14);
+  --gold-bg-strong: rgba(245, 158, 11, 0.24);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-gold: rgba(251, 191, 36, 0.38);
+  --nav-bg: rgba(0, 0, 0, 0.9);
+}
+
+/* Animação de entrada suave nos cards da tela Hoje */
+@keyframes hnRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hn-home > * {
+  animation: hnRiseIn 0.32s var(--ease) both;
+}
+.hn-home > *:nth-child(2) { animation-delay: 0.04s; }
+.hn-home > *:nth-child(3) { animation-delay: 0.08s; }
+.hn-home > *:nth-child(4) { animation-delay: 0.12s; }
+.hn-home > *:nth-child(5) { animation-delay: 0.16s; }
+
+/* Card de Versículo do Dia + Seletor de Temas */
+.hn-daily-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, var(--gold-bg), transparent 70%), var(--surface);
+  border: 1px solid var(--border-gold);
+}
+
+.hn-daily-quote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.hn-daily-ref {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.hn-theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hn-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), border-color 0.16s var(--ease);
+}
+
+.hn-swatch:active {
+  transform: scale(0.95);
+}
+
+.hn-swatch.is-active {
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+}
+
+.hn-swatch-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Destaque do modo Duelo Relâmpago (60s) */
+.hn-blitz-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--gold-bg-strong), var(--surface) 65%);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-sm);
+}
+
+.hn-blitz-timer {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+  margin: 8px 0 12px;
+}
+
+.hn-blitz-timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--ok), var(--gold-bright), var(--bad));
+  transition: width 0.25s linear;
+}
