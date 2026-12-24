@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar — Tela "Hoje" + Navegação de 5 abas + Bottom Sheet
+   Arena do Altar v1.4 — Tela "Hoje" + Navegação de 5 abas + Correções UX
    Arquivo: ./css/hoje-nav.css
    ===================================================================== */
 
@@ -8,9 +8,48 @@
   display: none !important;
 }
 
-/* Na aba "Hoje", oculta o hero duplicado para manter a tela limpa no celular */
+/* Remove o hero gigante duplicado em TODAS as abas no celular */
+@media (max-width: 919px) {
+  .wrap > .hero {
+    display: none !important;
+  }
+}
+
+/* Na aba "Hoje", também oculta o hero no desktop */
 body.tab-hoje-active .wrap > .hero {
   display: none;
+}
+
+/* Toast no topo p/ não cobrir os botões Anterior / Próximo card */
+.toast {
+  bottom: auto !important;
+  top: calc(var(--topbar-h) + 10px) !important;
+}
+
+/* Margem de scroll para o enunciado não ficar atrás da topbar */
+#quizMode-mc,
+#quizMode-short,
+#quizMode-flash {
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}
+
+/* Filtros do Quiz em grade 2x2 para liberar espaço vertical */
+.quiz-filters {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Quebra de linha nos Flashcards "Do Quiz" */
+#fcFrontText {
+  white-space: pre-line;
+  text-align: left;
+  width: 100%;
+}
+
+/* Mais respiro entre "Próxima" e "Entregar e corrigir" no Simulado */
+#btnSubmitExam {
+  margin-left: auto;
 }
 
 /* ==================== TELA HOJE ==================== */
@@ -307,15 +346,16 @@ body.tab-hoje-active .wrap > .hero {
 }
 
 .hn-quick-ico {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--gold-bg);
   color: var(--gold-bright);
   border: 1px solid var(--border-gold);
+  flex-shrink: 0;
 }
 
 .hn-quick-ico.is-teal {
@@ -337,8 +377,8 @@ body.tab-hoje-active .wrap > .hero {
 }
 
 .hn-quick-ico svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -359,7 +399,7 @@ body.tab-hoje-active .wrap > .hero {
   line-height: 1.3;
 }
 
-/* Lista de lições na tela Hoje */
+/* Lista de lições na tela Hoje (permite 2 linhas sem cortar) */
 .hn-lessons {
   display: flex;
   flex-direction: column;
@@ -391,23 +431,21 @@ body.tab-hoje-active .wrap > .hero {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .hn-lesson-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
 .hn-lesson-name {
-  font-size: 0.87rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.28;
 }
 
 .hn-lesson-meta {
@@ -416,10 +454,15 @@ body.tab-hoje-active .wrap > .hero {
   color: var(--muted);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .hn-lesson-meta.is-done {
   color: var(--ok);
+}
+
+.hn-lesson-meta.is-low {
+  color: var(--bad);
 }
 
 .hn-mini-track {
@@ -438,6 +481,10 @@ body.tab-hoje-active .wrap > .hero {
 
 .hn-mini-fill.is-done {
   background: var(--ok);
+}
+
+.hn-mini-fill.is-low {
+  background: var(--bad);
 }
 
 /* ==================== NAVEGAÇÃO INFERIOR (5 ABAS) ==================== */
@@ -524,7 +571,7 @@ body.tab-hoje-active .wrap > .hero {
   font-variant-numeric: tabular-nums;
 }
 
-/* ==================== BOTTOM SHEET DESLIZANTE ==================== */
+/* ==================== BOTTOM SHEET COMPACTO ==================== */
 .hn-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -547,14 +594,14 @@ body.tab-hoje-active .wrap > .hero {
 
 .hn-sheet {
   width: min(100%, 560px);
-  max-height: 82dvh;
+  max-height: 90dvh;
   overflow-y: auto;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border-strong);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
-  padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+  padding: 10px 14px calc(18px + env(safe-area-inset-bottom));
   box-shadow: var(--shadow-lg);
   transform: translateY(100%);
   transition: transform 0.26s var(--ease);
@@ -569,7 +616,7 @@ body.tab-hoje-active .wrap > .hero {
   height: 4px;
   border-radius: var(--radius-pill);
   background: var(--border-strong);
-  margin: 0 auto 12px;
+  margin: 0 auto 10px;
 }
 
 .hn-sheet-head {
@@ -577,27 +624,27 @@ body.tab-hoje-active .wrap > .hero {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .hn-sheet-head h3 {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
 }
 
 .hn-sheet-list {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px;
+  gap: 6px;
 }
 
 .hn-sheet-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 54px;
-  padding: 10px 12px;
+  min-height: 46px;
+  padding: 7px 10px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -620,13 +667,15 @@ body.tab-hoje-active .wrap > .hero {
 
 .hn-sheet-item-title {
   font-weight: 700;
-  font-size: 0.91rem;
+  font-size: 0.89rem;
   color: var(--text);
+  line-height: 1.2;
 }
 
 .hn-sheet-item-sub {
-  font-size: 0.77rem;
+  font-size: 0.75rem;
   color: var(--muted);
+  line-height: 1.25;
 }
 
 .hn-sheet-arrow {
