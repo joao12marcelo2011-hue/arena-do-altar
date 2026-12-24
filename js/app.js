@@ -1,10 +1,11 @@
 /* =====================================================================
- * Arena do Altar v1.3 — Controlador Principal (100% Offline-First)
- * Atualizações v1.3 (auditoria do vídeo + alinhamento com as apostilas):
- *  - Múltipla seleção (MS) distingue claramente: ✓ marcada, + faltou marcar, ✕ errada
- *  - Cabeçalho 6×4 Adoração exibe corretamente Lição 02 × Lição 04
- *  - Integrado ao banco extra (questoes-extras.js carregado via data.js)
- *  - Mantém todas as travas anti-exploit e correções da v1.2
+ * Arena do Altar v2.2 — Controlador Principal (100% Offline-First)
+ *  - Tema unificado (dark, light, emerald, oled) via window.ALTAR_THEME
+ *  - Modal de confirmação próprio (substitui window.confirm)
+ *  - Flashcards: reset instantâneo sem piscar, sem "Verdadeiro — Verdadeiro!"
+ *    e rótulos curtos (Errei / Difícil / Lembrei +5)
+ *  - Busca global ocultada automaticamente ao trocar de módulo/aba
+ *  - Tabelas mobile com data-label em Altar & Ofertas e Autores & Refs
  * ===================================================================== */
 (function () {
   'use strict';
@@ -13,6 +14,26 @@
   const D = window.ALTAR_DATA;
   const S = window.ALTAR_STORAGE;
   const A = window.ALTAR_AUTH;
+
+  const THEME_KEY = 'arena_do_altar_theme_v1';
+  const THEMES = [
+    {
+      id: 'dark', label: 'Safira', full: 'Safira & Ouro', meta: '#080E1B',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+    },
+    {
+      id: 'light', label: 'Pergaminho', full: 'Pergaminho Claro', meta: '#F5EFE3',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+    },
+    {
+      id: 'emerald', label: 'Esmeralda', full: 'Esmeralda & Ouro', meta: '#07120F',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+    },
+    {
+      id: 'oled', label: 'Ônix', full: 'Ônix OLED', meta: '#000000',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" stroke="none"/></svg>'
+    }
+  ];
 
   let state = S.load();
   let storageWarned = false;
@@ -36,6 +57,8 @@
   let fcSource = 'fast';
   let fcQueue = [];
   let fcIdx = 0;
+  let fcResetRaf1 = null;
+  let fcResetRaf2 = null;
 
   // Pairs game state
   let pairRound = 0;
@@ -63,9 +86,125 @@
   let freeTimerId = null;
   let freeRunning = false;
 
+  // Confirm modal state
+  let confirmResolver = null;
+
   // PWA state
   let deferredInstallPrompt = null;
   let swRegistration = null;
+
+  function getValidTheme(raw) {
+    return THEMES.some((t) => t.id === raw) ? raw : 'dark';
+  }
+
+  function syncInitialTheme() {
+    // Protege caso storage.js sanitize emerald/oled para dark ao carregar
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (_) { /* noop */ }
+    if (saved && THEMES.some((t) => t.id === saved)) {
+      state.prefs.theme = saved;
+    } else {
+      state.prefs.theme = getValidTheme(state.prefs.theme);
+      try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
+    }
+  }
+
+  function setTheme(themeId, persistSave = true, showFeedback = false) {
+    const id = getValidTheme(themeId);
+    state.prefs.theme = id;
+    if (persistSave) {
+      try { localStorage.setItem(THEME_KEY, id); } catch (_) { /* noop */ }
+      safeSave();
+    }
+    applyPrefs();
+    if (showFeedback) {
+      const t = THEMES.find((x) => x.id === id);
+      if (t) U.toast(`Tema: ${t.label}`);
+    }
+  }
+
+  function cycleTheme() {
+    const cur = getValidTheme(state.prefs.theme);
+    const idx = THEMES.findIndex((t) => t.id === cur);
+    const next = THEMES[(idx + 1) % THEMES.length];
+    setTheme(next.id, true, true);
+  }
+
+  window.ALTAR_THEME = {
+    get: () => getValidTheme(state.prefs.theme),
+    set: (id, feedback = false) => setTheme(id, true, feedback),
+    cycle: cycleTheme
+  };
+
+  function ensureConfirmModal() {
+    let el = U.$('#modalConfirm');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'modalConfirm';
+    el.className = 'modal-backdrop hidden';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'confirmTitle');
+    el.setAttribute('aria-describedby', 'confirmMessage');
+    el.innerHTML = `
+      <div class="modal-sheet" style="max-width:440px;">
+        <div class="card-head">
+          <div>
+            <span class="kicker" id="confirmKicker">Confirmação</span>
+            <h3 id="confirmTitle">Confirmar ação</h3>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseConfirm" aria-label="Cancelar">✕</button>
+        </div>
+        <p id="confirmMessage" class="readable" style="color:var(--text-soft);margin-bottom:16px;"></p>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-sm" id="btnCancelConfirm">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnOkConfirm">Confirmar</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(el);
+    U.$('#btnCloseConfirm', el)?.addEventListener('click', () => resolveConfirm(false));
+    U.$('#btnCancelConfirm', el)?.addEventListener('click', () => resolveConfirm(false));
+    U.$('#btnOkConfirm', el)?.addEventListener('click', () => resolveConfirm(true));
+    el.addEventListener('click', (e) => {
+      if (e.target === el) resolveConfirm(false);
+    });
+    return el;
+  }
+
+  function resolveConfirm(result) {
+    if (U.$('#modalConfirm')) U.closeModal('#modalConfirm');
+    if (confirmResolver) {
+      const fn = confirmResolver;
+      confirmResolver = null;
+      fn(Boolean(result));
+    }
+  }
+
+  function confirmDialog({
+    kicker = 'Confirmação',
+    title = 'Confirmar ação',
+    message = '',
+    confirmLabel = 'Confirmar',
+    cancelLabel = 'Cancelar',
+    danger = false
+  } = {}) {
+    if (confirmResolver) resolveConfirm(false);
+    const el = ensureConfirmModal();
+    U.$('#confirmKicker', el).textContent = kicker;
+    U.$('#confirmTitle', el).textContent = title;
+    U.$('#confirmMessage', el).textContent = message;
+    U.$('#btnCancelConfirm', el).textContent = cancelLabel;
+    const okBtn = U.$('#btnOkConfirm', el);
+    okBtn.textContent = confirmLabel;
+    okBtn.classList.toggle('btn-danger', Boolean(danger));
+    okBtn.classList.toggle('btn-primary', !danger);
+    U.openModal('#modalConfirm');
+    setTimeout(() => okBtn.focus(), 20);
+    return new Promise((resolve) => {
+      confirmResolver = resolve;
+    });
+  }
 
   function ensureToday() {
     const today = U.todayKey();
@@ -99,7 +238,7 @@
     const ok = S.save(state);
     if (!ok && !storageWarned) {
       storageWarned = true;
-      U.toast('Aviso: armazenamento local indisponível ou cheio.');
+      U.toast('Armazenamento local cheio.');
     }
     return ok;
   }
@@ -158,14 +297,29 @@
     return q.q;
   }
 
+  function formatQuizFlashBack(q) {
+    const ansText = (q.ans || []).map((i) => q.opts[i]).filter(Boolean).join(' / ').trim();
+    const expText = String(q.exp || '').trim();
+    if (!expText) return ansText;
+    if (!ansText) return expText;
+    if (q.type === 'VF') {
+      const escaped = ansText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`^${escaped}(?=[\\s!.:;—–\\-,]|$)`, 'i');
+      if (re.test(expText)) return expText;
+    }
+    return `${ansText} — ${expText}`;
+  }
+
   // ==================== TEMA, FONTE & PREFERÊNCIAS ====================
   function applyPrefs() {
     const html = document.documentElement;
     const body = document.body;
-    const theme = state.prefs.theme === 'light' ? 'light' : 'dark';
+    const theme = getValidTheme(state.prefs.theme);
+    const themeObj = THEMES.find((t) => t.id === theme) || THEMES[0];
     const font = state.prefs.font === 'serif' ? 'serif' : 'sans';
     const scale = Math.min(1.25, Math.max(0.85, Number(state.prefs.fontScale) || 1));
 
+    state.prefs.theme = theme;
     html.setAttribute('data-theme', theme);
     body.setAttribute('data-theme', theme);
     html.setAttribute('data-font', font);
@@ -173,10 +327,21 @@
     html.style.setProperty('--font-scale', String(scale));
 
     const metaTheme = U.$('#metaThemeColor');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F5EFE3' : '#0B1324');
+    if (metaTheme) metaTheme.setAttribute('content', themeObj.meta);
+
+    const toggleBtn = U.$('#btnThemeToggle');
+    if (toggleBtn) {
+      toggleBtn.innerHTML = themeObj.icon;
+      toggleBtn.setAttribute('aria-label', `Tema atual: ${themeObj.full}. Toque para trocar.`);
+      toggleBtn.setAttribute('title', `Tema: ${themeObj.full} (toque para alternar)`);
+    }
+
+    U.$$('[data-hn-theme]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.hnTheme === theme);
+    });
 
     const themeSel = U.$('#themeSelect');
-    if (themeSel) themeSel.value = theme;
+    if (themeSel && themeSel.value !== theme) themeSel.value = theme;
     const fontSel = U.$('#fontSelect');
     if (fontSel) fontSel.value = font;
     const goalSel = U.$('#dailyGoalSelect');
@@ -259,8 +424,17 @@
     if (readChip) readChip.textContent = `${state.readLessons.length}/${D.LESSONS.length} lidas`;
   }
 
+  // ==================== BUSCA GLOBAL (HELPER) ====================
+  function hideGlobalSearchResults() {
+    const out = U.$('#globalSearchResults');
+    if (!out) return;
+    out.innerHTML = '';
+    out.classList.add('hidden');
+  }
+
   // ==================== NAVEGAÇÃO PRINCIPAL ====================
   function switchTab(tabId) {
+    hideGlobalSearchResults();
     U.$$('.nav-btn[data-tab]').forEach((btn) => {
       const active = btn.dataset.tab === tabId;
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -277,6 +451,7 @@
   }
 
   function switchAtlas(paneId) {
+    hideGlobalSearchResults();
     U.$$('.subrail [data-atlas]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.atlas === paneId);
     });
@@ -353,14 +528,14 @@
       if (!state.claimed.lessons.includes(id)) {
         state.claimed.lessons.push(id);
         state.xp += 25;
-        U.toast('Lição concluída pela 1ª vez! +25 XP');
+        U.toast('Lição lida! +25 XP');
       } else {
-        U.toast('Lição marcada como lida.');
+        U.toast('Marcada como lida.');
       }
       U.haptic([15, 25, 15], state.prefs.vibrate);
     } else {
       state.readLessons.splice(idx, 1);
-      U.toast('Marcação removida.');
+      U.toast('Desmarcada.');
     }
     persist();
     renderLessons();
@@ -483,10 +658,10 @@
     if (tbody) {
       tbody.innerHTML = D.OFFERINGS_TABLE.map((o) => `
         <tr>
-          <td>${U.escapeHtml(o.oferta)}</td>
-          <td>${U.escapeHtml(o.hebraico)}</td>
-          <td>${U.escapeHtml(o.significado)}</td>
-          <td>${U.escapeHtml(o.cristo)}</td>
+          <td data-label="Oferta">${U.escapeHtml(o.oferta)}</td>
+          <td data-label="Hebraico">${U.escapeHtml(o.hebraico)}</td>
+          <td data-label="Significado (L01)">${U.escapeHtml(o.significado)}</td>
+          <td data-label="Tipologia em Cristo">${U.escapeHtml(o.cristo)}</td>
         </tr>
       `).join('');
     }
@@ -590,10 +765,10 @@
     if (!tbody) return;
     tbody.innerHTML = D.AUTHORS.map((a) => `
       <tr>
-        <td>${U.escapeHtml(a.autor)}</td>
-        <td>${U.escapeHtml(a.ano)}</td>
-        <td>${U.escapeHtml(a.licao)}</td>
-        <td>${U.escapeHtml(a.tema)}</td>
+        <td data-label="Autor / Obra">${U.escapeHtml(a.autor)}</td>
+        <td data-label="Ano">${U.escapeHtml(a.ano)}</td>
+        <td data-label="Lição">${U.escapeHtml(a.licao)}</td>
+        <td data-label="Destaque">${U.escapeHtml(a.tema)}</td>
       </tr>
     `).join('');
   }
@@ -618,8 +793,7 @@
     const out = U.$('#globalSearchResults');
     if (!out) return;
     if (q.length < 2) {
-      out.innerHTML = '';
-      out.classList.add('hidden');
+      hideGlobalSearchResults();
       return;
     }
     const hits = [];
@@ -825,7 +999,6 @@
               cls.push('correct');
               tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-border);white-space:nowrap;">✓ marcada</span>';
             } else if (isCorrectOrig && !wasPicked) {
-              // Distinção visual clara para omissão (corrige confusão vista no vídeo!)
               cls.push('selected');
               inlineStyle = 'border-style:dashed;border-color:var(--warn-border);background:var(--warn-bg);';
               tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-border);white-space:nowrap;">+ faltou</span>';
@@ -873,7 +1046,7 @@
         fb.classList.remove('hidden', 'ok', 'bad');
         fb.classList.add(ansState.ok ? 'ok' : 'bad');
         const xpTxt = ansState.comboBonus
-          ? `+${ansState.xpEarned} XP (inclui bônus de combo!)`
+          ? `+${ansState.xpEarned} XP (combo!)`
           : `+${ansState.xpEarned || 0} XP`;
         let msSummary = '';
         if (q.type === 'MS') {
@@ -882,7 +1055,7 @@
           const correctLetters = q.ans.map(dispOf).sort().join(', ');
           msSummary = `<div style="font-size:0.84rem;margin:4px 0 6px;opacity:0.95;"><strong>Você marcou:</strong> ${pickedLetters} &nbsp;•&nbsp; <strong>Corretas:</strong> ${correctLetters}</div>`;
         }
-        fb.innerHTML = `<strong>${ansState.ok ? `✓ Resposta correta! (${xpTxt})` : '✕ Incorreta — foi para o Caderno de Erros'}</strong><br>${msSummary}${U.escapeHtml(q.exp)}`;
+        fb.innerHTML = `<strong>${ansState.ok ? `✓ Correta! (${xpTxt})` : '✕ Incorreta — foi para Erros'}</strong><br>${msSummary}${U.escapeHtml(q.exp)}`;
       } else {
         fb.classList.add('hidden');
       }
@@ -893,7 +1066,7 @@
     const q = mcQueue[mcIdx];
     if (!q || q.type !== 'MS' || mcAnsweredMap[q.id]) return;
     if (mcPendingMS.size === 0) {
-      U.toast('Marque pelo menos uma alternativa antes de confirmar.');
+      U.toast('Marque ao menos uma opção.');
       return;
     }
     const sel = Array.from(mcPendingMS).sort((a, b) => a - b);
@@ -955,7 +1128,7 @@
     let xpMsg = '';
 
     if (wasRevealed && !alreadySession) {
-      xpMsg = ' (resposta revelada — 0 XP)';
+      xpMsg = ' (revelada — 0 XP)';
     } else if (!alreadySession) {
       shortAnsweredSet.add(sid);
       state.totalAnswered += 1;
@@ -969,7 +1142,7 @@
           state.xp += 12;
           xpMsg = ' (+12 XP)';
         } else {
-          xpMsg = ' (já pontuado hoje)';
+          xpMsg = ' (já pontuado)';
         }
         U.haptic(15, state.prefs.vibrate);
       } else {
@@ -978,7 +1151,7 @@
       }
       persist();
     } else if (ok) {
-      xpMsg = ' (1ª tentativa já contabilizada)';
+      xpMsg = ' (1ª tentativa já salva)';
     }
 
     if (fb) {
@@ -1001,7 +1174,7 @@
           ch: q.ch,
           front: formatQuizFlashFront(q),
           hasOpts: (q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length > 0,
-          back: `${q.ans.map((i) => q.opts[i]).join(' / ')} — ${q.exp}`
+          back: formatQuizFlashBack(q)
         }));
     const today = U.todayKey();
     const filtered = base.filter((c) => ch === 'all' || c.ch === ch);
@@ -1015,13 +1188,25 @@
     fcIdx = 0;
   }
 
+  function clearFcResetAnim() {
+    if (fcResetRaf1) { cancelAnimationFrame(fcResetRaf1); fcResetRaf1 = null; }
+    if (fcResetRaf2) { cancelAnimationFrame(fcResetRaf2); fcResetRaf2 = null; }
+  }
+
   function resetFlashFaceInstant(card) {
     if (!card) return;
+    clearFcResetAnim();
     if (card.classList.contains('flipped')) {
       card.classList.add('no-anim');
       card.classList.remove('flipped');
       void card.offsetWidth;
-      card.classList.remove('no-anim');
+      fcResetRaf1 = requestAnimationFrame(() => {
+        fcResetRaf1 = null;
+        fcResetRaf2 = requestAnimationFrame(() => {
+          fcResetRaf2 = null;
+          card.classList.remove('no-anim');
+        });
+      });
     }
   }
 
@@ -1035,7 +1220,12 @@
     if (U.$('#fcDueChip')) U.$('#fcDueChip').textContent = `${due} p/ hoje`;
     if (U.$('#fcProgress')) U.$('#fcProgress').textContent = fcQueue.length ? `${fcIdx + 1} / ${fcQueue.length}` : '0 / 0';
 
+    const btnFail = U.$('#btnFcFail');
+    const btnHard = U.$('#btnFcHard');
     const btnOk = U.$('#btnFcOk');
+    if (btnFail) { btnFail.textContent = 'Errei'; btnFail.setAttribute('aria-label', 'Errei — voltar para Caixa 1'); }
+    if (btnHard) { btnHard.textContent = 'Difícil'; btnHard.setAttribute('aria-label', 'Difícil — repetir em breve'); }
+
     const c = fcQueue.length ? fcQueue[fcIdx % fcQueue.length] : null;
     if (!c) {
       if (card) card.classList.remove('tall');
@@ -1047,7 +1237,7 @@
       }
       if (U.$('#fcBackText')) U.$('#fcBackText').textContent = '';
       if (U.$('#fcBackMeta')) U.$('#fcBackMeta').textContent = '';
-      if (btnOk) btnOk.textContent = 'Lembrei';
+      if (btnOk) { btnOk.textContent = 'Lembrei'; btnOk.setAttribute('aria-label', 'Lembrei'); }
       return;
     }
 
@@ -1065,7 +1255,10 @@
       const dueStr = srs.due && srs.due.includes('-') ? `${srs.due}T12:00:00` : srs.due;
       U.$('#fcBackMeta').textContent = `Próxima revisão: ${U.formatDateBR(dueStr)}`;
     }
-    if (btnOk) btnOk.textContent = eligible ? 'Lembrei (+5 XP)' : 'Lembrei (revisão)';
+    if (btnOk) {
+      btnOk.textContent = eligible ? 'Lembrei +5' : 'Lembrei';
+      btnOk.setAttribute('aria-label', eligible ? 'Lembrei — ganhar 5 XP' : 'Lembrei — registrar revisão');
+    }
   }
 
   function rateFlash(outcome) {
@@ -1076,9 +1269,9 @@
     const earned = S.updateSrs(state, c.id, outcome);
     persist();
     if (outcome === 'ok') {
-      U.toast(earned > 0 ? `Card avançou de caixa! +${earned} XP` : 'Revisão registrada (XP diário já ganho ou fora do prazo).');
+      U.toast(earned > 0 ? `Avançou! +${earned} XP` : 'Revisão salva.');
     } else if (outcome === 'fail') {
-      U.toast('Card voltou para a Caixa 1.');
+      U.toast('Voltou p/ Caixa 1.');
     }
     fcIdx = (fcIdx + 1) % fcQueue.length;
     renderFlash();
@@ -1178,7 +1371,7 @@
           if (!prevBest || pairElapsed < prevBest) state.pairBest[pairRound] = pairElapsed;
           persist();
           if (U.$('#pairBest')) U.$('#pairBest').textContent = `Recorde: ${U.formatTime(state.pairBest[pairRound])}`;
-          U.toast(`Rodada concluída em ${U.formatTime(pairElapsed)}! +${xpGain} XP`);
+          U.toast(`Concluída em ${U.formatTime(pairElapsed)}! +${xpGain} XP`);
         }
       } else {
         pairMistakes += 1;
@@ -1253,7 +1446,7 @@
         state.xp += 20;
         xpMsg = ' +20 XP';
       } else {
-        xpMsg = ' (rodada já pontuada hoje)';
+        xpMsg = ' (já pontuada hoje)';
       }
       persist();
       U.haptic([15, 25, 15], state.prefs.vibrate);
@@ -1639,6 +1832,8 @@
     shortAnsweredSet.clear();
     shortRevealedSet.clear();
     practiceErrorsOnly = false;
+    state.prefs.theme = getValidTheme(state.prefs.theme);
+    try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
     persist();
     applyPrefs();
     renderLessons();
@@ -1662,7 +1857,7 @@
     const json = S.exportJSON(state);
     try {
       await navigator.clipboard.writeText(json);
-      U.toast('Backup copiado! Guarde em local seguro.');
+      U.toast('Backup copiado!');
     } catch (_) {
       window.prompt('Copie o JSON de backup abaixo:', json);
     }
@@ -1674,16 +1869,16 @@
       if (!txt) throw new Error('vazio');
       state = S.parseBackup(txt);
       syncAllAfterStateReplace();
-      U.toast('Backup restaurado com sucesso!');
+      U.toast('Backup restaurado!');
     } catch (_) {
       const manual = window.prompt('Cole aqui o texto JSON do backup:');
       if (!manual) return;
       try {
         state = S.parseBackup(manual);
         syncAllAfterStateReplace();
-        U.toast('Backup restaurado com sucesso!');
+        U.toast('Backup restaurado!');
       } catch (e) {
-        U.toast('JSON inválido — não foi possível restaurar.');
+        U.toast('JSON inválido.');
       }
     }
   }
@@ -1696,7 +1891,7 @@
     a.download = `arena-do-altar-backup-${U.todayKey()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    U.toast('Arquivo .json baixado!');
+    U.toast('.JSON baixado!');
   }
 
   function shareText(text) {
@@ -1705,7 +1900,7 @@
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(`${text}\n${location.href}`).then(() => U.toast('Link copiado!'));
     } else {
-      U.toast('Copie o endereço da barra do navegador para compartilhar.');
+      U.toast('Copie o endereço do navegador.');
     }
   }
 
@@ -1776,14 +1971,9 @@
       state.prefs.font = state.prefs.font === 'serif' ? 'sans' : 'serif';
       applyPrefs();
       safeSave();
-      U.toast(state.prefs.font === 'serif' ? 'Fonte Serif (Editorial)' : 'Fonte Sans-serif');
+      U.toast(state.prefs.font === 'serif' ? 'Fonte Serif' : 'Fonte Sans');
     });
-    U.$('#btnThemeToggle')?.addEventListener('click', () => {
-      state.prefs.theme = state.prefs.theme === 'dark' ? 'light' : 'dark';
-      applyPrefs();
-      safeSave();
-      U.toast(state.prefs.theme === 'light' ? 'Tema Pergaminho Claro' : 'Tema Safira & Ouro');
-    });
+    U.$('#btnThemeToggle')?.addEventListener('click', cycleTheme);
     U.$('#btnAccount')?.addEventListener('click', () => {
       A.renderAccountModal(state);
       U.openModal('#modalAccount');
@@ -1803,9 +1993,12 @@
 
     // Busca global
     U.$('#globalSearchInput')?.addEventListener('input', U.debounce(runGlobalSearch, 140));
+    U.$('#globalSearchInput')?.addEventListener('focus', () => {
+      if ((U.$('#globalSearchInput')?.value || '').trim().length >= 2) runGlobalSearch();
+    });
     U.$('#btnClearSearch')?.addEventListener('click', () => {
       if (U.$('#globalSearchInput')) U.$('#globalSearchInput').value = '';
-      runGlobalSearch();
+      hideGlobalSearchResults();
     });
 
     // Diagrama do Altar
@@ -1852,7 +2045,7 @@
       } else if (currentQuizMode === 'flash') {
         rebuildFlashQueue(true);
         renderFlash();
-        U.toast('Flashcards embaralhados!');
+        U.toast('Cards embaralhados!');
       } else {
         rebuildMcQueue(true);
         U.toast('Questões embaralhadas!');
@@ -1882,12 +2075,12 @@
       if (!s || !fb) return;
       const sid = getShortId(s);
       if (shortAnsweredSet.has(sid)) {
-        U.toast(`Resposta oficial: ${s.exp}`);
+        U.toast(`Resposta: ${s.exp}`);
         return;
       }
       shortRevealedSet.add(sid);
       fb.classList.remove('hidden', 'ok', 'bad');
-      fb.innerHTML = `<strong>Resposta (0 XP nesta rodada):</strong> ${U.escapeHtml(s.exp)}`;
+      fb.innerHTML = `<strong>Resposta (0 XP):</strong> ${U.escapeHtml(s.exp)}`;
     });
     U.$('#btnPrevShort')?.addEventListener('click', () => {
       if (!shortQueue.length) return;
@@ -1909,7 +2102,14 @@
         renderFlash();
       });
     });
-    const flipCard = () => U.$('#fcCard')?.classList.toggle('flipped');
+    const flipCard = () => {
+      const card = U.$('#fcCard');
+      if (!card) return;
+      clearFcResetAnim();
+      card.classList.remove('no-anim');
+      void card.offsetWidth;
+      card.classList.toggle('flipped');
+    };
     U.$('#fcCard')?.addEventListener('click', flipCard);
     U.$('#fcCard')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(); }
@@ -1975,10 +2175,19 @@
     });
     U.$('#btnExamPrev')?.addEventListener('click', () => { if (exam && exam.cur > 0) { exam.cur -= 1; renderExamQuestion(); } });
     U.$('#btnExamNext')?.addEventListener('click', () => { if (exam && exam.cur < exam.questions.length - 1) { exam.cur += 1; renderExamQuestion(); } });
-    U.$('#btnSubmitExam')?.addEventListener('click', () => {
+    U.$('#btnSubmitExam')?.addEventListener('click', async () => {
       if (!exam) return;
       const answered = Object.values(exam.answers).filter((a) => a.length > 0).length;
-      if (answered < exam.questions.length && !window.confirm(`Você respondeu ${answered} de ${exam.questions.length} questões. Deseja entregar agora?`)) return;
+      if (answered < exam.questions.length) {
+        const ok = await confirmDialog({
+          kicker: 'Entregar Simulado',
+          title: 'Questões em branco',
+          message: `Você respondeu ${answered} de ${exam.questions.length} questões. Deseja entregar e corrigir agora mesmo?`,
+          confirmLabel: 'Entregar agora',
+          cancelLabel: 'Continuar prova'
+        });
+        if (!ok || !exam) return;
+      }
       submitExam();
     });
     U.$('#btnGabAll')?.addEventListener('click', () => { gabFilter = 'all'; renderGabarito(); });
@@ -2014,7 +2223,7 @@
     U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
     U.$('#btnPracticeErrors')?.addEventListener('click', () => {
       const errIds = Object.keys(state.errors);
-      if (!errIds.length) { U.toast('Sem erros ativos no momento!'); return; }
+      if (!errIds.length) { U.toast('Sem erros ativos!'); return; }
       errIds.forEach((id) => delete mcAnsweredMap[id]);
       practiceErrorsOnly = true;
       if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
@@ -2027,7 +2236,7 @@
     // Preferências
     U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); safeSave(); });
     U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Math.max(1, Number(e.target.value) || 10); persist(); });
-    U.$('#themeSelect')?.addEventListener('change', (e) => { state.prefs.theme = e.target.value; applyPrefs(); safeSave(); });
+    U.$('#themeSelect')?.addEventListener('change', (e) => setTheme(e.target.value, true, false));
     U.$('#fontSelect')?.addEventListener('change', (e) => { state.prefs.font = e.target.value; applyPrefs(); safeSave(); });
     U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; safeSave(); });
     U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; safeSave(); });
@@ -2051,16 +2260,24 @@
         try {
           state = S.parseBackup(String(reader.result || ''));
           syncAllAfterStateReplace();
-          U.toast('Arquivo .JSON importado com sucesso!');
+          U.toast('.JSON importado!');
         } catch (_) {
-          U.toast('Arquivo inválido — use um backup gerado pela Arena do Altar.');
+          U.toast('Arquivo inválido.');
         }
       };
       reader.readAsText(file);
       e.target.value = '';
     });
-    U.$('#btnResetAll')?.addEventListener('click', () => {
-      if (!window.confirm('Apagar todo o seu progresso salvo neste aparelho? Essa ação não pode ser desfeita.')) return;
+    U.$('#btnResetAll')?.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        kicker: 'Atenção',
+        title: 'Resetar todo o progresso?',
+        message: 'Isso apaga XP, lições lidas, histórico de simulados e caderno de erros salvos neste aparelho. Essa ação não pode ser desfeita.',
+        confirmLabel: 'Apagar tudo',
+        cancelLabel: 'Manter dados',
+        danger: true
+      });
+      if (!ok) return;
       state = S.resetAll();
       syncAllAfterStateReplace();
       U.toast('Progresso reiniciado.');
@@ -2107,6 +2324,10 @@
         const openModals = U.$$('.modal-backdrop:not(.hidden)');
         if (!openModals.length) return;
         const top = openModals[openModals.length - 1];
+        if (top.id === 'modalConfirm') {
+          resolveConfirm(false);
+          return;
+        }
         if (top.id === 'modalStudyText' && window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
           window.ALTAR_MIDIA.stopTts();
         }
@@ -2118,6 +2339,7 @@
   // ==================== INICIALIZAÇÃO ====================
   function boot() {
     ensureToday();
+    syncInitialTheme();
     applyPrefs();
     renderHeaderKPIs();
     populateChapterFilters();
