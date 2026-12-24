@@ -170,8 +170,11 @@
       U.$('#exSessClose', sessBackdrop)?.addEventListener('click', () => sessBackdrop.classList.add('hidden'));
       sessBackdrop.addEventListener('click', (e) => { if (e.target === sessBackdrop) sessBackdrop.classList.add('hidden'); });
     }
-    sessBackdrop.classList.remove('hidden');
-    renderQuickSession();
+    const titleEl = U.$('#exSessTitle', sessBackdrop);
+if (titleEl) titleEl.textContent = 'Combo de Revisão';
+sessBackdrop.classList.remove('hidden');
+renderQuickSession();
+     
   }
 
   function renderQuickSession() {
