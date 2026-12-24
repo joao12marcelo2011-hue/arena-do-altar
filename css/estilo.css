@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v2.1 — Design System Editorial (4 Temas Completos)
+   Arena do Altar v2.3 — Design System Editorial (4 Temas Completos)
    Temas: dark (Safira), light (Pergaminho), emerald (Esmeralda), oled (Ônix)
    ===================================================================== */
 
@@ -287,7 +287,7 @@
 :is(html, body)[data-font="sans"] { --font-active: var(--font-sans); }
 :is(html, body)[data-font="serif"] { --font-active: var(--font-serif); }
 
-/* 5. RESET, TIPOGRAFIA & TOQUE LIMPO (SEM FLASH AZUL NO ANDROID) */
+/* 5. RESET, TIPOGRAFIA & TOQUE LIMPO */
 *, *::before, *::after { box-sizing: border-box; }
 html {
   font-size: calc(16px * var(--font-scale));
@@ -307,11 +307,15 @@ body {
     radial-gradient(ellipse 80% 38% at 12% 0%, var(--bg-glow-1), transparent 60%),
     radial-gradient(ellipse 68% 34% at 92% 6%, var(--bg-glow-2), transparent 56%);
   background-repeat: no-repeat;
-  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 26px);
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 32px);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
   transition: background-color 0.22s var(--ease), color 0.18s var(--ease);
+}
+body:has(.ex-tts-bar:not(.hidden)),
+body.ex-tts-open {
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 96px);
 }
 
 button, a, label, summary, [role="button"], .fc-card, .opt-btn, .tile, .q-dot, .check-item, .altar-pin {
@@ -379,7 +383,7 @@ code {
   animation: appPaneIn 0.22s var(--ease) both;
 }
 
-/* 6. TOPBAR & BANNER DE ATUALIZAÇÃO (FIXO, NUNCA CORTADO) */
+/* 6. TOPBAR & BANNER DE ATUALIZAÇÃO */
 .topbar {
   position: sticky; top: 0; z-index: 40;
   min-height: var(--topbar-h);
@@ -500,6 +504,7 @@ main { width: 100%; padding: 14px 0 24px; display: flex; flex-direction: column;
 }
 .kpi-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
 .kpi {
+  display: flex; flex-direction: column; justify-content: center;
   background: var(--surface-2); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 12px 10px; text-align: center;
 }
@@ -520,7 +525,7 @@ main { width: 100%; padding: 14px 0 24px; display: flex; flex-direction: column;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 42px; padding: 9px 15px; border-radius: var(--radius-sm);
   background: var(--surface-2); border: 1px solid var(--border-strong);
-  color: var(--text); font-size: 0.88rem; font-weight: 700; line-height: 1.2;
+  color: var(--text); font-size: 0.88rem; font-weight: 700; line-height: 1.25;
   text-align: center; user-select: none;
   transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.12s var(--ease);
 }
@@ -707,12 +712,18 @@ details.trap-box p { margin-top: 8px; font-size: 0.85rem; color: var(--text); li
 .tl-desc { font-size: 0.89rem; color: var(--text-soft); }
 .tl-note { font-size: 0.8rem; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 6px; }
 
-/* Diagrama & Tabelas */
+/* Diagrama do Tabernáculo & Tabelas */
 .map-layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.map-svg { display: block; width: 100%; height: auto; border-radius: var(--radius-md); background: var(--map-bg); border: 1px solid var(--border); }
-.altar-pin { cursor: pointer; outline: none; }
-.altar-pin:hover rect, .altar-pin:hover circle, .altar-pin:focus-visible rect, .altar-pin:focus-visible circle { filter: drop-shadow(0 0 8px var(--gold)); }
-.altar-pin.active rect { stroke-width: 3; filter: drop-shadow(0 0 10px var(--gold)); }
+.map-svg {
+  display: block; width: 100%; height: auto;
+  border-radius: var(--radius-md);
+  background: var(--map-bg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+}
+.altar-pin { cursor: pointer; outline: none; transition: filter 0.18s var(--ease), opacity 0.18s var(--ease); }
+.altar-pin:is(:hover, :focus-visible) :is(rect, circle, path, polygon) { filter: drop-shadow(0 0 7px var(--gold)); }
+.altar-pin.active :is(rect, circle, path, polygon) { stroke-width: 2.6; filter: drop-shadow(0 0 9px var(--gold)); }
 .map-detail { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px; }
 .map-place-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
@@ -728,8 +739,14 @@ tbody tr:nth-child(even) td { background: rgba(127, 127, 127, 0.04); }
 tbody tr:last-child td { border-bottom: none; }
 tbody td:first-child { font-weight: 700; color: var(--text); }
 
-/* 11. QUIZ & FLASHCARDS 3D (SEM PISCAR AZUL) */
-.quiz-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; margin: 12px 0; }
+/* 11. QUIZ & FLASHCARDS 3D */
+.quiz-filters {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px; align-items: center; margin: 10px 0;
+}
+.quiz-filters select {
+  min-height: 38px; padding: 6px 32px 6px 11px; font-size: 0.84rem;
+}
 #mcQuestion, #shortQuestion, #examQText {
   font-size: clamp(1rem, 2.8vw, 1.12rem); font-weight: 700; line-height: 1.48;
   color: var(--text); margin: 10px 0 14px; white-space: pre-line;
@@ -770,17 +787,33 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
 .feedback-box.ok { background: var(--ok-bg); border-color: var(--ok-border); }
 .feedback-box.bad { background: var(--bad-bg); border-color: var(--bad-border); }
 
-.fc-stage { perspective: 1100px; margin: 12px 0; isolation: isolate; }
+.fc-stage {
+  perspective: 1100px;
+  margin: 12px 0;
+  padding: 4px 2px 6px;
+  overflow-x: clip;
+  isolation: isolate;
+}
 .fc-card {
-  position: relative; width: 100%; min-height: 230px;
-  transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   transition: transform 0.44s var(--ease);
-  cursor: pointer; border-radius: var(--radius-lg); user-select: none;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  user-select: none;
 }
 .fc-card.flipped { transform: rotateY(180deg); }
 .fc-face {
-  position: absolute; inset: 0;
-  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  grid-area: 1 / 1;
+  position: relative;
+  inset: auto;
+  min-height: 230px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transform: translateZ(1px);
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   gap: 12px; padding: 24px 18px; text-align: center;
@@ -789,16 +822,22 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   background-image: none;
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-md), var(--surface-rim);
-  overflow-y: auto;
+  overflow-y: visible;
 }
+.fc-card.tall .fc-face { min-height: 290px; }
 .fc-face.back {
   transform: rotateY(180deg) translateZ(1px);
   background-color: var(--surface-2);
   background-image: linear-gradient(155deg, var(--gold-bg), transparent 58%);
   border-color: var(--border-gold);
 }
+#fcFrontText, #fcBackText { overflow-wrap: break-word; word-break: break-word; }
 #fcFrontText { font-size: clamp(1.02rem, 3vw, 1.18rem); font-weight: 700; color: var(--text); text-align: center; width: 100%; }
-#fcFrontText.is-multiline { white-space: pre-line; text-align: left; font-size: clamp(0.94rem, 2.7vw, 1.05rem); line-height: 1.5; }
+#fcFrontText.is-multiline,
+#fcFrontText.has-opts {
+  white-space: pre-line; text-align: left;
+  font-size: clamp(0.92rem, 2.6vw, 1.03rem); line-height: 1.5;
+}
 #fcBackText { font-size: clamp(0.98rem, 2.8vw, 1.1rem); font-weight: 600; color: var(--gold-bright); line-height: 1.48; }
 
 /* 12. JOGOS, PROVA & PLANO */
@@ -814,9 +853,9 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
 .tile.selected { background: var(--gold-bg-strong); border-color: var(--gold); color: var(--gold-bright); box-shadow: 0 0 0 3px var(--gold-ring); }
 .tile.matched {
   background: var(--ok-bg); border-color: var(--ok-border); border-style: dashed;
-  color: var(--ok); text-decoration: line-through; opacity: 0.78; cursor: default; padding-right: 26px;
+  color: var(--ok); text-decoration: line-through; opacity: 0.78; cursor: default; padding-right: 30px;
 }
-.tile.matched::after { content: "✓"; position: absolute; top: 50%; right: 9px; transform: translateY(-50%); font-weight: 900; color: var(--ok); }
+.tile.matched::after { content: "✓"; position: absolute; top: 50%; right: 10px; transform: translateY(-50%); font-weight: 900; color: var(--ok); }
 .tile.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); animation: tileShake 0.3s ease; }
 @keyframes tileShake {
   0%, 100% { transform: translateX(0); }
@@ -844,7 +883,7 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   font-weight: 800; color: var(--gold-bright); font-size: clamp(2.3rem, 10vw, 3.4rem); line-height: 1.05;
 }
-.q-dots { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 7px; margin: 12px 0; }
+.q-dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin: 12px 0; }
 .q-dot {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
   height: 36px; border-radius: var(--radius-xs);
@@ -922,7 +961,7 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
 .study-block p, .study-block li { font-size: 0.91rem; color: var(--text-soft); line-height: 1.56; }
 .study-block ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 5px; }
 
-/* 14. DOCK LEGADO, SNACKBAR (TOAST ÚNICO) & RODAPÉ */
+/* 14. DOCK, TOAST & RODAPÉ */
 .nav-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
   min-height: var(--nav-h); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
@@ -933,9 +972,14 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px; min-height: 50px; padding: 5px 2px; border-radius: var(--radius-sm);
   color: var(--muted); font-size: 0.69rem; font-weight: 700; line-height: 1.1; user-select: none;
+  transition: color 0.14s var(--ease), background 0.14s var(--ease);
 }
 .nav-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.nav-btn[aria-selected="true"] { color: var(--gold-bright); background: var(--gold-bg); }
+.nav-btn[aria-selected="true"] {
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+  box-shadow: inset 0 0 0 1px var(--border-gold);
+}
 .nav-badge {
   position: absolute; top: 4px; right: calc(50% - 20px);
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill);
@@ -946,25 +990,29 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
-  z-index: 65;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+  z-index: 110;
   max-width: min(90vw, 380px);
-  padding: 8px 15px;
+  padding: 9px 16px;
   border-radius: var(--radius-pill);
-  background: var(--bg-elevated);
+  background: var(--surface);
   border: 1px solid var(--border-gold);
   color: var(--text);
-  font-size: 0.79rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.3;
   text-align: center;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), var(--surface-rim);
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, 10px);
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), bottom 0.2s var(--ease);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+body:has(.ex-tts-bar:not(.hidden)) .toast,
+body.ex-tts-open .toast {
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 84px);
+}
 
 .site-footer {
   max-width: var(--max-w); margin: 0 auto;
@@ -988,6 +1036,14 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
     color: var(--gold-bright); font-size: 0.95rem; font-weight: 800;
     padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px dashed var(--border);
   }
+  .table-wrap td[data-label]:not(:first-child)::before {
+    content: attr(data-label) ": ";
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
 }
 @media (max-width: 390px) {
   .pref-row select, .pref-row input[type="date"] { width: 100%; }
@@ -997,13 +1053,15 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   .kpi-row, .diag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .q-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .modal-backdrop { align-items: center; padding: 24px; }
 }
 @media (min-width: 920px) {
   body { padding-bottom: 40px; }
   .toast { bottom: 24px; }
+  body:has(.ex-tts-bar:not(.hidden)) .toast,
+  body.ex-tts-open .toast { bottom: 96px; }
   .map-layout { grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 0.95fr); align-items: start; }
-  .q-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -1019,50 +1077,4 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   body { background: #fff !important; padding: 0 !important; color: #111 !important; }
   header, nav, .toast, #updateBar, footer, .btn, .subrail, .modal-backdrop { display: none !important; }
   .card, .gabarito-item { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
-}
-
-/* === PATCH v2.2 — Flashcards, Bolinhas, Pares & Tabelas Mobile === */
-
-/* 1. Flashcards: altura dinâmica (cresce conforme o maior lado, sem cortar o topo) */
-.fc-card {
-  display: grid;
-  min-height: 0;
-}
-.fc-face {
-  grid-area: 1 / 1;
-  position: relative;
-  inset: auto;
-  min-height: 230px;
-  overflow-y: visible;
-  justify-content: center;
-}
-.fc-card.tall .fc-face { min-height: 290px; }
-#fcFrontText, #fcBackText { overflow-wrap: break-word; word-break: break-word; }
-#fcFrontText.has-opts {
-  white-space: pre-line;
-  text-align: left;
-  font-size: clamp(0.92rem, 2.6vw, 1.03rem);
-  line-height: 1.5;
-}
-
-/* 2. Grade do simulado: 5×2 (10q), 5×4 (20q), 5×6 (30q) sem bolinhas órfãs */
-.q-dots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (min-width: 640px) {
-  .q-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-}
-
-/* 3. Respiro extra para o ✓ no jogo de Pares */
-.tile.matched { padding-right: 30px; }
-.tile.matched::after { right: 10px; }
-
-/* 4. Rótulos claros nos cards das tabelas mobile */
-@media (max-width: 639px) {
-  .table-wrap td[data-label]:not(:first-child)::before {
-    content: attr(data-label) ": ";
-    font-weight: 700;
-    color: var(--muted);
-    font-size: 0.76rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
 }
