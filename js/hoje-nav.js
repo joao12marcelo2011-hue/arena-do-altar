@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v2.1 — Hoje Editorial + 4 Temas + Flashcards + Duelo 60s
+   Arena do Altar v2.3 — Hoje Editorial + 4 Temas + Flashcards + Duelo 60s
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
    ===================================================================== */
 (function () {
@@ -127,34 +127,34 @@
   }
 
   function getSavedTheme() {
-  if (window.ALTAR_THEME) return window.ALTAR_THEME.get();
-  const attr = document.documentElement.getAttribute('data-theme');
-  return THEMES.some((t) => t.id === attr) ? attr : 'dark';
-}
-
-function applyTheme(themeId, persist = true) {
-  if (window.ALTAR_THEME && persist) {
-    window.ALTAR_THEME.set(themeId, false);
-    return;
+    if (window.ALTAR_THEME) return window.ALTAR_THEME.get();
+    const attr = document.documentElement.getAttribute('data-theme');
+    return THEMES.some((t) => t.id === attr) ? attr : 'dark';
   }
-  const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
-  document.documentElement.setAttribute('data-theme', t.id);
-  document.body.setAttribute('data-theme', t.id);
-  U.$('#metaThemeColor')?.setAttribute('content', t.meta);
-  U.$$('[data-hn-theme]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
-  });
-}
 
-function cycleTheme() {
-  if (window.ALTAR_THEME) {
-    window.ALTAR_THEME.cycle();
-    return;
+  function applyTheme(themeId, persist = true) {
+    if (window.ALTAR_THEME && persist) {
+      window.ALTAR_THEME.set(themeId, false);
+      return;
+    }
+    const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
+    document.documentElement.setAttribute('data-theme', t.id);
+    document.body.setAttribute('data-theme', t.id);
+    U.$('#metaThemeColor')?.setAttribute('content', t.meta);
+    U.$$('[data-hn-theme]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
+    });
   }
-  const current = getSavedTheme();
-  const idx = THEMES.findIndex((t) => t.id === current);
-  applyTheme(THEMES[(idx + 1) % THEMES.length].id, true);
-}
+
+  function cycleTheme() {
+    if (window.ALTAR_THEME) {
+      window.ALTAR_THEME.cycle();
+      return;
+    }
+    const current = getSavedTheme();
+    const idx = THEMES.findIndex((t) => t.id === current);
+    applyTheme(THEMES[(idx + 1) % THEMES.length].id, true);
+  }
 
   function renderSwatchesHtml(currentTheme) {
     return `
@@ -735,9 +735,9 @@ function cycleTheme() {
 
   function syncVersionLabels() {
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v2.2 Editorial';
+    if (diag) diag.textContent = 'v2.3 Editorial';
     const footerStrong = U.$('.site-footer strong');
-    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.1';
+    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.3';
   }
 
   /* ==================== TELA HOJE ==================== */
@@ -987,7 +987,6 @@ function cycleTheme() {
 
     applyTheme(getSavedTheme(), false);
     syncVersionLabels();
-    
 
     homeSection = document.createElement('section');
     homeSection.id = 'tab-hoje';
