@@ -127,43 +127,34 @@
   }
 
   function getSavedTheme() {
-    try {
-      const saved = localStorage.getItem(THEME_KEY);
-      if (saved && THEMES.some((t) => t.id === saved)) return saved;
-    } catch (_) { /* noop */ }
-    const attr = document.documentElement.getAttribute('data-theme');
-    return THEMES.some((t) => t.id === attr) ? attr : 'dark';
-  }
+  if (window.ALTAR_THEME) return window.ALTAR_THEME.get();
+  const attr = document.documentElement.getAttribute('data-theme');
+  return THEMES.some((t) => t.id === attr) ? attr : 'dark';
+}
 
-  function applyTheme(themeId, persist = true) {
-    const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
-    document.documentElement.setAttribute('data-theme', t.id);
-    document.body.setAttribute('data-theme', t.id);
-    U.$('#metaThemeColor')?.setAttribute('content', t.meta);
-    const sel = U.$('#themeSelect');
-    if (sel && sel.value !== t.id) sel.value = t.id;
-
-    const toggleBtn = U.$('#btnThemeToggle');
-    if (toggleBtn) {
-      toggleBtn.innerHTML = t.icon;
-      toggleBtn.setAttribute('aria-label', `Tema atual: ${t.full}. Toque para trocar.`);
-      toggleBtn.setAttribute('title', `Tema: ${t.full} (toque para alternar)`);
-    }
-    if (persist) {
-      try { localStorage.setItem(THEME_KEY, t.id); } catch (_) { /* noop */ }
-    }
-    U.$$('[data-hn-theme]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
-    });
+function applyTheme(themeId, persist = true) {
+  if (window.ALTAR_THEME && persist) {
+    window.ALTAR_THEME.set(themeId, false);
+    return;
   }
+  const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
+  document.documentElement.setAttribute('data-theme', t.id);
+  document.body.setAttribute('data-theme', t.id);
+  U.$('#metaThemeColor')?.setAttribute('content', t.meta);
+  U.$$('[data-hn-theme]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
+  });
+}
 
-  function cycleTheme() {
-    const current = getSavedTheme();
-    const idx = THEMES.findIndex((t) => t.id === current);
-    const next = THEMES[(idx + 1) % THEMES.length];
-    applyTheme(next.id, true);
-    showToast(`Tema: ${next.full}`);
+function cycleTheme() {
+  if (window.ALTAR_THEME) {
+    window.ALTAR_THEME.cycle();
+    return;
   }
+  const current = getSavedTheme();
+  const idx = THEMES.findIndex((t) => t.id === current);
+  applyTheme(THEMES[(idx + 1) % THEMES.length].id, true);
+}
 
   function renderSwatchesHtml(currentTheme) {
     return `
@@ -694,7 +685,7 @@
           <button type="button" class="btn btn-sm" id="hnFontDec" aria-label="Diminuir fonte">A−</button>
           <button type="button" class="btn btn-sm" id="hnFontInc" aria-label="Aumentar fonte">A+</button>
           <button type="button" class="btn btn-sm" id="hnFontToggle" aria-label="Alternar fonte Serif e Sans">Aa</button>
-          <button type="button" class="btn btn-sm" id="hnShareBtn" aria-label="Compartilhar app">Enviar</button>
+          <button type="button" class="btn btn-sm" id="hnShareBtn" aria-label="Compartilhar app">Compart.</button>
         </div>
       `;
       bindSwatchClicks(sheetPrefs);
@@ -744,7 +735,7 @@
 
   function syncVersionLabels() {
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v2.1 Editorial';
+    if (diag) diag.textContent = 'v2.2 Editorial';
     const footerStrong = U.$('.site-footer strong');
     if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.1';
   }
@@ -996,28 +987,7 @@
 
     applyTheme(getSavedTheme(), false);
     syncVersionLabels();
-
-    // Intercepta o botão de tema do topo para ciclar os 4 temas (sem brigar com app.js)
-    const themeBtn = U.$('#btnThemeToggle');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        cycleTheme();
-      }, true);
-    }
-
-    // Sincroniza o select de tema na aba Plano
-    const themeSelect = U.$('#themeSelect');
-    if (themeSelect) {
-      themeSelect.addEventListener('change', () => {
-        const val = themeSelect.value;
-        if (THEMES.some((t) => t.id === val)) {
-          applyTheme(val, true);
-          queueMicrotask(() => applyTheme(val, true));
-        }
-      });
-    }
+    
 
     homeSection = document.createElement('section');
     homeSection.id = 'tab-hoje';
