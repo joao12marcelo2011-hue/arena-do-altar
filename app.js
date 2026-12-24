@@ -1,0 +1,1777 @@
+/* =====================================================================
+ * Arena do Altar v1.1 — Controlador Principal (100% Offline-First)
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  const U = window.ALTAR_UTILS;
+  const D = window.ALTAR_DATA;
+  const S = window.ALTAR_STORAGE;
+  const A = window.ALTAR_AUTH;
+
+  let state = S.load();
+
+  // Quiz state
+  let mcQueue = [];
+  let mcIdx = 0;
+  let mcAnsweredMap = {};   // { qId: { selected: [], ok: bool } }
+  let mcOptionOrder = {};   // { qId: [origIdx...] }
+  let mcPendingMS = new Set();
+  let practiceErrorsOnly = false;
+
+  // Short answer state
+  let shortQueue = [];
+  let shortIdx = 0;
+
+  // Flashcards state
+  let fcSource = 'fast';
+  let fcQueue = [];
+  let fcIdx = 0;
+
+  // Pairs game state
+  let pairRound = 0;
+  let pairSelLeft = null;
+  let pairSelRight = null;
+  let pairMatched = new Set();
+  let pairMistakes = 0;
+  let pairElapsed = 0;
+  let pairTimerId = null;
+
+  // Chrono game state
+  let chronoRound = 0;
+  let chronoOrder = [];
+
+  // Exam state
+  let examLen = 10;
+  let exam = null; // { questions: [], optOrders: {}, answers: {}, flags: [], cur: 0, remainSec: 900, totalSec: 900, startTs: 0 }
+  let examTimerId = null;
+  let lastExamResult = null;
+  let gabFilter = 'all';
+
+  // Free timer state
+  let freePresetSec = 3600;
+  let freeRemainSec = 3600;
+  let freeTimerId = null;
+  let freeRunning = false;
+
+  // PWA state
+  let deferredInstallPrompt = null;
+  let swRegistration = null;
+
+  function persist() {
+    S.save(state);
+    renderHeaderKPIs();
+    updateDiagnostics();
+  }
+
+  // ==================== TEMA, FONTE & PREFERÊNCIAS ====================
+  function applyPrefs() {
+    const html = document.documentElement;
+    const body = document.body;
+    const theme = state.prefs.theme === 'light' ? 'light' : 'dark';
+    const font = state.prefs.font === 'serif' ? 'serif' : 'sans';
+    const scale = Math.min(1.25, Math.max(0.85, Number(state.prefs.fontScale) || 1));
+
+    html.setAttribute('data-theme', theme);
+    body.setAttribute('data-theme', theme);
+    html.setAttribute('data-font', font);
+    body.setAttribute('data-font', font);
+    html.style.setProperty('--font-scale', String(scale));
+
+    const metaTheme = U.$('#metaThemeColor');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F5EFE3' : '#0B1324');
+
+    const themeSel = U.$('#themeSelect');
+    if (themeSel) themeSel.value = theme;
+    const fontSel = U.$('#fontSelect');
+    if (fontSel) fontSel.value = font;
+    const goalSel = U.$('#dailyGoalSelect');
+    if (goalSel) goalSel.value = String(state.prefs.dailyGoal || 10);
+    const examDateEl = U.$('#examDateInput');
+    if (examDateEl) examDateEl.value = state.prefs.examDate || '';
+    const prefSound = U.$('#prefSound');
+    if (prefSound) prefSound.checked = Boolean(state.prefs.sound);
+    const prefVib = U.$('#prefVibrate');
+    if (prefVib) prefVib.checked = Boolean(state.prefs.vibrate);
+    const prefShuf = U.$('#prefShuffleOpts');
+    if (prefShuf) prefShuf.checked = Boolean(state.prefs.shuffleOpts);
+    const chkShuf = U.$('#chkShuffleOpts');
+    if (chkShuf) chkShuf.checked = Boolean(state.prefs.shuffleOpts);
+
+    updateCountdown();
+  }
+
+  function updateCountdown() {
+    const pill = U.$('#countdownPill');
+    if (!pill) return;
+    const raw = state.prefs.examDate;
+    if (!raw) {
+      pill.textContent = '100% Offline • Local';
+      return;
+    }
+    const target = new Date(`${raw}T14:00:00`);
+    const now = new Date();
+    const diffDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (Number.isNaN(diffDays)) {
+      pill.textContent = '100% Offline • Local';
+    } else if (diffDays > 1) {
+      pill.textContent = `Faltam ${diffDays} dias p/ a prova`;
+    } else if (diffDays === 1) {
+      pill.textContent = 'Falta 1 dia p/ a prova!';
+    } else if (diffDays === 0) {
+      pill.textContent = 'Dia da Prova! Boa sorte!';
+    } else {
+      pill.textContent = 'Prova realizada';
+    }
+  }
+
+  // ==================== HEADER & KPIs ====================
+  function renderHeaderKPIs() {
+    const lvl = S.getLevelInfo(state.xp);
+    const ready = S.getReadiness(state, D.LESSONS.length, D.SCHEDULE_ITEMS.length);
+    const acc = state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+
+    const elLvl = U.$('#xpLevel');
+    const elRank = U.$('#xpRank');
+    const elLbl = U.$('#xpLabel');
+    const elBar = U.$('#xpBar');
+    const elWrap = U.$('#xpBarWrap');
+    if (elLvl) elLvl.textContent = String(lvl.level);
+    if (elRank) elRank.textContent = `${lvl.rank} — Faltam ${lvl.nextIn} XP para Nível ${lvl.level + 1}`;
+    if (elLbl) elLbl.textContent = `${state.xp} XP • Prontidão ${ready}%`;
+    if (elBar) elBar.style.width = `${lvl.pct}%`;
+    if (elWrap) elWrap.setAttribute('aria-valuenow', String(lvl.pct));
+
+    if (U.$('#kpiCorrect')) U.$('#kpiCorrect').textContent = String(state.totalCorrect);
+    if (U.$('#kpiAcc')) U.$('#kpiAcc').textContent = `${acc}%`;
+    if (U.$('#kpiStreak')) U.$('#kpiStreak').textContent = String(state.streak);
+    if (U.$('#kpiGoal')) U.$('#kpiGoal').textContent = `${state.goalDone}/${state.prefs.dailyGoal || 10}`;
+
+    const errCount = Object.keys(state.errors).length;
+    const badge = U.$('#errBadge');
+    if (badge) {
+      badge.textContent = String(errCount);
+      badge.classList.toggle('hidden', errCount === 0);
+    }
+    const readChip = U.$('#readCountChip');
+    if (readChip) readChip.textContent = `${state.readLessons.length}/${D.LESSONS.length} lidas`;
+  }
+
+  // ==================== NAVEGAÇÃO PRINCIPAL ====================
+  function switchTab(tabId) {
+    U.$$('.nav-btn[data-tab]').forEach((btn) => {
+      const active = btn.dataset.tab === tabId;
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'].forEach((name) => {
+      const panel = U.$(`#tab-${name}`);
+      if (panel) panel.classList.toggle('hidden', name !== tabId);
+    });
+    if (tabId === 'erros') renderErrorsTab();
+    if (tabId === 'plano') renderPlanoTab();
+    if (tabId === 'jogo') ensurePairsTimerRunning();
+    else pausePairsTimer();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchAtlas(paneId) {
+    U.$$('.subrail [data-atlas]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.atlas === paneId);
+    });
+    U.$$('.atlas-pane').forEach((pane) => {
+      pane.classList.toggle('hidden', pane.id !== `atlas-${paneId}`);
+    });
+  }
+
+  // ==================== ESTUDO: LIÇÕES, MAPA, TABELAS, BUSCA ====================
+  function renderKeyNumbers() {
+    const grid = U.$('#keyNumbersGrid');
+    if (!grid) return;
+    grid.innerHTML = D.KEY_NUMBERS.map((n) => `
+      <div class="kpi">
+        <span class="kpi-val gold" style="font-size:1.05rem;">${U.escapeHtml(n.val)}</span>
+        <span class="kpi-lbl" style="font-size:0.68rem;text-transform:none;letter-spacing:0;">${U.escapeHtml(n.lbl)}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderLessons() {
+    const grid = U.$('#chaptersGrid');
+    if (!grid) return;
+    grid.innerHTML = D.LESSONS.map((l) => {
+      const isRead = state.readLessons.includes(l.id);
+      return `
+        <article class="lesson-card${isRead ? ' is-read' : ''}">
+          <div class="quiz-head">
+            <span class="lesson-num">Lição ${U.escapeHtml(l.numero)} • ${U.escapeHtml(l.livro)}</span>
+            <span class="chip ${isRead ? 'ok' : 'teal'}">${isRead ? '✓ Lida' : U.escapeHtml(l.referencia)}</span>
+          </div>
+          <h3>${U.escapeHtml(l.titulo)}</h3>
+          <p class="muted" style="font-size:0.87rem;">${U.escapeHtml(l.resumo)}</p>
+          <p class="lesson-destaque">${U.escapeHtml(l.destaque)}</p>
+          <div class="hebrew-inline">
+            <strong>${U.escapeHtml(l.hebraico.termo)}</strong>
+            ${l.hebraico.glifo ? `<span class="hebrew-glyph"> ${U.escapeHtml(l.hebraico.glifo)}</span>` : ''} — ${U.escapeHtml(l.hebraico.significado)}
+          </div>
+          <div class="btn-row" style="margin-top:auto;padding-top:6px;">
+            <button type="button" class="btn btn-primary btn-sm" data-open-lesson="${U.escapeHtml(l.id)}">Estudar lição</button>
+            <button type="button" class="btn btn-sm ${isRead ? 'btn-ok' : ''}" data-toggle-read="${U.escapeHtml(l.id)}">${isRead ? '✓ Concluída' : 'Marcar lida'}</button>
+            <button type="button" class="btn btn-sm btn-teal" data-quiz-lesson="${U.escapeHtml(l.id)}">Quiz ${U.escapeHtml(l.numero)}</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    U.$$('[data-open-lesson]', grid).forEach((btn) => {
+      btn.addEventListener('click', () => openLessonModal(btn.dataset.openLesson));
+    });
+    U.$$('[data-toggle-read]', grid).forEach((btn) => {
+      btn.addEventListener('click', () => toggleLessonRead(btn.dataset.toggleRead));
+    });
+    U.$$('[data-quiz-lesson]', grid).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ch = btn.dataset.quizLesson;
+        practiceErrorsOnly = false;
+        const cf = U.$('#chapterFilter');
+        if (cf) cf.value = ch;
+        rebuildMcQueue();
+        switchTab('quiz');
+        switchQuizMode('mc');
+      });
+    });
+  }
+
+  function toggleLessonRead(id) {
+    const idx = state.readLessons.indexOf(id);
+    if (idx === -1) {
+      state.readLessons.push(id);
+      state.xp += 25;
+      U.toast('Lição marcada como concluída! +25 XP');
+      U.haptic([15, 25, 15], state.prefs.vibrate);
+    } else {
+      state.readLessons.splice(idx, 1);
+      U.toast('Marcação removida.');
+    }
+    persist();
+    renderLessons();
+  }
+
+  function openLessonModal(id) {
+    const l = D.LESSONS.find((x) => x.id === id);
+    if (!l) return;
+    if (U.$('#modalLessonKicker')) U.$('#modalLessonKicker').textContent = `Lição ${l.numero} • ${l.livro} • ${l.referencia}`;
+    if (U.$('#modalLessonTitle')) U.$('#modalLessonTitle').textContent = l.titulo;
+    const isRead = state.readLessons.includes(l.id);
+    const body = U.$('#modalLessonBody');
+    if (body) {
+      body.innerHTML = `
+        <div class="alert-banner" style="margin-bottom:10px;"><strong>Alerta de Banca:</strong> ${U.escapeHtml(l.alerta)}</div>
+        ${l.blocos.map((b, i) => `<div class="study-block"><h4>Tópico ${i + 1}</h4><p>${U.escapeHtml(b)}</p></div>`).join('')}
+        <div class="study-block">
+          <h4>Pontos-Chave</h4>
+          <ul>${l.pontosChave.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
+        </div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          ${l.refs.map((r) => `<button type="button" class="ref-chip" data-open-ref="${U.escapeHtml(r)}">${U.escapeHtml(r)}</button>`).join('')}
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="modalMarkReadBtn">${isRead ? '✓ Já concluída' : 'Marcar como lida (+25 XP)'}</button>
+          <button type="button" class="btn btn-teal btn-sm" id="modalGoQuizBtn">Treinar Quiz desta lição</button>
+        </div>
+      `;
+      U.$$('[data-open-ref]', body).forEach((b) => {
+        b.addEventListener('click', () => openRefModal(b.dataset.openRef));
+      });
+      U.$('#modalMarkReadBtn')?.addEventListener('click', () => {
+        toggleLessonRead(l.id);
+        openLessonModal(l.id);
+      });
+      U.$('#modalGoQuizBtn')?.addEventListener('click', () => {
+        U.closeModal('#modalLesson');
+        practiceErrorsOnly = false;
+        if (U.$('#chapterFilter')) U.$('#chapterFilter').value = l.id;
+        rebuildMcQueue();
+        switchTab('quiz');
+        switchQuizMode('mc');
+      });
+    }
+    U.openModal('#modalLesson');
+  }
+
+  function openRefModal(ref) {
+    const text = D.BIBLICAL_REFS[ref] || 'Referência citada na apostila oficial — confira o texto completo na Bíblia ARC.';
+    if (U.$('#modalRefTitle')) U.$('#modalRefTitle').textContent = ref;
+    if (U.$('#modalRefBody')) {
+      U.$('#modalRefBody').innerHTML = `<div class="study-block"><p>${U.escapeHtml(text)}</p></div>`;
+    }
+    U.openModal('#modalRef');
+  }
+
+  function renderAltar(activeId = 'altar-holocausto') {
+    const place = D.ALTAR_PLACES.find((p) => p.id === activeId) || D.ALTAR_PLACES[2];
+    U.$$('.altar-pin').forEach((pin) => {
+      pin.classList.toggle('active', pin.dataset.place === place.id);
+    });
+    const list = U.$('#altarPinList');
+    if (list) {
+      list.innerHTML = D.ALTAR_PLACES.map((p) => `
+        <button type="button" class="seg-btn${p.id === place.id ? ' active' : ''}" data-pin-btn="${U.escapeHtml(p.id)}" style="min-height:34px;font-size:0.78rem;padding:5px 10px;">
+          ${U.escapeHtml(p.nome.split('&')[0].trim())}
+        </button>
+      `).join('');
+      U.$$('[data-pin-btn]', list).forEach((b) => {
+        b.addEventListener('click', () => renderAltar(b.dataset.pinBtn));
+      });
+    }
+    const detail = U.$('#altarDetail');
+    if (detail) {
+      detail.innerHTML = `
+        <span class="chip gold" style="margin-bottom:8px;">${U.escapeHtml(place.badge)}</span>
+        <h3 style="margin-bottom:6px;">${U.escapeHtml(place.nome)}</h3>
+        <p class="muted" style="font-size:0.9rem;margin-bottom:10px;">${U.escapeHtml(place.desc)}</p>
+        <div class="study-block" style="margin-bottom:0;">
+          <h4>Cumprimento em Cristo</h4>
+          <p>${U.escapeHtml(place.cristo)}</p>
+        </div>
+      `;
+    }
+    const tbody = U.$('#offeringsTableBody');
+    if (tbody) {
+      tbody.innerHTML = D.OFFERINGS_TABLE.map((o) => `
+        <tr>
+          <td>${U.escapeHtml(o.oferta)}</td>
+          <td>${U.escapeHtml(o.hebraico)}</td>
+          <td>${U.escapeHtml(o.significado)}</td>
+          <td>${U.escapeHtml(o.cristo)}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  function renderTypology() {
+    const grid = U.$('#typologyGrid');
+    if (grid) {
+      grid.innerHTML = D.TYPOLOGY_CARDS.map((t) => `
+        <div class="lesson-card">
+          <div class="quiz-head">
+            <h3>${U.escapeHtml(t.titulo)}</h3>
+            <span class="chip gold">${U.escapeHtml(t.ref)}</span>
+          </div>
+          <p class="muted" style="font-size:0.89rem;">${U.escapeHtml(t.texto)}</p>
+        </div>
+      `).join('');
+    }
+    const mGrid = U.$('#manjaresGrid');
+    if (mGrid) {
+      mGrid.innerHTML = D.MANJARES_ELEMENTS.map((m) => `
+        <div class="study-block" style="margin-bottom:0;border-color:${m.tipo === 'PROIBIDOS' ? 'var(--bad-border)' : 'var(--border)'};">
+          <span class="chip ${m.tipo === 'PROIBIDOS' ? 'bad' : 'ok'}" style="margin-bottom:6px;">${U.escapeHtml(m.tipo)}</span>
+          <h4 style="color:var(--text);text-transform:none;letter-spacing:0;font-size:0.92rem;">${U.escapeHtml(m.elem)}</h4>
+          <p style="font-size:0.83rem;">${U.escapeHtml(m.desc)}</p>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderWorshipCompare() {
+    const grid = U.$('#worshipCompareGrid');
+    if (!grid) return;
+    const w = D.WORSHIP_COMPARE;
+    grid.innerHTML = `
+      <div class="lesson-card">
+        <span class="chip gold">Antigo Testamento • 6 Princípios</span>
+        <h3>Como Deus ordenou o culto</h3>
+        <div class="study-block" style="margin-bottom:0;">
+          <ul>${w.principiosAT.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
+        </div>
+      </div>
+      <div class="lesson-card">
+        <span class="chip teal">Malaquias • 4 Características</span>
+        <h3>Marcas da verdadeira adoração</h3>
+        <div class="study-block" style="margin-bottom:8px;">
+          <ul>${w.marcasMalaquias.map((m) => `<li>${U.escapeHtml(m)}</li>`).join('')}</ul>
+        </div>
+        <div class="alert-banner">
+          <strong>2 Verdades Centrais:</strong> ${U.escapeHtml(w.duasVerdades.join(' '))}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTimeline(filter = 'all') {
+    const el = U.$('#timelineList');
+    if (!el) return;
+    const items = D.TIMELINE.filter((t) => filter === 'all' || t.livro === filter);
+    el.innerHTML = items.map((t) => `
+      <div class="tl-item ${t.livro}">
+        <div class="tl-meta">
+          <span class="chip ${t.livro === 'ml' ? 'teal' : 'gold'}">${U.escapeHtml(t.ano)}</span>
+          <span class="chip">${t.livro === 'ml' ? 'Malaquias / Pós-Exílio' : 'Levítico'}</span>
+        </div>
+        <div class="tl-title">${U.escapeHtml(t.titulo)}</div>
+        <div class="tl-desc">${U.escapeHtml(t.desc)}</div>
+        <div class="tl-note">${U.escapeHtml(t.nota)}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderGlossary() {
+    const grid = U.$('#glossaryGrid');
+    if (!grid) return;
+    const q = U.normalizeText(U.$('#glossarySearch')?.value || '');
+    const f = U.$('#glossaryFilter')?.value || 'all';
+    const items = D.GLOSSARY.filter((g) => {
+      if (f !== 'all' && g.idioma !== f) return false;
+      if (!q) return true;
+      return U.normalizeText(`${g.termo} ${g.def} ${g.idioma}`).includes(q);
+    });
+    if (!items.length) {
+      grid.innerHTML = `<div class="study-block" style="grid-column:1/-1;text-align:center;"><p class="muted">Nenhum termo encontrado.</p></div>`;
+      return;
+    }
+    grid.innerHTML = items.map((g) => `
+      <div class="lesson-card" style="gap:6px;">
+        <div class="quiz-head">
+          <h3>${U.escapeHtml(g.termo)}</h3>
+          <span class="chip ${g.idioma === 'Grego' ? 'teal' : 'gold'}">${U.escapeHtml(g.idioma)}</span>
+        </div>
+        ${g.glifo ? `<div class="hebrew-glyph" style="font-size:1.3rem;">${U.escapeHtml(g.glifo)}</div>` : ''}
+        <p class="muted" style="font-size:0.88rem;">${U.escapeHtml(g.def)}</p>
+      </div>
+    `).join('');
+  }
+
+  function renderAuthors() {
+    const tbody = U.$('#authorsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = D.AUTHORS.map((a) => `
+      <tr>
+        <td>${U.escapeHtml(a.autor)}</td>
+        <td>${U.escapeHtml(a.ano)}</td>
+        <td>${U.escapeHtml(a.licao)}</td>
+        <td>${U.escapeHtml(a.tema)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderAlerts() {
+    const grid = U.$('#alertsGrid');
+    if (!grid) return;
+    grid.innerHTML = D.ALERTS.map((a) => `
+      <div class="lesson-card" style="border-color:${a.gravidade === 'Alta' || a.gravidade === 'Pegadinha' ? 'var(--warn-border)' : 'var(--border)'};">
+        <div class="quiz-head">
+          <h3>${U.escapeHtml(a.titulo)}</h3>
+          <span class="chip ${a.gravidade === 'Alta' ? 'bad' : a.gravidade === 'Pegadinha' ? 'warn' : 'teal'}">${U.escapeHtml(a.gravidade)}</span>
+        </div>
+        <p class="muted" style="font-size:0.88rem;">${U.escapeHtml(a.texto)}</p>
+      </div>
+    `).join('');
+  }
+
+  function runGlobalSearch() {
+    const qRaw = U.$('#globalSearchInput')?.value || '';
+    const q = U.normalizeText(qRaw);
+    const out = U.$('#globalSearchResults');
+    if (!out) return;
+    if (q.length < 2) {
+      out.innerHTML = '';
+      out.classList.add('hidden');
+      return;
+    }
+    const hits = [];
+    D.LESSONS.forEach((l) => {
+      const hay = U.normalizeText([l.titulo, l.resumo, l.alerta, ...l.blocos, ...l.pontosChave].join(' '));
+      if (hay.includes(q)) hits.push({ tag: `Lição ${l.numero}`, title: l.titulo, sub: l.resumo, action: () => openLessonModal(l.id) });
+    });
+    D.GLOSSARY.forEach((g) => {
+      if (U.normalizeText(`${g.termo} ${g.def}`).includes(q)) {
+        hits.push({ tag: `Glossário (${g.idioma})`, title: g.termo, sub: g.def, action: () => { switchAtlas('glossario'); U.$('#glossarySearch').value = g.termo; renderGlossary(); } });
+      }
+    });
+    D.ALERTS.forEach((a) => {
+      if (U.normalizeText(`${a.titulo} ${a.texto}`).includes(q)) {
+        hits.push({ tag: `Alerta • ${a.gravidade}`, title: a.titulo, sub: a.texto, action: () => switchAtlas('alertas') });
+      }
+    });
+    D.TIMELINE.forEach((t) => {
+      if (U.normalizeText(`${t.ano} ${t.titulo} ${t.desc}`).includes(q)) {
+        hits.push({ tag: `Linha do Tempo • ${t.ano}`, title: t.titulo, sub: t.desc, action: () => switchAtlas('timeline') });
+      }
+    });
+    D.KEY_NUMBERS.forEach((k) => {
+      if (U.normalizeText(`${k.val} ${k.lbl}`).includes(q)) {
+        hits.push({ tag: 'Número rápido', title: k.val, sub: k.lbl, action: () => switchAtlas('licoes') });
+      }
+    });
+
+    out.classList.remove('hidden');
+    if (!hits.length) {
+      out.innerHTML = `<div class="study-block" style="margin:0;"><p class="muted">Nenhum resultado para “${U.escapeHtml(qRaw)}”.</p></div>`;
+      return;
+    }
+    out.innerHTML = hits.slice(0, 14).map((h, i) => `
+      <button type="button" class="search-hit" data-hit="${i}">
+        <div class="search-hit-top"><span class="chip gold">${U.escapeHtml(h.tag)}</span><strong>${U.escapeHtml(h.title)}</strong></div>
+        <span class="muted" style="font-size:0.82rem;">${U.escapeHtml(h.sub.slice(0, 130))}${h.sub.length > 130 ? '…' : ''}</span>
+      </button>
+    `).join('');
+    U.$$('[data-hit]', out).forEach((btn) => {
+      btn.addEventListener('click', () => hits[Number(btn.dataset.hit)].action());
+    });
+  }
+
+  // ==================== QUIZ, RESPOSTA CURTA & FLASHCARDS ====================
+  function populateChapterFilters() {
+    const opts = [
+      `<option value="all">Todas as lições (01–04)</option>`,
+      ...D.LESSONS.map((l) => `<option value="${U.escapeHtml(l.id)}">Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)}</option>`)
+    ].join('');
+    if (U.$('#chapterFilter')) U.$('#chapterFilter').innerHTML = opts;
+    if (U.$('#errFilter')) U.$('#errFilter').innerHTML = opts;
+  }
+
+  function switchQuizMode(mode) {
+    U.$$('[data-qmode]').forEach((b) => b.classList.toggle('active', b.dataset.qmode === mode));
+    ['mc', 'short', 'flash'].forEach((m) => U.$(`#quizMode-${m}`)?.classList.toggle('hidden', m !== mode));
+    if (mode === 'short') renderShort();
+    if (mode === 'flash') { rebuildFlashQueue(); renderFlash(); }
+  }
+
+  function getOptionOrder(qObj, useShuffle) {
+    if (!mcOptionOrder[qObj.id]) {
+      const idxs = qObj.opts.map((_, i) => i);
+      mcOptionOrder[qObj.id] = (useShuffle && qObj.type !== 'VF') ? U.shuffle(idxs) : idxs;
+    }
+    return mcOptionOrder[qObj.id];
+  }
+
+  function rebuildMcQueue(doShuffle = false) {
+    const ch = U.$('#chapterFilter')?.value || 'all';
+    const type = U.$('#typeFilter')?.value || 'all';
+    let list = D.QUESTIONS.filter((q) => {
+      if (practiceErrorsOnly && !state.errors[q.id]) return false;
+      if (ch !== 'all' && q.ch !== ch) return false;
+      if (type !== 'all' && q.type !== type) return false;
+      return true;
+    });
+    if (doShuffle) {
+      list = U.shuffle(list);
+      mcOptionOrder = {};
+    }
+    mcQueue = list;
+    mcIdx = 0;
+    mcPendingMS.clear();
+    renderMC();
+  }
+
+  function recordAnswer(qObj, isOk) {
+    state.totalAnswered += 1;
+    state.goalDone += 1;
+    if (!state.chapterStats[qObj.ch]) state.chapterStats[qObj.ch] = { answered: 0, correct: 0 };
+    state.chapterStats[qObj.ch].answered += 1;
+
+    if (isOk) {
+      state.totalCorrect += 1;
+      state.chapterStats[qObj.ch].correct += 1;
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      state.xp += 10;
+      if (state.errors[qObj.id]) delete state.errors[qObj.id];
+      U.haptic(15, state.prefs.vibrate);
+    } else {
+      state.streak = 0;
+      const prev = state.errors[qObj.id] || { note: '', count: 0 };
+      state.errors[qObj.id] = { note: prev.note || '', count: prev.count + 1, last: new Date().toISOString() };
+      U.haptic([30, 30, 30], state.prefs.vibrate);
+    }
+    persist();
+  }
+
+  function renderMC() {
+    const meta = U.$('#mcMeta');
+    const prog = U.$('#mcProgress');
+    const qEl = U.$('#mcQuestion');
+    const optsEl = U.$('#mcOptions');
+    const msHint = U.$('#msHint');
+    const btnMS = U.$('#btnConfirmMS');
+    const fb = U.$('#mcFeedback');
+
+    if (!mcQueue.length) {
+      if (meta) meta.innerHTML = '';
+      if (prog) prog.textContent = '0 / 0';
+      if (qEl) qEl.textContent = practiceErrorsOnly
+        ? 'Parabéns! Nenhum erro ativo neste filtro.'
+        : 'Nenhuma questão encontrada para este filtro.';
+      if (optsEl) optsEl.innerHTML = '';
+      if (msHint) msHint.classList.add('hidden');
+      if (btnMS) btnMS.classList.add('hidden');
+      if (fb) fb.classList.add('hidden');
+      return;
+    }
+
+    mcIdx = Math.max(0, Math.min(mcQueue.length - 1, mcIdx));
+    const q = mcQueue[mcIdx];
+    const les = D.LESSONS.find((l) => l.id === q.ch);
+    const ansState = mcAnsweredMap[q.id];
+    const order = getOptionOrder(q, state.prefs.shuffleOpts);
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+
+    if (meta) {
+      meta.innerHTML = `
+        <span class="chip teal">${U.escapeHtml(les ? `Lição ${les.numero}` : q.ch)}</span>
+        <span class="chip">${U.escapeHtml(q.type === 'ME' ? 'Múltipla escolha' : q.type === 'VF' ? 'V / F' : 'Múltipla seleção')}</span>
+        ${practiceErrorsOnly ? '<span class="chip bad">Treinando erros</span>' : ''}
+      `;
+    }
+    if (prog) prog.textContent = `${mcIdx + 1} / ${mcQueue.length}`;
+    if (qEl) qEl.textContent = q.q;
+    if (msHint) msHint.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
+    if (btnMS) btnMS.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
+
+    if (optsEl) {
+      optsEl.innerHTML = order.map((origIdx, dispIdx) => {
+        const cls = ['opt-btn'];
+        const isCorrectOrig = q.ans.includes(origIdx);
+        if (ansState) {
+          if (isCorrectOrig) cls.push('correct');
+          else if (ansState.selected.includes(origIdx)) cls.push('wrong');
+        } else if (q.type === 'MS' && mcPendingMS.has(origIdx)) {
+          cls.push('selected');
+        }
+        return `
+          <button type="button" class="${cls.join(' ')}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
+            <span class="opt-key">${letters[dispIdx]}</span>
+            <span>${U.escapeHtml(q.opts[origIdx])}</span>
+          </button>
+        `;
+      }).join('');
+
+      U.$$('.opt-btn', optsEl).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (mcAnsweredMap[q.id]) return;
+          const orig = Number(btn.dataset.orig);
+          if (q.type === 'MS') {
+            if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
+            else mcPendingMS.add(orig);
+            renderMC();
+          } else {
+            const ok = q.ans.includes(orig);
+            mcAnsweredMap[q.id] = { selected: [orig], ok };
+            recordAnswer(q, ok);
+            renderMC();
+          }
+        });
+      });
+    }
+
+    if (fb) {
+      if (ansState) {
+        fb.classList.remove('hidden', 'ok', 'bad');
+        fb.classList.add(ansState.ok ? 'ok' : 'bad');
+        fb.innerHTML = `<strong>${ansState.ok ? '✓ Resposta correta! (+10 XP)' : '✕ Incorreta — foi para o Caderno de Erros'}</strong><br>${U.escapeHtml(q.exp)}`;
+      } else {
+        fb.classList.add('hidden');
+      }
+    }
+  }
+
+  function confirmMS() {
+    const q = mcQueue[mcIdx];
+    if (!q || q.type !== 'MS' || mcAnsweredMap[q.id]) return;
+    if (mcPendingMS.size === 0) {
+      U.toast('Marque pelo menos uma alternativa antes de confirmar.');
+      return;
+    }
+    const sel = Array.from(mcPendingMS).sort((a, b) => a - b);
+    const tgt = q.ans.slice().sort((a, b) => a - b);
+    const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
+    mcAnsweredMap[q.id] = { selected: sel, ok };
+    mcPendingMS.clear();
+    recordAnswer(q, ok);
+    renderMC();
+  }
+
+  // Resposta curta
+  function rebuildShortQueue() {
+    const ch = U.$('#chapterFilter')?.value || 'all';
+    shortQueue = D.SHORT_ANSWERS.filter((s) => ch === 'all' || s.ch === ch);
+    shortIdx = 0;
+  }
+
+  function renderShort() {
+    if (!shortQueue.length) rebuildShortQueue();
+    const s = shortQueue[shortIdx];
+    const chEl = U.$('#shortChapter');
+    const prog = U.$('#shortProgress');
+    const qEl = U.$('#shortQuestion');
+    const inp = U.$('#shortInput');
+    const fb = U.$('#shortFeedback');
+    if (!s) {
+      if (qEl) qEl.textContent = 'Nenhum desafio para este filtro.';
+      if (prog) prog.textContent = '0 / 0';
+      return;
+    }
+    const les = D.LESSONS.find((l) => l.id === s.ch);
+    if (chEl) chEl.textContent = les ? `Lição ${les.numero} — ${les.livro}` : s.ch;
+    if (prog) prog.textContent = `${shortIdx + 1} / ${shortQueue.length}`;
+    if (qEl) qEl.textContent = s.q;
+    if (inp) inp.value = '';
+    if (fb) fb.classList.add('hidden');
+  }
+
+  function checkShort() {
+    const s = shortQueue[shortIdx];
+    if (!s) return;
+    const raw = (U.$('#shortInput')?.value || '').trim();
+    const fb = U.$('#shortFeedback');
+    if (!raw) { U.toast('Digite sua resposta primeiro.'); return; }
+    const norm = U.normalizeText(raw);
+    const ok = s.accepted.some((acc) => {
+      const aNorm = U.normalizeText(acc);
+      if (norm === aNorm) return true;
+      if (aNorm.length >= 4 && U.levenshtein(norm, aNorm) <= 1) return true;
+      return false;
+    });
+    state.totalAnswered += 1;
+    state.goalDone += 1;
+    if (ok) {
+      state.totalCorrect += 1;
+      state.xp += 12;
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    } else {
+      state.streak = 0;
+    }
+    persist();
+    if (fb) {
+      fb.classList.remove('hidden', 'ok', 'bad');
+      fb.classList.add(ok ? 'ok' : 'bad');
+      fb.innerHTML = `<strong>${ok ? '✓ Excelente! (+12 XP)' : '✕ Ainda não.'}</strong> ${U.escapeHtml(s.exp)}`;
+    }
+  }
+
+  // Flashcards SRS
+  function rebuildFlashQueue() {
+    const ch = U.$('#chapterFilter')?.value || 'all';
+    const base = fcSource === 'fast'
+      ? D.FLASHCARDS
+      : D.QUESTIONS.map((q) => ({
+          id: `QFC_${q.id}`,
+          ch: q.ch,
+          front: q.q,
+          back: `${q.ans.map((i) => q.opts[i]).join(' / ')} — ${q.exp}`
+        }));
+    const today = U.todayKey();
+    const filtered = base.filter((c) => ch === 'all' || c.ch === ch);
+    fcQueue = filtered.sort((a, b) => {
+      const da = (state.srs[a.id]?.due || today) <= today ? 0 : 1;
+      const db = (state.srs[b.id]?.due || today) <= today ? 0 : 1;
+      return da - db;
+    });
+    fcIdx = 0;
+  }
+
+  function renderFlash() {
+    const card = U.$('#fcCard');
+    if (card) card.classList.remove('flipped');
+    const today = U.todayKey();
+    const due = fcQueue.filter((c) => (state.srs[c.id]?.due || today) <= today).length;
+    if (U.$('#fcDueChip')) U.$('#fcDueChip').textContent = `${due} p/ hoje`;
+    if (U.$('#fcProgress')) U.$('#fcProgress').textContent = fcQueue.length ? `${fcIdx + 1} / ${fcQueue.length}` : '0 / 0';
+    const c = fcQueue[fcIdx];
+    if (!c) {
+      if (U.$('#fcFrontText')) U.$('#fcFrontText').textContent = 'Sem cards para este filtro.';
+      if (U.$('#fcBackText')) U.$('#fcBackText').textContent = '';
+      return;
+    }
+    const srs = state.srs[c.id] || { box: 1, due: today };
+    if (U.$('#fcFrontTag')) U.$('#fcFrontTag').textContent = `Caixa ${srs.box} • ${c.ch}`;
+    if (U.$('#fcFrontText')) U.$('#fcFrontText').textContent = c.front;
+    if (U.$('#fcBackText')) U.$('#fcBackText').textContent = c.back;
+    if (U.$('#fcBackMeta')) U.$('#fcBackMeta').textContent = `Próxima revisão: ${U.formatDateBR(srs.due + 'T12:00:00')}`;
+  }
+
+  function rateFlash(outcome) {
+    const c = fcQueue[fcIdx];
+    if (!c) return;
+    S.updateSrs(state, c.id, outcome);
+    persist();
+    if (outcome === 'ok') U.toast('Card avançou de caixa! +5 XP');
+    fcIdx = (fcIdx + 1) % Math.max(1, fcQueue.length);
+    renderFlash();
+  }
+
+  // ==================== JOGOS: PARES & CRONOLOGIA ====================
+  function pausePairsTimer() {
+    if (pairTimerId) {
+      clearInterval(pairTimerId);
+      pairTimerId = null;
+    }
+  }
+
+  function ensurePairsTimerRunning() {
+    const pairsPane = U.$('#gameMode-pairs');
+    const jogoTab = U.$('#tab-jogo');
+    if (!pairsPane || !jogoTab || jogoTab.classList.contains('hidden') || pairsPane.classList.contains('hidden')) return;
+    if (pairTimerId || pairMatched.size >= D.PAIR_ROUNDS[pairRound].pairs.length) return;
+    pairTimerId = setInterval(() => {
+      pairElapsed += 1;
+      if (U.$('#pairTimer')) U.$('#pairTimer').textContent = U.formatTime(pairElapsed);
+    }, 1000);
+  }
+
+  function initPairsRound(roundIdx = pairRound) {
+    pausePairsTimer();
+    pairRound = (roundIdx + D.PAIR_ROUNDS.length) % D.PAIR_ROUNDS.length;
+    pairSelLeft = null;
+    pairSelRight = null;
+    pairMatched = new Set();
+    pairMistakes = 0;
+    pairElapsed = 0;
+
+    const round = D.PAIR_ROUNDS[pairRound];
+    const leftArr = U.shuffle(round.pairs.map((p, i) => ({ idx: i, txt: p[0] })));
+    const rightArr = U.shuffle(round.pairs.map((p, i) => ({ idx: i, txt: p[1] })));
+
+    if (U.$('#pairRoundLabel')) U.$('#pairRoundLabel').textContent = `Rodada ${pairRound + 1} / ${D.PAIR_ROUNDS.length}`;
+    if (U.$('#pairFound')) U.$('#pairFound').textContent = `Pares: 0/${round.pairs.length}`;
+    if (U.$('#pairMistakes')) U.$('#pairMistakes').textContent = 'Erros: 0';
+    if (U.$('#pairTimer')) U.$('#pairTimer').textContent = '00:00';
+    const best = state.pairBest[pairRound];
+    if (U.$('#pairBest')) U.$('#pairBest').textContent = best ? `Recorde: ${U.formatTime(best)}` : 'Recorde: —';
+
+    const leftEl = U.$('#pairsLeft');
+    const rightEl = U.$('#pairsRight');
+    if (leftEl) leftEl.innerHTML = leftArr.map((it) => `<button type="button" class="tile" data-side="L" data-pidx="${it.idx}">${U.escapeHtml(it.txt)}</button>`).join('');
+    if (rightEl) rightEl.innerHTML = rightArr.map((it) => `<button type="button" class="tile" data-side="R" data-pidx="${it.idx}">${U.escapeHtml(it.txt)}</button>`).join('');
+
+    U.$$('#pairsLeft .tile, #pairsRight .tile').forEach((tile) => {
+      tile.addEventListener('click', () => onPairClick(tile));
+    });
+    ensurePairsTimerRunning();
+  }
+
+  function onPairClick(tile) {
+    if (tile.classList.contains('matched')) return;
+    ensurePairsTimerRunning();
+    const side = tile.dataset.side;
+    const idx = Number(tile.dataset.pidx);
+    if (side === 'L') {
+      U.$$('#pairsLeft .tile').forEach((t) => t.classList.remove('selected'));
+      tile.classList.add('selected');
+      pairSelLeft = { idx, tile };
+    } else {
+      U.$$('#pairsRight .tile').forEach((t) => t.classList.remove('selected'));
+      tile.classList.add('selected');
+      pairSelRight = { idx, tile };
+    }
+    if (pairSelLeft && pairSelRight) {
+      const a = pairSelLeft;
+      const b = pairSelRight;
+      pairSelLeft = null;
+      pairSelRight = null;
+      if (a.idx === b.idx) {
+        a.tile.classList.remove('selected');
+        b.tile.classList.remove('selected');
+        a.tile.classList.add('matched');
+        b.tile.classList.add('matched');
+        pairMatched.add(a.idx);
+        const total = D.PAIR_ROUNDS[pairRound].pairs.length;
+        if (U.$('#pairFound')) U.$('#pairFound').textContent = `Pares: ${pairMatched.size}/${total}`;
+        U.haptic(15, state.prefs.vibrate);
+        if (pairMatched.size === total) {
+          pausePairsTimer();
+          state.xp += 20;
+          const prevBest = state.pairBest[pairRound];
+          if (!prevBest || pairElapsed < prevBest) state.pairBest[pairRound] = pairElapsed;
+          persist();
+          if (U.$('#pairBest')) U.$('#pairBest').textContent = `Recorde: ${U.formatTime(state.pairBest[pairRound])}`;
+          U.toast(`Rodada concluída em ${U.formatTime(pairElapsed)}! +20 XP`);
+        }
+      } else {
+        pairMistakes += 1;
+        if (U.$('#pairMistakes')) U.$('#pairMistakes').textContent = `Erros: ${pairMistakes}`;
+        a.tile.classList.add('wrong');
+        b.tile.classList.add('wrong');
+        U.haptic([30, 30], state.prefs.vibrate);
+        setTimeout(() => {
+          a.tile.classList.remove('wrong', 'selected');
+          b.tile.classList.remove('wrong', 'selected');
+        }, 380);
+      }
+    }
+  }
+
+  function initChronoRound(idx = chronoRound, doShuffle = true) {
+    chronoRound = (idx + D.CHRONO_ROUNDS.length) % D.CHRONO_ROUNDS.length;
+    const round = D.CHRONO_ROUNDS[chronoRound];
+    const base = round.items.map((txt, orig) => ({ orig, txt }));
+    chronoOrder = doShuffle ? U.shuffle(base) : base;
+    if (U.$('#chronoRoundLabel')) U.$('#chronoRoundLabel').textContent = `Rodada ${chronoRound + 1} / ${D.CHRONO_ROUNDS.length}`;
+    if (U.$('#chronoTitle')) U.$('#chronoTitle').textContent = round.title;
+    U.$('#chronoFeedback')?.classList.add('hidden');
+    renderChronoList(null);
+  }
+
+  function renderChronoList(markResult) {
+    const list = U.$('#chronoList');
+    if (!list) return;
+    list.innerHTML = chronoOrder.map((it, pos) => {
+      const cls = markResult ? (it.orig === pos ? ' ok' : ' bad') : '';
+      return `
+        <div class="chrono-item${cls}">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span class="chrono-num">${pos + 1}</span>
+            <span style="font-size:0.89rem;font-weight:600;">${U.escapeHtml(it.txt)}</span>
+          </div>
+          <div class="chrono-actions">
+            <button type="button" class="icon-btn" data-cmove="${pos}" data-dir="-1" aria-label="Mover para cima"${pos === 0 ? ' disabled' : ''}>↑</button>
+            <button type="button" class="icon-btn" data-cmove="${pos}" data-dir="1" aria-label="Mover para baixo"${pos === chronoOrder.length - 1 ? ' disabled' : ''}>↓</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    U.$$('[data-cmove]', list).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pos = Number(btn.dataset.cmove);
+        const dir = Number(btn.dataset.dir);
+        const tgt = pos + dir;
+        if (tgt < 0 || tgt >= chronoOrder.length) return;
+        const tmp = chronoOrder[pos];
+        chronoOrder[pos] = chronoOrder[tgt];
+        chronoOrder[tgt] = tmp;
+        renderChronoList(null);
+      });
+    });
+  }
+
+  function checkChrono() {
+    const okCount = chronoOrder.filter((it, pos) => it.orig === pos).length;
+    const allOk = okCount === chronoOrder.length;
+    renderChronoList(true);
+    const fb = U.$('#chronoFeedback');
+    if (fb) {
+      fb.classList.remove('hidden', 'ok', 'bad');
+      fb.classList.add(allOk ? 'ok' : 'bad');
+      fb.innerHTML = allOk
+        ? `<strong>✓ Ordem perfeita! (${okCount}/${chronoOrder.length}) +20 XP</strong>`
+        : `<strong>${okCount}/${chronoOrder.length} na posição correta.</strong> Ajuste os itens em vermelho usando ↑ / ↓.`;
+    }
+    if (allOk) {
+      state.xp += 20;
+      persist();
+      U.haptic([15, 25, 15], state.prefs.vibrate);
+    }
+  }
+
+  // ==================== SIMULADO & CRONÔMETRO ====================
+  function stopExamTimer() {
+    if (examTimerId) {
+      clearInterval(examTimerId);
+      examTimerId = null;
+    }
+  }
+
+  function startExam(saved) {
+    stopExamTimer();
+    if (saved && Array.isArray(saved.questions) && saved.questions.length) {
+      exam = saved;
+    } else {
+      const qs = U.shuffle(D.QUESTIONS).slice(0, Math.min(examLen, D.QUESTIONS.length));
+      const orders = {};
+      qs.forEach((q) => {
+        const idxs = q.opts.map((_, i) => i);
+        orders[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs);
+      });
+      const totalSec = qs.length * 90;
+      exam = { questions: qs, optOrders: orders, answers: {}, flags: [], cur: 0, remainSec: totalSec, totalSec };
+    }
+    state.savedExam = exam;
+    persist();
+    U.$('#examSetup')?.classList.add('hidden');
+    U.$('#examResult')?.classList.add('hidden');
+    U.$('#examActive')?.classList.remove('hidden');
+    renderExamQuestion();
+    examTimerId = setInterval(() => {
+      if (!exam) return;
+      exam.remainSec -= 1;
+      if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(exam.remainSec);
+      if (exam.remainSec % 5 === 0) {
+        state.savedExam = exam;
+        S.save(state);
+      }
+      if (exam.remainSec <= 0) submitExam();
+    }, 1000);
+  }
+
+  function renderExamQuestion() {
+    if (!exam) return;
+    const q = exam.questions[exam.cur];
+    const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
+    const chosen = exam.answers[q.id] || [];
+    const letters = ['A', 'B', 'C', 'D'];
+    if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(exam.remainSec);
+    if (U.$('#examQText')) U.$('#examQText').textContent = `${exam.cur + 1}. ${q.q}`;
+    U.$('#examMsHint')?.classList.toggle('hidden', q.type !== 'MS');
+    const flagBtn = U.$('#btnExamFlag');
+    if (flagBtn) flagBtn.textContent = exam.flags.includes(q.id) ? '★ Marcada' : 'Marcar p/ revisar';
+
+    const dots = U.$('#examDots');
+    if (dots) {
+      dots.innerHTML = exam.questions.map((item, i) => {
+        const cls = ['q-dot'];
+        if ((exam.answers[item.id] || []).length) cls.push('answered');
+        if (exam.flags.includes(item.id)) cls.push('flagged');
+        if (i === exam.cur) cls.push('cur');
+        return `<button type="button" class="${cls.join(' ')}" data-edot="${i}">${i + 1}</button>`;
+      }).join('');
+      U.$$('[data-edot]', dots).forEach((b) => {
+        b.addEventListener('click', () => {
+          exam.cur = Number(b.dataset.edot);
+          renderExamQuestion();
+        });
+      });
+    }
+
+    const opts = U.$('#examQOpts');
+    if (opts) {
+      opts.innerHTML = order.map((origIdx, dispIdx) => `
+        <button type="button" class="opt-btn${chosen.includes(origIdx) ? ' selected' : ''}" data-eorig="${origIdx}">
+          <span class="opt-key">${letters[dispIdx]}</span>
+          <span>${U.escapeHtml(q.opts[origIdx])}</span>
+        </button>
+      `).join('');
+      U.$$('[data-eorig]', opts).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const orig = Number(btn.dataset.eorig);
+          if (q.type === 'MS') {
+            const set = new Set(exam.answers[q.id] || []);
+            if (set.has(orig)) set.delete(orig);
+            else set.add(orig);
+            exam.answers[q.id] = Array.from(set).sort((a, b) => a - b);
+          } else {
+            exam.answers[q.id] = [orig];
+          }
+          state.savedExam = exam;
+          S.save(state);
+          renderExamQuestion();
+        });
+      });
+    }
+  }
+
+  function submitExam() {
+    if (!exam) return;
+    stopExamTimer();
+    let correct = 0;
+    const details = exam.questions.map((q) => {
+      const sel = (exam.answers[q.id] || []).slice().sort((a, b) => a - b);
+      const tgt = q.ans.slice().sort((a, b) => a - b);
+      const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
+      if (ok) correct += 1;
+      else {
+        const prev = state.errors[q.id] || { note: '', count: 0 };
+        state.errors[q.id] = { note: prev.note || '', count: prev.count + 1, last: new Date().toISOString() };
+      }
+      state.totalAnswered += 1;
+      if (ok) state.totalCorrect += 1;
+      if (!state.chapterStats[q.ch]) state.chapterStats[q.ch] = { answered: 0, correct: 0 };
+      state.chapterStats[q.ch].answered += 1;
+      if (ok) state.chapterStats[q.ch].correct += 1;
+      return { q, sel, ok };
+    });
+
+    const total = exam.questions.length;
+    const wrong = total - correct;
+    const spent = Math.max(1, exam.totalSec - exam.remainSec);
+    const grade = Math.round((correct / total) * 100) / 10;
+    state.xp += correct * 10 + 30;
+    state.goalDone += total;
+    state.savedExam = null;
+    state.examHistory.unshift({ date: new Date().toISOString(), total, correct, grade, seconds: spent });
+    state.examHistory = state.examHistory.slice(0, 30);
+    lastExamResult = { total, correct, wrong, grade, spent, details };
+    exam = null;
+    persist();
+
+    U.beep(state.prefs.sound);
+    U.haptic([25, 40, 25], state.prefs.vibrate);
+    U.$('#examActive')?.classList.add('hidden');
+    U.$('#examResult')?.classList.remove('hidden');
+    if (U.$('#examGrade')) U.$('#examGrade').textContent = grade.toFixed(1).replace('.', ',');
+    if (U.$('#resCorrect')) U.$('#resCorrect').textContent = String(correct);
+    if (U.$('#resWrong')) U.$('#resWrong').textContent = String(wrong);
+    if (U.$('#resTime')) U.$('#resTime').textContent = U.formatTime(spent);
+    if (U.$('#resPace')) U.$('#resPace').textContent = `${Math.round(spent / total)}s`;
+    gabFilter = 'all';
+    renderGabarito();
+  }
+
+  function renderGabarito() {
+    const el = U.$('#examGabarito');
+    if (!el || !lastExamResult) return;
+    U.$('#btnGabAll')?.classList.toggle('active', gabFilter === 'all');
+    U.$('#btnGabWrong')?.classList.toggle('active', gabFilter === 'wrong');
+    const list = lastExamResult.details.filter((d) => gabFilter === 'all' || !d.ok);
+    if (!list.length) {
+      el.innerHTML = `<div class="study-block" style="margin-top:10px;text-align:center;"><p class="muted">Nenhum erro neste simulado! Parabéns!</p></div>`;
+      return;
+    }
+    el.innerHTML = list.map((d, i) => `
+      <div class="gabarito-item ${d.ok ? 'ok' : 'bad'}">
+        <div class="quiz-head" style="margin-bottom:6px;">
+          <span class="chip ${d.ok ? 'ok' : 'bad'}">${d.ok ? '✓ Acerto' : '✕ Erro'}</span>
+          <span class="chip teal">${U.escapeHtml(d.q.ch)}</span>
+        </div>
+        <p style="font-weight:700;margin-bottom:6px;">${i + 1}. ${U.escapeHtml(d.q.q)}</p>
+        <p class="muted" style="font-size:0.86rem;"><strong>Correta:</strong> ${U.escapeHtml(d.q.ans.map((x) => d.q.opts[x]).join(' / '))}</p>
+        ${!d.ok && d.sel.length ? `<p class="muted" style="font-size:0.86rem;"><strong>Sua escolha:</strong> ${U.escapeHtml(d.sel.map((x) => d.q.opts[x]).join(' / '))}</p>` : ''}
+        <p style="font-size:0.86rem;margin-top:6px;">${U.escapeHtml(d.q.exp)}</p>
+      </div>
+    `).join('');
+  }
+
+  function updateFreeTimerDisplay() {
+    if (U.$('#freeTimerDisplay')) U.$('#freeTimerDisplay').textContent = U.formatTime(freeRemainSec);
+    if (U.$('#btnFreeStart')) U.$('#btnFreeStart').textContent = freeRunning ? 'Pausar' : 'Iniciar';
+  }
+
+  function toggleFreeTimer() {
+    if (freeRunning) {
+      clearInterval(freeTimerId);
+      freeTimerId = null;
+      freeRunning = false;
+      updateFreeTimerDisplay();
+      return;
+    }
+    freeRunning = true;
+    updateFreeTimerDisplay();
+    freeTimerId = setInterval(() => {
+      freeRemainSec -= 1;
+      if (freeRemainSec <= 0) {
+        clearInterval(freeTimerId);
+        freeTimerId = null;
+        freeRunning = false;
+        freeRemainSec = 0;
+        U.beep(state.prefs.sound);
+        U.haptic([120, 80, 120], state.prefs.vibrate);
+        U.toast('Tempo encerrado!');
+      }
+      updateFreeTimerDisplay();
+    }, 1000);
+  }
+
+  // ==================== ERROS & DESEMPENHO ====================
+  function renderErrorsTab() {
+    const statsEl = U.$('#chapterStats');
+    const adviceEl = U.$('#weakAdvice');
+    if (statsEl) {
+      let weakest = null;
+      statsEl.innerHTML = D.LESSONS.map((l) => {
+        const st = state.chapterStats[l.id] || { answered: 0, correct: 0 };
+        const pct = st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : 0;
+        if (st.answered >= 2 && (!weakest || pct < weakest.pct)) weakest = { nome: `Lição ${l.numero}`, pct };
+        return `
+          <div class="stat-row">
+            <div class="stat-top">
+              <strong>Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)}</strong>
+              <span class="chip ${st.answered === 0 ? '' : pct >= 75 ? 'ok' : pct >= 50 ? 'warn' : 'bad'}">${st.correct}/${st.answered} (${pct}%)</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join('');
+      if (adviceEl) {
+        adviceEl.textContent = weakest
+          ? `Prioridade sugerida: revise ${weakest.nome} (atualmente ${weakest.pct}% de precisão).`
+          : 'Responda questões para mapear seus pontos fortes e lições prioritárias.';
+      }
+    }
+
+    const filter = U.$('#errFilter')?.value || 'all';
+    const errIds = Object.keys(state.errors).filter((id) => {
+      const q = D.QUESTIONS.find((x) => x.id === id);
+      if (!q) return false;
+      return filter === 'all' || q.ch === filter;
+    });
+
+    if (U.$('#errCountChip')) U.$('#errCountChip').textContent = `${Object.keys(state.errors).length} erro${Object.keys(state.errors).length === 1 ? '' : 's'} ativo${Object.keys(state.errors).length === 1 ? '' : 's'}`;
+
+    const listEl = U.$('#errorsList');
+    if (!listEl) return;
+    if (!errIds.length) {
+      listEl.innerHTML = `<div class="study-block" style="text-align:center;"><p class="muted">Nenhum erro ativo neste filtro. Continue firme!</p></div>`;
+      return;
+    }
+    listEl.innerHTML = errIds.map((id) => {
+      const q = D.QUESTIONS.find((x) => x.id === id);
+      const err = state.errors[id];
+      return `
+        <div class="gabarito-item bad">
+          <div class="quiz-head" style="margin-bottom:6px;">
+            <span class="chip teal">${U.escapeHtml(q.ch)}</span>
+            <button type="button" class="btn btn-sm" data-rm-err="${U.escapeHtml(id)}">Marcar dominada</button>
+          </div>
+          <p style="font-weight:700;margin-bottom:6px;">${U.escapeHtml(q.q)}</p>
+          <p class="muted" style="font-size:0.85rem;margin-bottom:6px;"><strong>Correta:</strong> ${U.escapeHtml(q.ans.map((i) => q.opts[i]).join(' / '))}</p>
+          <p style="font-size:0.85rem;margin-bottom:8px;">${U.escapeHtml(q.exp)}</p>
+          <label class="sr-only" for="note_${U.escapeHtml(id)}">Anotação pessoal</label>
+          <input type="text" id="note_${U.escapeHtml(id)}" data-err-note="${U.escapeHtml(id)}" placeholder="Sua anotação para não errar mais…" value="${U.escapeHtml(err.note || '')}">
+        </div>
+      `;
+    }).join('');
+    U.$$('[data-rm-err]', listEl).forEach((b) => {
+      b.addEventListener('click', () => {
+        delete state.errors[b.dataset.rmErr];
+        persist();
+        renderErrorsTab();
+      });
+    });
+    U.$$('[data-err-note]', listEl).forEach((inp) => {
+      inp.addEventListener('input', U.debounce(() => {
+        const id = inp.dataset.errNote;
+        if (state.errors[id]) {
+          state.errors[id].note = inp.value;
+          S.save(state);
+        }
+      }, 250));
+    });
+  }
+
+  // ==================== PLANO, MEDALHAS, HISTÓRICO & DIAGNÓSTICO ====================
+  function renderPlanoTab() {
+    const schedEl = U.$('#scheduleList');
+    if (schedEl) {
+      schedEl.innerHTML = D.SCHEDULE_ITEMS.map((item) => {
+        const done = state.scheduleDone.includes(item.id);
+        return `
+          <label class="check-item${done ? ' done' : ''}">
+            <input type="checkbox" data-sched="${U.escapeHtml(item.id)}"${done ? ' checked' : ''}>
+            <span>${U.escapeHtml(item.label)}</span>
+          </label>
+        `;
+      }).join('');
+      U.$$('[data-sched]', schedEl).forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const id = chk.dataset.sched;
+          const idx = state.scheduleDone.indexOf(id);
+          if (chk.checked && idx === -1) {
+            state.scheduleDone.push(id);
+            state.xp += 15;
+            U.toast('Etapa concluída! +15 XP');
+          } else if (!chk.checked && idx !== -1) {
+            state.scheduleDone.splice(idx, 1);
+          }
+          persist();
+          renderPlanoTab();
+        });
+      });
+    }
+    if (U.$('#scheduleProgress')) U.$('#scheduleProgress').textContent = `${state.scheduleDone.length}/${D.SCHEDULE_ITEMS.length}`;
+
+    const medEl = U.$('#medalsGrid');
+    if (medEl) {
+      medEl.innerHTML = D.MEDALS.map((m) => {
+        const ok = m.check(state);
+        return `
+          <div class="medal-card${ok ? ' unlocked' : ''}">
+            <div style="font-size:1.5rem;margin-bottom:4px;">${U.escapeHtml(m.icon)}</div>
+            <strong style="font-size:0.88rem;display:block;">${U.escapeHtml(m.title)}</strong>
+            <span class="muted" style="font-size:0.77rem;">${U.escapeHtml(m.desc)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const histEl = U.$('#examHistory');
+    if (histEl) {
+      if (!state.examHistory.length) {
+        histEl.innerHTML = `<p class="muted" style="font-size:0.86rem;">Nenhum simulado entregue ainda.</p>`;
+      } else {
+        histEl.innerHTML = state.examHistory.map((h) => `
+          <div class="history-row">
+            <strong>${U.formatDateBR(h.date)}</strong>
+            <span>${h.correct}/${h.total} acertos • ${U.formatTime(h.seconds)}</span>
+            <span class="chip ${h.grade >= 8 ? 'ok' : h.grade >= 6 ? 'gold' : 'bad'}">Nota ${h.grade.toFixed(1).replace('.', ',')}</span>
+          </div>
+        `).join('');
+      }
+    }
+    updateDiagnostics();
+  }
+
+  function updateDiagnostics() {
+    if (U.$('#diagOnline')) U.$('#diagOnline').textContent = navigator.onLine ? 'Online' : 'Offline';
+    if (U.$('#diagSize')) U.$('#diagSize').textContent = `${S.sizeKB()} KB`;
+  }
+
+  // ==================== BACKUP & COMPARTILHAR ====================
+  async function copyBackup() {
+    const json = S.exportJSON(state);
+    try {
+      await navigator.clipboard.writeText(json);
+      U.toast('Backup copiado! Guarde em local seguro.');
+    } catch (_) {
+      window.prompt('Copie o JSON de backup abaixo:', json);
+    }
+  }
+
+  async function pasteBackup() {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt) throw new Error('vazio');
+      state = S.parseBackup(txt);
+      persist();
+      applyPrefs();
+      renderLessons();
+      renderPlanoTab();
+      U.toast('Backup restaurado com sucesso!');
+    } catch (_) {
+      const manual = window.prompt('Cole aqui o texto JSON do backup:');
+      if (!manual) return;
+      try {
+        state = S.parseBackup(manual);
+        persist();
+        applyPrefs();
+        renderLessons();
+        renderPlanoTab();
+        U.toast('Backup restaurado com sucesso!');
+      } catch (e) {
+        U.toast('JSON inválido — não foi possível restaurar.');
+      }
+    }
+  }
+
+  function exportJson() {
+    const blob = new Blob([S.exportJSON(state)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `arena-do-altar-backup-${U.todayKey()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    U.toast('Arquivo .json baixado!');
+  }
+
+  function shareText(text) {
+    if (navigator.share) {
+      navigator.share({ title: 'Arena do Altar', text, url: location.href }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(`${text}\n${location.href}`).then(() => U.toast('Link copiado!'));
+    } else {
+      U.toast('Copie o endereço da barra do navegador para compartilhar.');
+    }
+  }
+
+  // ==================== SERVICE WORKER & PWA ====================
+  function initPWA() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      U.$('#btnInstall')?.classList.remove('hidden');
+    });
+    U.$('#btnInstall')?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      U.$('#btnInstall')?.classList.add('hidden');
+    });
+    window.addEventListener('online', updateDiagnostics);
+    window.addEventListener('offline', updateDiagnostics);
+
+    const swEl = U.$('#diagSw');
+    if (!('serviceWorker' in navigator)) {
+      if (swEl) swEl.textContent = 'Indisponível';
+      return;
+    }
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => {
+        swRegistration = reg;
+        if (swEl) swEl.textContent = reg.active ? 'Ativo (Offline)' : 'Instalando…';
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              U.$('#updateBar')?.classList.remove('hidden');
+            }
+            if (swEl && reg.active) swEl.textContent = 'Ativo (Offline)';
+          });
+        });
+      })
+      .catch(() => {
+        if (swEl) swEl.textContent = 'Erro no SW';
+      });
+  }
+
+  // ==================== BIND DE EVENTOS ====================
+  function bindEvents() {
+    // Tabs principais
+    U.$$('.nav-btn[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Sub-tabs do Estudo
+    U.$$('.subrail [data-atlas]').forEach((btn) => {
+      btn.addEventListener('click', () => switchAtlas(btn.dataset.atlas));
+    });
+
+    // Topbar
+    U.$('#btnFontDec')?.addEventListener('click', () => {
+      state.prefs.fontScale = Math.max(0.85, Number(((state.prefs.fontScale || 1) - 0.05).toFixed(2)));
+      applyPrefs();
+      S.save(state);
+    });
+    U.$('#btnFontInc')?.addEventListener('click', () => {
+      state.prefs.fontScale = Math.min(1.25, Number(((state.prefs.fontScale || 1) + 0.05).toFixed(2)));
+      applyPrefs();
+      S.save(state);
+    });
+    U.$('#btnFontToggle')?.addEventListener('click', () => {
+      state.prefs.font = state.prefs.font === 'serif' ? 'sans' : 'serif';
+      applyPrefs();
+      S.save(state);
+      U.toast(state.prefs.font === 'serif' ? 'Fonte Serif (Editorial)' : 'Fonte Sans-serif');
+    });
+    U.$('#btnThemeToggle')?.addEventListener('click', () => {
+      state.prefs.theme = state.prefs.theme === 'dark' ? 'light' : 'dark';
+      applyPrefs();
+      S.save(state);
+      U.toast(state.prefs.theme === 'light' ? 'Tema Pergaminho Claro' : 'Tema Safira & Ouro');
+    });
+    U.$('#btnAccount')?.addEventListener('click', () => {
+      A.renderAccountModal(state);
+      U.openModal('#modalAccount');
+    });
+    U.$('#btnShareApp')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
+    U.$('#btnShareApp2')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
+
+    // Modais
+    U.$('#btnCloseLesson')?.addEventListener('click', () => U.closeModal('#modalLesson'));
+    U.$('#btnCloseRef')?.addEventListener('click', () => U.closeModal('#modalRef'));
+    U.$('#btnCloseAccount')?.addEventListener('click', () => U.closeModal('#modalAccount'));
+    ['modalLesson', 'modalRef', 'modalAccount'].forEach((id) => {
+      U.$(`#${id}`)?.addEventListener('click', (e) => {
+        if (e.target.id === id) U.closeModal(`#${id}`);
+      });
+    });
+
+    // Busca global
+    U.$('#globalSearchInput')?.addEventListener('input', U.debounce(runGlobalSearch, 140));
+    U.$('#btnClearSearch')?.addEventListener('click', () => {
+      if (U.$('#globalSearchInput')) U.$('#globalSearchInput').value = '';
+      runGlobalSearch();
+    });
+
+    // Diagrama do Altar
+    U.$$('.altar-pin').forEach((pin) => {
+      pin.addEventListener('click', () => renderAltar(pin.dataset.place));
+      pin.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderAltar(pin.dataset.place); }
+      });
+    });
+
+    // Timeline filter
+    U.$$('[data-tl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        U.$$('[data-tl]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderTimeline(btn.dataset.tl);
+      });
+    });
+
+    // Glossário
+    U.$('#glossarySearch')?.addEventListener('input', U.debounce(renderGlossary, 120));
+    U.$('#glossaryFilter')?.addEventListener('change', renderGlossary);
+
+    // Quiz
+    U.$$('[data-qmode]').forEach((btn) => {
+      btn.addEventListener('click', () => switchQuizMode(btn.dataset.qmode));
+    });
+    U.$('#chapterFilter')?.addEventListener('change', () => {
+      practiceErrorsOnly = false;
+      rebuildMcQueue();
+      rebuildShortQueue();
+      renderShort();
+      rebuildFlashQueue();
+      renderFlash();
+    });
+    U.$('#typeFilter')?.addEventListener('change', () => {
+      practiceErrorsOnly = false;
+      rebuildMcQueue();
+    });
+    U.$('#btnShuffle')?.addEventListener('click', () => {
+      rebuildMcQueue(true);
+      U.toast('Questões embaralhadas!');
+    });
+    U.$('#chkShuffleOpts')?.addEventListener('change', (e) => {
+      state.prefs.shuffleOpts = e.target.checked;
+      mcOptionOrder = {};
+      S.save(state);
+      applyPrefs();
+      renderMC();
+    });
+    U.$('#btnConfirmMS')?.addEventListener('click', confirmMS);
+    U.$('#btnPrevQ')?.addEventListener('click', () => { if (mcIdx > 0) { mcIdx -= 1; mcPendingMS.clear(); renderMC(); } });
+    U.$('#btnNextQ')?.addEventListener('click', () => { if (mcIdx < mcQueue.length - 1) { mcIdx += 1; mcPendingMS.clear(); renderMC(); } });
+
+    // Resposta curta
+    U.$('#btnCheckShort')?.addEventListener('click', checkShort);
+    U.$('#shortInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkShort(); });
+    U.$('#btnHintShort')?.addEventListener('click', () => {
+      const s = shortQueue[shortIdx];
+      if (s) U.toast(`Dica: ${s.hint}`);
+    });
+    U.$('#btnRevealShort')?.addEventListener('click', () => {
+      const s = shortQueue[shortIdx];
+      const fb = U.$('#shortFeedback');
+      if (s && fb) {
+        fb.classList.remove('hidden', 'ok', 'bad');
+        fb.innerHTML = `<strong>Resposta:</strong> ${U.escapeHtml(s.exp)}`;
+      }
+    });
+    U.$('#btnPrevShort')?.addEventListener('click', () => {
+      shortIdx = (shortIdx - 1 + shortQueue.length) % Math.max(1, shortQueue.length);
+      renderShort();
+    });
+    U.$('#btnNextShort')?.addEventListener('click', () => {
+      shortIdx = (shortIdx + 1) % Math.max(1, shortQueue.length);
+      renderShort();
+    });
+
+    // Flashcards
+    U.$$('[data-fcsource]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-fcsource]').forEach((x) => x.classList.toggle('active', x === b));
+        fcSource = b.dataset.fcsource;
+        rebuildFlashQueue();
+        renderFlash();
+      });
+    });
+    const flipCard = () => U.$('#fcCard')?.classList.toggle('flipped');
+    U.$('#fcCard')?.addEventListener('click', flipCard);
+    U.$('#fcCard')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(); }
+    });
+    U.$('#btnFcFail')?.addEventListener('click', () => rateFlash('fail'));
+    U.$('#btnFcHard')?.addEventListener('click', () => rateFlash('hard'));
+    U.$('#btnFcOk')?.addEventListener('click', () => rateFlash('ok'));
+    U.$('#btnFcPrev')?.addEventListener('click', () => {
+      fcIdx = (fcIdx - 1 + fcQueue.length) % Math.max(1, fcQueue.length);
+      renderFlash();
+    });
+    U.$('#btnFcNext')?.addEventListener('click', () => {
+      fcIdx = (fcIdx + 1) % Math.max(1, fcQueue.length);
+      renderFlash();
+    });
+
+    // Jogos
+    U.$$('[data-gmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-gmode]').forEach((x) => x.classList.toggle('active', x === b));
+        const mode = b.dataset.gmode;
+        U.$('#gameMode-pairs')?.classList.toggle('hidden', mode !== 'pairs');
+        U.$('#gameMode-chrono')?.classList.toggle('hidden', mode !== 'chrono');
+        if (mode === 'pairs') ensurePairsTimerRunning();
+        else pausePairsTimer();
+      });
+    });
+    U.$('#btnPairsReset')?.addEventListener('click', () => initPairsRound(pairRound));
+    U.$('#btnPairsNext')?.addEventListener('click', () => initPairsRound(pairRound + 1));
+    U.$('#btnChronoShuffle')?.addEventListener('click', () => initChronoRound(chronoRound, true));
+    U.$('#btnChronoCheck')?.addEventListener('click', checkChrono);
+    U.$('#btnChronoNext')?.addEventListener('click', () => initChronoRound(chronoRound + 1, true));
+
+    // Prova & Cronômetro
+    U.$$('[data-pmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-pmode]').forEach((x) => x.classList.toggle('active', x === b));
+        U.$('#provaMode-exam')?.classList.toggle('hidden', b.dataset.pmode !== 'exam');
+        U.$('#provaMode-timer')?.classList.toggle('hidden', b.dataset.pmode !== 'timer');
+      });
+    });
+    U.$$('[data-elen]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-elen]').forEach((x) => x.classList.toggle('active', x === b));
+        examLen = Number(b.dataset.elen) || 10;
+      });
+    });
+    U.$('#btnStartExam')?.addEventListener('click', () => startExam(null));
+    U.$('#btnResumeExam')?.addEventListener('click', () => {
+      if (state.savedExam) startExam(state.savedExam);
+    });
+    U.$('#btnExamFlag')?.addEventListener('click', () => {
+      if (!exam) return;
+      const id = exam.questions[exam.cur].id;
+      const idx = exam.flags.indexOf(id);
+      if (idx === -1) exam.flags.push(id);
+      else exam.flags.splice(idx, 1);
+      renderExamQuestion();
+    });
+    U.$('#btnExamPrev')?.addEventListener('click', () => { if (exam && exam.cur > 0) { exam.cur -= 1; renderExamQuestion(); } });
+    U.$('#btnExamNext')?.addEventListener('click', () => { if (exam && exam.cur < exam.questions.length - 1) { exam.cur += 1; renderExamQuestion(); } });
+    U.$('#btnSubmitExam')?.addEventListener('click', () => {
+      if (!exam) return;
+      const answered = Object.values(exam.answers).filter((a) => a.length > 0).length;
+      if (answered < exam.questions.length && !window.confirm(`Você respondeu ${answered} de ${exam.questions.length} questões. Deseja entregar agora?`)) return;
+      submitExam();
+    });
+    U.$('#btnGabAll')?.addEventListener('click', () => { gabFilter = 'all'; renderGabarito(); });
+    U.$('#btnGabWrong')?.addEventListener('click', () => { gabFilter = 'wrong'; renderGabarito(); });
+    U.$('#btnNewExam')?.addEventListener('click', () => {
+      U.$('#examResult')?.classList.add('hidden');
+      U.$('#examSetup')?.classList.remove('hidden');
+      U.$('#btnResumeExam')?.classList.toggle('hidden', !state.savedExam);
+    });
+    U.$('#btnPrintResult')?.addEventListener('click', () => window.print());
+    U.$('#btnShareResult')?.addEventListener('click', () => {
+      if (!lastExamResult) return;
+      shareText(`Tirei nota ${lastExamResult.grade.toFixed(1).replace('.', ',')} (${lastExamResult.correct}/${lastExamResult.total}) no simulado Arena do Altar!`);
+    });
+
+    // Cronômetro livre
+    U.$$('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (freeRunning) toggleFreeTimer();
+        freePresetSec = (Number(b.dataset.preset) || 60) * 60;
+        freeRemainSec = freePresetSec;
+        updateFreeTimerDisplay();
+      });
+    });
+    U.$('#btnFreeStart')?.addEventListener('click', toggleFreeTimer);
+    U.$('#btnFreeReset')?.addEventListener('click', () => {
+      if (freeRunning) toggleFreeTimer();
+      freeRemainSec = freePresetSec;
+      updateFreeTimerDisplay();
+    });
+
+    // Erros
+    U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
+    U.$('#btnPracticeErrors')?.addEventListener('click', () => {
+      if (!Object.keys(state.errors).length) { U.toast('Sem erros ativos no momento!'); return; }
+      practiceErrorsOnly = true;
+      if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
+      if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
+      rebuildMcQueue(true);
+      switchTab('quiz');
+      switchQuizMode('mc');
+    });
+
+    // Preferências
+    U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); S.save(state); });
+    U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Number(e.target.value) || 10; persist(); });
+    U.$('#themeSelect')?.addEventListener('change', (e) => { state.prefs.theme = e.target.value; applyPrefs(); S.save(state); });
+    U.$('#fontSelect')?.addEventListener('change', (e) => { state.prefs.font = e.target.value; applyPrefs(); S.save(state); });
+    U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; S.save(state); });
+    U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; S.save(state); });
+    U.$('#prefShuffleOpts')?.addEventListener('change', (e) => {
+      state.prefs.shuffleOpts = e.target.checked;
+      mcOptionOrder = {};
+      applyPrefs();
+      S.save(state);
+      renderMC();
+    });
+
+    // Backup & Reset
+    U.$('#btnCopyBackup')?.addEventListener('click', copyBackup);
+    U.$('#btnPasteBackup')?.addEventListener('click', pasteBackup);
+    U.$('#btnExport')?.addEventListener('click', exportJson);
+    U.$('#importJsonInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = S.parseBackup(String(reader.result || ''));
+          persist();
+          applyPrefs();
+          renderLessons();
+          renderPlanoTab();
+          U.toast('Arquivo .JSON importado com sucesso!');
+        } catch (_) {
+          U.toast('Arquivo inválido — use um backup gerado pela Arena do Altar.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    U.$('#btnResetAll')?.addEventListener('click', () => {
+      if (!window.confirm('Apagar todo o seu progresso salvo neste aparelho? Essa ação não pode ser desfeita.')) return;
+      state = S.resetAll();
+      mcAnsweredMap = {};
+      practiceErrorsOnly = false;
+      persist();
+      applyPrefs();
+      renderLessons();
+      rebuildMcQueue();
+      renderErrorsTab();
+      renderPlanoTab();
+      U.toast('Progresso reiniciado.');
+    });
+
+    // Update Bar & Force Update
+    U.$('#btnApplyUpdate')?.addEventListener('click', () => {
+      if (swRegistration && swRegistration.waiting) {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+      location.reload();
+    });
+    U.$('#btnDismissUpdate')?.addEventListener('click', () => U.$('#updateBar')?.classList.add('hidden'));
+    U.$('#btnForceUpdate')?.addEventListener('click', async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        }
+        U.toast('Cache limpo! Recarregando…');
+        setTimeout(() => location.reload(), 450);
+      } catch (_) {
+        location.reload();
+      }
+    });
+
+    // Fechar modal com Esc
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (window.ALTAR_MIDIA) window.ALTAR_MIDIA.stopTts();
+        U.$$('.modal-backdrop:not(.hidden)').forEach((m) => U.closeModal(m));
+      }
+    });
+  }
+
+  // ==================== INICIALIZAÇÃO ====================
+  function boot() {
+    applyPrefs();
+    renderHeaderKPIs();
+    populateChapterFilters();
+    renderKeyNumbers();
+    renderLessons();
+    renderAltar('altar-holocausto');
+    renderTypology();
+    renderWorshipCompare();
+    renderTimeline('all');
+    renderGlossary();
+    renderAuthors();
+    renderAlerts();
+    rebuildMcQueue();
+    rebuildShortQueue();
+    rebuildFlashQueue();
+    initPairsRound(0);
+    initChronoRound(0, true);
+    updateFreeTimerDisplay();
+    if (state.savedExam) U.$('#btnResumeExam')?.classList.remove('hidden');
+    renderPlanoTab();
+    bindEvents();
+    initPWA();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
