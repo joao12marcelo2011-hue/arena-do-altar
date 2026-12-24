@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v1.1 — Service Worker Offline-First
+ * Arena do Altar v1.3 — Service Worker Offline-First
  * Arquivo: ./sw.js
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v1.1.0';
+const SW_VERSION = 'arena-do-altar-v1.3.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const PRECACHE_ASSETS = [
   './js/utils.js',
   './js/dados-altar.js',
   './js/questoes.js',
+  './js/textos-estudo.js'
   './js/data.js',
   './js/storage.js',
   './js/cloud-config.js',
