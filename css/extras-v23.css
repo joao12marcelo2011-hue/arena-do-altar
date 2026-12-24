@@ -12,25 +12,27 @@
   justify-content: space-between;
   gap: 12px;
   padding: 13px 16px;
-  border-radius: 16px;
-  border: 1px solid var(--gold, #d4a64a);
-  background: linear-gradient(135deg, rgba(212,166,74,.16), rgba(45,180,170,.10));
+  border-radius: var(--radius-md, 16px);
+  border: 1px solid var(--border-gold, #d4a64a);
+  background: linear-gradient(135deg, var(--gold-bg-strong, rgba(201,162,63,.17)), var(--teal-soft, rgba(122,184,245,.10))), var(--surface);
   color: var(--text);
   font: inherit;
   cursor: pointer;
   text-align: left;
-  transition: transform .15s ease, box-shadow .15s ease;
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+  transition: transform .15s var(--ease, ease), border-color .15s var(--ease, ease), box-shadow .15s var(--ease, ease);
 }
-.ex-session-btn:active { transform: scale(.98); }
-.ex-session-copy { display: flex; flex-direction: column; gap: 2px; }
-.ex-session-title { font-weight: 800; font-size: .96rem; }
+.ex-session-btn:hover { border-color: var(--gold-bright); box-shadow: var(--shadow-gold); }
+.ex-session-btn:active { transform: scale(.985); }
+.ex-session-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ex-session-title { font-weight: 800; font-size: .96rem; color: var(--text); }
 .ex-session-sub { font-size: .78rem; color: var(--muted, var(--text-soft)); }
 
 /* ---------- Pill Só Pegadinhas (Quiz) ---------- */
 .ex-trap-btn.is-active {
-  background: var(--bad-bg, rgba(235,87,87,.16));
-  border-color: var(--bad, #eb5757);
-  color: var(--bad, #eb5757);
+  background: var(--bad-bg);
+  border-color: var(--bad-border, var(--bad));
+  color: var(--bad);
 }
 
 /* ---------- Gesto Swipe (Flashcards) ---------- */
@@ -40,12 +42,12 @@
   position: relative;
 }
 #fcCard.ex-swiping { transition: none !important; }
-#fcCard.ex-snap { transition: transform .22s ease !important; }
+#fcCard.ex-snap { transition: transform .22s var(--ease, ease) !important; }
 .ex-swipe-badge {
   position: absolute;
   top: 14px;
-  z-index: 6;
-  padding: 4px 10px;
+  z-index: 10;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: .72rem;
   font-weight: 800;
@@ -53,21 +55,34 @@
   text-transform: uppercase;
   opacity: 0;
   pointer-events: none;
+  box-shadow: var(--shadow-md);
+  transform: translateZ(12px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transition: opacity .08s linear;
 }
 .ex-swipe-badge.is-ok {
   left: 14px;
-  background: var(--ok, #27ae60);
-  color: #fff;
+  background: var(--ok);
+  border: 1px solid var(--ok-border);
+  color: var(--ok-ink);
 }
 .ex-swipe-badge.is-fail {
   right: 14px;
-  background: var(--bad, #eb5757);
-  color: #fff;
+  background: var(--bad);
+  border: 1px solid var(--bad-border);
+  color: var(--bad-ink);
 }
+#fcCard.flipped > .ex-swipe-badge {
+  transform: rotateY(180deg) translateZ(12px);
+}
+#fcCard.flipped > .ex-swipe-badge.is-ok { left: auto; right: 14px; }
+#fcCard.flipped > .ex-swipe-badge.is-fail { right: auto; left: 14px; }
+
 .ex-swipe-hint {
   text-align: center;
-  font-size: .74rem;
+  font-size: .76rem;
+  font-weight: 600;
   color: var(--muted, var(--text-soft));
   margin: 6px 0 10px;
 }
@@ -77,22 +92,26 @@
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
   z-index: 95;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  border-radius: 14px;
-  background: var(--card, #111b30);
-  border: 1px solid var(--border-strong, rgba(212,166,74,.45));
-  box-shadow: 0 10px 28px rgba(0,0,0,.35);
+  border-radius: var(--radius-md, 15px);
+  background: var(--surface);
+  border: 1px solid var(--border-gold, var(--border-strong));
+  box-shadow: var(--shadow-lg), var(--surface-rim);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: var(--text);
 }
 .ex-tts-bar.hidden { display: none !important; }
+.ex-tts-bar .btn,
+.ex-tts-bar .icon-btn { flex-shrink: 0; }
 .ex-tts-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ex-tts-kicker { font-size: .65rem; font-weight: 700; text-transform: uppercase; color: var(--teal, #2db4aa); }
-.ex-tts-title { font-size: .82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-tts-kicker { font-size: .65rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--teal); }
+.ex-tts-title { font-size: .82rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Barra de leitura no modal de Lição ---------- */
 .ex-read-progress {
@@ -102,15 +121,16 @@
   height: 4px;
   width: 100%;
   border-radius: 999px;
-  background: rgba(128,128,128,.22);
+  background: var(--surface-3);
   margin: -4px 0 12px;
   overflow: hidden;
+  box-shadow: 0 2px 0 var(--surface);
 }
 .ex-read-progress-fill {
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--teal, #2db4aa), var(--gold-bright, #f0c96c));
+  background: linear-gradient(90deg, var(--teal), var(--gold-bright));
   transition: width .08s linear;
 }
 .ex-read-footer {
@@ -118,10 +138,11 @@
   bottom: 0;
   z-index: 5;
   margin-top: 14px;
-  padding: 10px 0 2px;
-  background: var(--card, #111b30);
-  border-top: 1px solid var(--border, rgba(255,255,255,.1));
+  padding: 10px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }
@@ -130,14 +151,15 @@
 .ex-chart-wrap {
   margin-top: 10px;
   padding: 12px;
-  border-radius: 14px;
-  background: rgba(128,128,128,.07);
-  border: 1px solid var(--border, rgba(255,255,255,.08));
+  border-radius: var(--radius-md, 15px);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 .ex-chart-svg { width: 100%; height: 150px; display: block; }
 .ex-chart-meta {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: .76rem;
   color: var(--muted, var(--text-soft));
   margin-top: 6px;
@@ -157,8 +179,9 @@
   height: auto !important;
   margin: 0 auto 12px;
   box-sizing: border-box;
-  border-radius: 16px;
-  border: 1px solid var(--border-strong, rgba(212,166,74,.4));
+  border-radius: var(--radius-md, 16px);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-md);
 }
 
 /* ---------- Sessão Rápida Modal ---------- */
@@ -169,4 +192,5 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
