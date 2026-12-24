@@ -1,0 +1,650 @@
+/* =====================================================================
+   Arena do Altar — Tela "Hoje" + Navegação 5 abas + Bottom Sheet
+   Arquivo: ./js/hoje-nav.js (100% offline-first, sem inline scripts)
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  const U = window.ALTAR_UTILS;
+  const D = window.ALTAR_DATA;
+  const S = window.ALTAR_STORAGE;
+  if (!U || !D || !S) return;
+
+  const DAYS_KEY = 'arena_do_altar_days_v1';
+  const RING_RADIUS = 44;
+  const RING_CIRC = 2 * Math.PI * RING_RADIUS;
+  const ORIGINAL_TABS = ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'];
+  const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+  const ICONS = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>',
+    book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    quiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
+    prova: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3"/></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>',
+    game: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="18" cy="13" r=".7" fill="currentColor"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>',
+    headphones: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>',
+    scale: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14"/><path d="m5 7-3 7h6Z"/><path d="m19 7-3 7h6Z"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    type: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>',
+    users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 5a3 3 0 0 1 0 6M22 20c0-2.8-1.8-5-4.5-5.7"/></svg>',
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>'
+  };
+
+  const STUDY_ITEMS = [
+    { atlas: 'licoes', title: 'Lições (01–04)', sub: 'Resumo, alertas de banca e leitura', icon: 'book', tone: '' },
+    { atlas: 'midia', title: 'Textos & Áudio TTS', sub: 'Leitura guiada por voz offline', icon: 'headphones', tone: 'is-teal' },
+    { atlas: 'altar', title: 'Altar & Ofertas', sub: 'Diagrama do Tabernáculo e tabela', icon: 'layers', tone: '' },
+    { atlas: 'tipologia', title: 'Tipologia em Cristo', sub: 'Animais e elementos de Manjares', icon: 'spark', tone: '' },
+    { atlas: 'adoracao', title: '6×4 Adoração (L2×L4)', sub: 'Comparação Levítico × Malaquias', icon: 'scale', tone: 'is-teal' },
+    { atlas: 'timeline', title: 'Linha do Tempo', sub: 'Levítico e período pós-exílio', icon: 'clock', tone: 'is-teal' },
+    { atlas: 'glossario', title: 'Glossário (Heb/Gr)', sub: 'Wayyiqra, Olah, Malakhyah…', icon: 'type', tone: '' },
+    { atlas: 'autores', title: 'Autores & Refs', sub: 'Comentaristas citados na apostila', icon: 'users', tone: '' },
+    { atlas: 'alertas', title: 'Alertas de Banca', sub: 'Pegadinhas e conferências', icon: 'alert', tone: 'is-bad' }
+  ];
+
+  let activeBottomKey = 'hoje';
+  let ignoringObserver = false;
+  let rafQueued = false;
+  let homeSection = null;
+  let bottomNav = null;
+  let sheetBackdrop = null;
+  let sheetTitle = null;
+  let sheetList = null;
+
+  function dateKeyFromDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function loadDays() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(DAYS_KEY) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveDays(days) {
+    try {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 35);
+      const minKey = dateKeyFromDate(cutoff);
+      const clean = {};
+      Object.keys(days).forEach((k) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= minKey) {
+          clean[k] = Math.max(0, Math.floor(Number(days[k]) || 0));
+        }
+      });
+      localStorage.setItem(DAYS_KEY, JSON.stringify(clean));
+    } catch (_) { /* noop */ }
+  }
+
+  function syncDaysWithState(state) {
+    const today = U.todayKey();
+    const days = loadDays();
+
+    const isFreshReset =
+      state.xp === 0 &&
+      state.totalAnswered === 0 &&
+      state.goalDone === 0 &&
+      (!state.readLessons || state.readLessons.length === 0) &&
+      (!state.scheduleDone || state.scheduleDone.length === 0) &&
+      (!state.examHistory || state.examHistory.length === 0) &&
+      Object.keys(state.srs || {}).length === 0;
+
+    if (isFreshReset) {
+      try { localStorage.removeItem(DAYS_KEY); } catch (_) { /* noop */ }
+      return {};
+    }
+
+    const doneToday = Math.max(0, Number(state.goalDone) || 0);
+    if (doneToday > 0 || (days[today] || 0) > 0) {
+      days[today] = Math.max(days[today] || 0, doneToday);
+      saveDays(days);
+    }
+    return days;
+  }
+
+  function getLast7Days() {
+    const list = [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      list.push({
+        key: dateKeyFromDate(d),
+        dayNum: d.getDate(),
+        letter: WEEK_LETTERS[d.getDay()],
+        isToday: i === 0
+      });
+    }
+    return list;
+  }
+
+  function getCountdownText(rawDate) {
+    const m = String(rawDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return { text: 'Definir data da prova', configured: false };
+    const targetDay = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const now = new Date();
+    const todayDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((targetDay.getTime() - todayDay.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays > 1) return { text: `Faltam ${diffDays} dias`, configured: true };
+    if (diffDays === 1) return { text: 'Falta 1 dia!', configured: true };
+    if (diffDays === 0) return { text: 'Dia da prova!', configured: true };
+    return { text: 'Prova realizada', configured: true };
+  }
+
+  function countSrsDue(state) {
+    const today = U.todayKey();
+    const srs = state.srs || {};
+    const fast = (D.FLASHCARDS || []).filter((c) => (srs[c.id]?.due || today) <= today).length;
+    const quiz = (D.QUESTIONS || []).filter((q) => (srs[`QFC_${q.id}`]?.due || today) <= today).length;
+    return { fast, quiz };
+  }
+
+  function setBottomCurrent(key) {
+    activeBottomKey = key;
+    if (!bottomNav) return;
+    U.$$('.hn-nav-btn[data-hn]', bottomNav).forEach((btn) => {
+      if (btn.dataset.hn === key) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+
+  function mapOriginalTabToBottom(tabId) {
+    if (tabId === 'estudo') return 'estudar';
+    if (tabId === 'quiz') return 'quiz';
+    if (tabId === 'prova') return 'prova';
+    return 'mais'; // jogo, erros, plano
+  }
+
+  function openOriginalTab(tabId) {
+    closeSheet();
+    ignoringObserver = true;
+    if (homeSection) homeSection.classList.add('hidden');
+    document.body.classList.remove('tab-hoje-active');
+
+    const legacyBtn = U.$(`#nav-dock .nav-btn[data-tab="${tabId}"]`);
+    if (legacyBtn) {
+      legacyBtn.click();
+    } else {
+      ORIGINAL_TABS.forEach((name) => {
+        U.$(`#tab-${name}`)?.classList.toggle('hidden', name !== tabId);
+      });
+    }
+    setBottomCurrent(mapOriginalTabToBottom(tabId));
+    queueMicrotask(() => { ignoringObserver = false; });
+  }
+
+  function showHoje() {
+    closeSheet();
+    ignoringObserver = true;
+
+    // Aciona #tab-estudo por 1 frame síncrono p/ o app.js pausar timer de jogos se ativo
+    const safeBtn = U.$('#nav-dock .nav-btn[data-tab="estudo"]');
+    if (safeBtn) safeBtn.click();
+
+    ORIGINAL_TABS.forEach((name) => {
+      U.$(`#tab-${name}`)?.classList.add('hidden');
+    });
+    if (homeSection) homeSection.classList.remove('hidden');
+    document.body.classList.add('tab-hoje-active');
+    setBottomCurrent('hoje');
+    renderHoje();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    queueMicrotask(() => { ignoringObserver = false; });
+  }
+
+  function openAtlasModule(atlasId) {
+    openOriginalTab('estudo');
+    const subBtn = U.$(`.subrail [data-atlas="${atlasId}"]`);
+    if (subBtn) {
+      subBtn.click();
+      subBtn.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openFlashSRS() {
+    openOriginalTab('quiz');
+    U.$('[data-qmode="flash"]')?.click();
+    U.$('[data-fcsource="fast"]')?.click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openQuizAll() {
+    const cf = U.$('#chapterFilter');
+    if (cf && cf.value !== 'all') {
+      cf.value = 'all';
+      cf.dispatchEvent(new Event('change'));
+    }
+    openOriginalTab('quiz');
+    U.$('[data-qmode="mc"]')?.click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openLesson(id) {
+    openAtlasModule('licoes');
+    const btn = U.$(`#chaptersGrid [data-open-lesson="${id}"]`);
+    if (btn) btn.click();
+  }
+
+  function openSheet(kind) {
+    if (!sheetBackdrop || !sheetTitle || !sheetList) return;
+    const state = S.load();
+    const errCount = Object.keys(state.errors || {}).length;
+
+    let items = [];
+    if (kind === 'estudar') {
+      sheetTitle.textContent = 'Estudar — Módulos';
+      items = STUDY_ITEMS.map((it) => ({
+        title: it.title,
+        sub: it.sub,
+        icon: it.icon,
+        tone: it.tone,
+        badge: '',
+        run: () => openAtlasModule(it.atlas)
+      }));
+    } else {
+      sheetTitle.textContent = 'Mais opções';
+      items = [
+        {
+          title: 'Caderno de Erros',
+          sub: errCount ? `${errCount} erro${errCount === 1 ? '' : 's'} ativo${errCount === 1 ? '' : 's'} para revisar` : 'Nenhum erro ativo — ótimo trabalho!',
+          icon: 'alert',
+          tone: errCount ? 'is-bad' : 'is-ok',
+          badge: errCount ? String(errCount) : '',
+          run: () => openOriginalTab('erros')
+        },
+        {
+          title: 'Jogos de Fixação',
+          sub: 'Associação de Pares e Ordem Cronológica',
+          icon: 'game',
+          tone: 'is-teal',
+          badge: '',
+          run: () => openOriginalTab('jogo')
+        },
+        {
+          title: 'Plano, Medalhas & Backup',
+          sub: 'Cronograma, preferências, JSON e diagnóstico PWA',
+          icon: 'calendar',
+          tone: '',
+          badge: '',
+          run: () => openOriginalTab('plano')
+        },
+        {
+          title: 'Seu Progresso Local',
+          sub: 'Resumo rápido do perfil offline',
+          icon: 'user',
+          tone: '',
+          badge: '',
+          run: () => {
+            closeSheet();
+            U.$('#btnAccount')?.click();
+          }
+        }
+      ];
+    }
+
+    sheetList.innerHTML = items.map((it, i) => `
+      <button type="button" class="hn-sheet-item" data-hn-sheet="${i}">
+        <span class="hn-quick-ico ${it.tone}">${ICONS[it.icon] || ICONS.book}</span>
+        <span class="hn-sheet-item-copy">
+          <span class="hn-sheet-item-title">${U.escapeHtml(it.title)}</span>
+          <span class="hn-sheet-item-sub">${U.escapeHtml(it.sub)}</span>
+        </span>
+        ${it.badge ? `<span class="chip bad">${U.escapeHtml(it.badge)}</span>` : '<span class="hn-sheet-arrow" aria-hidden="true">›</span>'}
+      </button>
+    `).join('');
+
+    U.$$('[data-hn-sheet]', sheetList).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.hnSheet);
+        if (items[idx]) items[idx].run();
+      });
+    });
+
+    sheetBackdrop.classList.add('is-open');
+    sheetBackdrop.setAttribute('aria-hidden', 'false');
+    U.$('#hnSheetClose')?.focus();
+  }
+
+  function closeSheet() {
+    if (!sheetBackdrop) return;
+    sheetBackdrop.classList.remove('is-open');
+    sheetBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  function renderHoje() {
+    if (!homeSection) return;
+    const state = S.load();
+    const days = syncDaysWithState(state);
+    const week = getLast7Days();
+    const lessons = D.LESSONS || [];
+    const sched = D.SCHEDULE_ITEMS || [];
+    const totalQ = (D.QUESTIONS || []).length;
+
+    const goal = Math.max(1, Number(state.prefs?.dailyGoal) || 10);
+    const done = Math.max(0, Number(state.goalDone) || 0);
+    const pct = Math.min(1, done / goal);
+    const offset = (RING_CIRC * (1 - pct)).toFixed(2);
+    const goalHit = done >= goal;
+
+    const lvl = S.getLevelInfo(state.xp);
+    const ready = S.getReadiness(state, lessons.length, sched.length);
+    const errCount = Object.keys(state.errors || {}).length;
+    const readCount = (state.readLessons || []).length;
+    const srsDue = countSrsDue(state);
+    const cd = getCountdownText(state.prefs?.examDate);
+
+    // Atualiza badge vermelho na aba "Mais"
+    const moreBadge = U.$('#hnMoreBadge');
+    if (moreBadge) {
+      moreBadge.textContent = String(errCount);
+      moreBadge.classList.toggle('hidden', errCount === 0);
+    }
+
+    const nextUnread = lessons.find((l) => !(state.readLessons || []).includes(l.id)) || lessons[0];
+    const studySub = readCount >= lessons.length && lessons.length > 0
+      ? `${readCount}/${lessons.length} lidas ✓`
+      : `${readCount}/${lessons.length} lidas • L${nextUnread ? nextUnread.numero : '01'}`;
+
+    const goalMsg = goalHit
+      ? 'Meta diária concluída! Continue firme para o vestibular.'
+      : `Faltam ${goal - done} quest${goal - done === 1 ? 'ão' : 'ões'} para bater a meta de hoje.`;
+
+    homeSection.innerHTML = `
+      <div class="hn-home">
+        <div class="hn-hero">
+          <div class="hn-top-row">
+            <button type="button" class="hn-pill is-btn${cd.configured ? '' : ' is-gold'}" id="hnCountdownBtn">
+              ${U.escapeHtml(cd.text)}
+            </button>
+            <span class="hn-pill is-gold">Sequência: ${state.streak || 0}</span>
+          </div>
+
+          <div class="hn-main-goal">
+            <div class="hn-ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(done, goal)}" aria-label="Progresso da meta diária">
+              <svg class="hn-ring-svg" viewBox="0 0 108 108" aria-hidden="true">
+                <circle class="hn-ring-track" cx="54" cy="54" r="${RING_RADIUS}"></circle>
+                <circle class="hn-ring-fill${goalHit ? ' is-done' : ''}" cx="54" cy="54" r="${RING_RADIUS}"
+                  stroke-dasharray="${RING_CIRC.toFixed(2)}"
+                  stroke-dashoffset="${offset}"></circle>
+              </svg>
+              <div class="hn-ring-center">
+                <span class="hn-ring-val">${done}/${goal}</span>
+                <span class="hn-ring-sub">${goalHit ? 'Meta ✓' : 'Hoje'}</span>
+              </div>
+            </div>
+
+            <div class="hn-goal-info">
+              <h1>Arena do Altar</h1>
+              <p class="hn-goal-desc">${U.escapeHtml(goalMsg)}</p>
+              <div class="hn-xp-line">
+                <strong>Nível ${lvl.level} • ${U.escapeHtml(lvl.rank)}</strong>
+                <span>${lvl.xp} XP</span>
+              </div>
+              <div class="hn-mini-track" aria-hidden="true">
+                <div class="hn-mini-fill${goalHit ? ' is-done' : ''}" style="width:${lvl.pct}%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hn-week" aria-label="Atividade dos últimos 7 dias">
+            ${week.map((w) => {
+              const count = days[w.key] || 0;
+              const cls = ['hn-day'];
+              if (w.isToday) cls.push('is-today');
+              if (count >= goal) cls.push('is-hit');
+              else if (count > 0) cls.push('is-active');
+              return `
+                <div class="${cls.join(' ')}" title="${w.key}: ${count} questões">
+                  <span class="hn-day-lbl">${w.letter}</span>
+                  <span class="hn-day-dot">${count >= goal ? '✓' : w.dayNum}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="hn-srs-card">
+          <div class="hn-srs-copy">
+            <span class="hn-srs-kicker">Revisão SRS (Leitner)</span>
+            <span class="hn-srs-title">${srsDue.fast > 0 ? `${srsDue.fast} card${srsDue.fast === 1 ? '' : 's'} rápido${srsDue.fast === 1 ? '' : 's'} p/ hoje` : 'Cards rápidos em dia!'}</span>
+            <span class="hn-srs-sub">${srsDue.quiz} ${srsDue.quiz === 1 ? 'questão do Quiz pendente' : 'questões do Quiz pendentes'} para revisão.</span>
+          </div>
+          <button type="button" class="btn btn-teal btn-sm" id="hnBtnSrs">${srsDue.fast > 0 ? 'Revisar agora →' : 'Abrir cards'}</button>
+        </div>
+
+        <div class="hn-quick-grid">
+          <button type="button" class="hn-quick" id="hnQuickStudy">
+            <span class="hn-quick-ico">${ICONS.book}</span>
+            <span class="hn-quick-title">Continuar estudo</span>
+            <span class="hn-quick-sub">${U.escapeHtml(studySub)}</span>
+          </button>
+
+          <button type="button" class="hn-quick" id="hnQuickQuiz">
+            <span class="hn-quick-ico is-teal">${ICONS.quiz}</span>
+            <span class="hn-quick-title">Praticar Quiz</span>
+            <span class="hn-quick-sub">${totalQ} questões (L01–04)</span>
+          </button>
+
+          <button type="button" class="hn-quick" id="hnQuickErrors">
+            <span class="hn-quick-ico ${errCount > 0 ? 'is-bad' : 'is-ok'}">${ICONS.alert}</span>
+            <span class="hn-quick-title">Caderno de Erros</span>
+            <span class="hn-quick-sub">${errCount > 0 ? `${errCount} p/ corrigir` : 'Zerado ✓'}</span>
+          </button>
+
+          <button type="button" class="hn-quick" id="hnQuickExam">
+            <span class="hn-quick-ico">${ICONS.prova}</span>
+            <span class="hn-quick-title">Simulado</span>
+            <span class="hn-quick-sub">${state.savedExam ? 'Retomar salvo' : '10, 20 ou 30 questões'}</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="margin-bottom:6px;">
+            <div>
+              <h3>Prontidão para a Prova</h3>
+              <p class="section-lead">Levítico &amp; Malaquias • Lições 01 a 04</p>
+            </div>
+            <span class="chip ${ready >= 75 ? 'ok' : ready >= 40 ? 'gold' : 'teal'}">${ready}% pronto</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:6px;">
+            <div class="progress-fill" style="width:${ready}%;"></div>
+          </div>
+          <div class="hn-lessons">
+            ${lessons.map((l) => {
+              const isRead = (state.readLessons || []).includes(l.id);
+              const st = (state.chapterStats || {})[l.id] || { answered: 0, correct: 0 };
+              const acc = st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : (isRead ? 100 : 0);
+              const metaTxt = st.answered > 0 ? `${acc}% acertos` : (isRead ? '✓ Lida' : 'Não lida');
+              return `
+                <button type="button" class="hn-lesson-row" data-hn-lesson="${U.escapeHtml(l.id)}">
+                  <span class="hn-lesson-main">
+                    <span class="hn-lesson-top">
+                      <span class="hn-lesson-name">L${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.titulo)}</span>
+                      <span class="hn-lesson-meta${isRead && acc >= 75 ? ' is-done' : ''}">${U.escapeHtml(metaTxt)}</span>
+                    </span>
+                    <span class="hn-mini-track">
+                      <span class="hn-mini-fill${isRead && st.answered === 0 ? ' is-done' : acc >= 75 ? ' is-done' : ''}" style="width:${acc}%;"></span>
+                    </span>
+                  </span>
+                  <span class="hn-sheet-arrow" aria-hidden="true">›</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    U.$('#hnCountdownBtn', homeSection)?.addEventListener('click', () => {
+      openOriginalTab('plano');
+      setTimeout(() => {
+        const el = U.$('#examDateInput');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus();
+        }
+      }, 180);
+    });
+    U.$('#hnBtnSrs', homeSection)?.addEventListener('click', openFlashSRS);
+    U.$('#hnQuickStudy', homeSection)?.addEventListener('click', () => {
+      if (nextUnread) openLesson(nextUnread.id);
+      else openAtlasModule('licoes');
+    });
+    U.$('#hnQuickQuiz', homeSection)?.addEventListener('click', openQuizAll);
+    U.$('#hnQuickErrors', homeSection)?.addEventListener('click', () => openOriginalTab('erros'));
+    U.$('#hnQuickExam', homeSection)?.addEventListener('click', () => {
+      openOriginalTab('prova');
+      U.$('[data-pmode="exam"]')?.click();
+    });
+    U.$$('[data-hn-lesson]', homeSection).forEach((btn) => {
+      btn.addEventListener('click', () => openLesson(btn.dataset.hnLesson));
+    });
+  }
+
+  function scheduleRender() {
+    if (rafQueued) return;
+    rafQueued = true;
+    requestAnimationFrame(() => {
+      rafQueued = false;
+      renderHoje();
+    });
+  }
+
+  function mount() {
+    const main = U.$('#main-content');
+    const legacyNav = U.$('#nav-dock');
+    if (!main || !legacyNav) return;
+
+    // Cria #tab-hoje no topo do <main>
+    homeSection = document.createElement('section');
+    homeSection.id = 'tab-hoje';
+    homeSection.setAttribute('role', 'tabpanel');
+    homeSection.setAttribute('aria-label', 'Resumo de hoje');
+    main.insertBefore(homeSection, main.firstChild);
+
+    // Esconde barra antiga (mantida no DOM p/ compatibilidade c/ app.js)
+    legacyNav.classList.add('hn-hidden-legacy');
+
+    // Cria nova barra inferior fixa de 5 abas logo após #nav-dock
+    bottomNav = document.createElement('nav');
+    bottomNav.id = 'hnBottomNav';
+    bottomNav.className = 'hn-bottom-nav';
+    bottomNav.setAttribute('aria-label', 'Navegação principal');
+    bottomNav.innerHTML = `
+      <button type="button" class="hn-nav-btn" data-hn="hoje" aria-current="page">
+        ${ICONS.home}<span>Hoje</span>
+      </button>
+      <button type="button" class="hn-nav-btn" data-hn="estudar" aria-haspopup="dialog">
+        ${ICONS.book}<span>Estudar</span>
+      </button>
+      <button type="button" class="hn-nav-btn" data-hn="quiz">
+        ${ICONS.quiz}<span>Quiz</span>
+      </button>
+      <button type="button" class="hn-nav-btn" data-hn="prova">
+        ${ICONS.prova}<span>Prova</span>
+      </button>
+      <button type="button" class="hn-nav-btn" data-hn="mais" aria-haspopup="dialog">
+        ${ICONS.more}<span>Mais</span>
+        <span class="hn-nav-badge hidden" id="hnMoreBadge">0</span>
+      </button>
+    `;
+    legacyNav.parentNode.insertBefore(bottomNav, legacyNav.nextSibling);
+
+    // Cria Bottom Sheet deslizante
+    sheetBackdrop = document.createElement('div');
+    sheetBackdrop.id = 'hnSheetBackdrop';
+    sheetBackdrop.className = 'hn-sheet-backdrop';
+    sheetBackdrop.setAttribute('role', 'dialog');
+    sheetBackdrop.setAttribute('aria-modal', 'true');
+    sheetBackdrop.setAttribute('aria-hidden', 'true');
+    sheetBackdrop.setAttribute('aria-labelledby', 'hnSheetTitle');
+    sheetBackdrop.innerHTML = `
+      <div class="hn-sheet">
+        <div class="hn-sheet-handle" aria-hidden="true"></div>
+        <div class="hn-sheet-head">
+          <h3 id="hnSheetTitle">Menu</h3>
+          <button type="button" class="icon-btn" id="hnSheetClose" aria-label="Fechar menu">✕</button>
+        </div>
+        <div class="hn-sheet-list" id="hnSheetList"></div>
+      </div>
+    `;
+    document.body.appendChild(sheetBackdrop);
+    sheetTitle = U.$('#hnSheetTitle', sheetBackdrop);
+    sheetList = U.$('#hnSheetList', sheetBackdrop);
+
+    // Eventos da nova barra
+    U.$$('.hn-nav-btn[data-hn]', bottomNav).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.hn;
+        if (key === 'hoje') showHoje();
+        else if (key === 'estudar') openSheet('estudar');
+        else if (key === 'quiz') openOriginalTab('quiz');
+        else if (key === 'prova') openOriginalTab('prova');
+        else if (key === 'mais') openSheet('mais');
+      });
+    });
+
+    // Eventos do Bottom Sheet
+    U.$('#hnSheetClose', sheetBackdrop)?.addEventListener('click', closeSheet);
+    sheetBackdrop.addEventListener('click', (e) => {
+      if (e.target === sheetBackdrop) closeSheet();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sheetBackdrop.classList.contains('is-open')) {
+        e.stopPropagation();
+        closeSheet();
+      }
+    }, true);
+
+    // Observa quando o app.js troca de aba internamente (ex.: "Quiz 01", "Treinar erros")
+    const tabObserver = new MutationObserver(() => {
+      if (ignoringObserver) return;
+      const visible = ORIGINAL_TABS.find((name) => {
+        const el = U.$(`#tab-${name}`);
+        return el && !el.classList.contains('hidden');
+      });
+      if (visible) {
+        homeSection.classList.add('hidden');
+        document.body.classList.remove('tab-hoje-active');
+        closeSheet();
+        setBottomCurrent(mapOriginalTabToBottom(visible));
+      }
+    });
+    ORIGINAL_TABS.forEach((name) => {
+      const el = U.$(`#tab-${name}`);
+      if (el) tabObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+
+    // Observa atualizações de KPIs disparadas por app.js p/ manter Hoje sincronizado
+    const kpiObserver = new MutationObserver(scheduleRender);
+    ['#kpiGoal', '#xpLabel', '#errBadge', '#readCountChip', '#countdownPill'].forEach((sel) => {
+      const el = U.$(sel);
+      if (el) kpiObserver.observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) scheduleRender();
+    });
+    window.addEventListener('focus', scheduleRender);
+
+    // Abre direto na tela "Hoje"
+    showHoje();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mount);
+  } else {
+    mount();
+  }
+})();
