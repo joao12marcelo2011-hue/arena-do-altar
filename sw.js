@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v1.3 — Service Worker Offline-First
+ * Arena do Altar v1.3.1 — Service Worker Offline-First
  * Arquivo: ./sw.js
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v1.3.0';
+const SW_VERSION = 'arena-do-altar-v1.3.1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const PRECACHE_ASSETS = [
   './js/utils.js',
   './js/dados-altar.js',
   './js/questoes.js',
-  './js/textos-estudo.js'
+  './js/textos-estudo.js',
   './js/data.js',
   './js/storage.js',
   './js/cloud-config.js',
@@ -29,7 +29,6 @@ const PRECACHE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SW_VERSION).then(async (cache) => {
-      // Promise.allSettled evita falha total caso um arquivo oscile no 3G/4G
       await Promise.allSettled(
         PRECACHE_ASSETS.map(async (url) => {
           try {
@@ -79,7 +78,6 @@ self.addEventListener('fetch', (event) => {
   const isJson = url.pathname.endsWith('.json');
 
   if (isHtml || isJson) {
-    // Network-first para garantir atualizações rápidas de HTML e textos
     event.respondWith(
       fetch(req)
         .then((resp) => {
@@ -94,7 +92,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate para CSS, JS e assets locais
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
