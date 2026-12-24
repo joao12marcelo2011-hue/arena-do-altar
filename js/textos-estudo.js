@@ -98,15 +98,16 @@
       contexto: 'Promessa messiânica no encerramento do Antigo Testamento.',
       resumo: 'Anuncia o envio de um mensageiro para preparar o caminho diante do Senhor. No Novo Testamento, essa função prepara a chegada de Jesus por meio de João Batista.',
       pontos: [
-        'Relaciona-se diretamente com o significado do próprio nome Malaquias ("meu mensageiro").'
+        'Relaciona-se diretamente com o significado da forma abreviada Maleachy ("meu mensageiro").'
       ]
     },
     'Ml 3.10–11': {
       titulo: 'Malaquias 3.10–11 — Dízimos e Fidelidade',
-      contexto: 'Quarta marca da verdadeira adoração em Malaquias.',
+      contexto: 'Fidelidade financeira ligada à adoração e ao sustento da casa de Deus.',
       resumo: 'Exorta o povo a trazer integralmente os dízimos à casa do tesouro (alfoli), prometendo provisão e proteção contra o devorador aos que agem com obediência e generosidade.',
       pontos: [
-        'Atenção de prova: Ml 3.8–11 trata dos dízimos; Ml 1.6–14 trata das ofertas defeituosas.'
+        'Atenção de prova: Ml 3.8–11 trata dos dízimos; Ml 1.6–14 trata das ofertas defeituosas.',
+        'Promessas em Ml 3.10–12: multiplicação (v. 10), proteção (v. 11) e prosperidade (v. 12).'
       ]
     },
     'Ml 4.2': {
@@ -133,6 +134,22 @@
         'Alerta de banca: a referência correta é Cl 3.17, e não Fp 3.17.'
       ]
     },
+    'Cl 1.20': {
+      titulo: 'Colossenses 1.20 — Paz pelo Sangue da Cruz',
+      contexto: 'Cumprimento neotestamentário da Oferta Pacífica (Lv 3).',
+      resumo: 'Destaca que Deus reconciliou todas as coisas por meio de Cristo, estabelecendo a paz pelo sangue da cruz.',
+      pontos: [
+        'Conecta-se a Ef 2.14 e ao termo hebraico shelami / shalom.'
+      ]
+    },
+    'At 10.25': {
+      titulo: 'Atos 10.25 — Cornélio diante de Pedro',
+      contexto: 'Referência correta de prostração/reverência no encontro de Cornélio com Pedro.',
+      resumo: 'Quando Pedro chega à casa de Cornélio, este se prostra aos seus pés, sendo advertido por Pedro a não adorar um ser humano.',
+      pontos: [
+        'Alerta de banca: não confundir com At 10.45 (que trata do derramamento do Espírito Santo sobre os gentios).'
+      ]
+    },
     'Hb 9.14': {
       titulo: 'Hebreus 9.14 — Sacrifício Perfeito de Cristo',
       contexto: 'Cumprimento do sistema levítico.',
@@ -147,6 +164,14 @@
       resumo: 'Resume que, sob a lei, quase tudo era purificado com sangue e sem derramamento de sangue não havia perdão, apontando para a obra definitiva da cruz.',
       pontos: [
         'Mostra por que os sacrifícios de animais eram sombras temporárias (Hb 10.1–10).'
+      ]
+    },
+    'Hb 10.1–10': {
+      titulo: 'Hebreus 10.1–10 — A Sombra e o Corpo em Cristo',
+      contexto: 'Encerramento da comparação entre o culto levítico e a nova aliança.',
+      resumo: 'Explica que a Lei trazia apenas a sombra dos bens futuros e que o sacrifício de Jesus, realizado uma vez por todas, cumpre plenamente a vontade do Pai.',
+      pontos: [
+        'Base para entender por que Hebreus é chamado por comentaristas de "comentário de Levítico".'
       ]
     },
     'Ef 5.2': {
