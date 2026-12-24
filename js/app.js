@@ -1,5 +1,9 @@
 /* =====================================================================
- * Arena do Altar v1.1 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v1.2 — Controlador Principal (100% Offline-First)
+ * Correções v1.2:
+ *  - Elimina exploits de XP infinito (lições, plano, pares, cronologia, resposta curta e flashcards)
+ *  - Curva de XP integrada com storage.js (rank + nextIn consistentes)
+ *  - Bônus de combo (+5 XP a cada 5 acertos seguidos no Quiz)
  * ===================================================================== */
 (function () {
   'use strict';
@@ -14,7 +18,7 @@
   // Quiz state
   let mcQueue = [];
   let mcIdx = 0;
-  let mcAnsweredMap = {};   // { qId: { selected: [], ok: bool } }
+  let mcAnsweredMap = {};   // { qId: { selected: [], ok: bool, xpEarned: num } }
   let mcOptionOrder = {};   // { qId: [origIdx...] }
   let mcPendingMS = new Set();
   let practiceErrorsOnly = false;
@@ -22,6 +26,7 @@
   // Short answer state
   let shortQueue = [];
   let shortIdx = 0;
+  let shortAnsweredSet = new Set();
 
   // Flashcards state
   let fcSource = 'fast';
@@ -43,7 +48,7 @@
 
   // Exam state
   let examLen = 10;
-  let exam = null; // { questions: [], optOrders: {}, answers: {}, flags: [], cur: 0, remainSec: 900, totalSec: 900, startTs: 0 }
+  let exam = null;
   let examTimerId = null;
   let lastExamResult = null;
   let gabFilter = 'all';
@@ -57,6 +62,21 @@
   // PWA state
   let deferredInstallPrompt = null;
   let swRegistration = null;
+
+  function ensureClaimedToday() {
+    const today = U.todayKey();
+    if (!state.claimed || typeof state.claimed !== 'object') {
+      state.claimed = {
+        lessons: [], schedule: [], quizFirst: [],
+        dailyDate: today, pairRounds: [], chronoRounds: [], shortPaid: []
+      };
+    } else if (state.claimed.dailyDate !== today) {
+      state.claimed.dailyDate = today;
+      state.claimed.pairRounds = [];
+      state.claimed.chronoRounds = [];
+      state.claimed.shortPaid = [];
+    }
+  }
 
   function persist() {
     S.save(state);
@@ -242,11 +262,17 @@
   }
 
   function toggleLessonRead(id) {
+    ensureClaimedToday();
     const idx = state.readLessons.indexOf(id);
     if (idx === -1) {
       state.readLessons.push(id);
-      state.xp += 25;
-      U.toast('Lição marcada como concluída! +25 XP');
+      if (!state.claimed.lessons.includes(id)) {
+        state.claimed.lessons.push(id);
+        state.xp += 25;
+        U.toast('Lição concluída pela 1ª vez! +25 XP');
+      } else {
+        U.toast('Lição marcada como lida.');
+      }
       U.haptic([15, 25, 15], state.prefs.vibrate);
     } else {
       state.readLessons.splice(idx, 1);
@@ -257,11 +283,13 @@
   }
 
   function openLessonModal(id) {
+    ensureClaimedToday();
     const l = D.LESSONS.find((x) => x.id === id);
     if (!l) return;
     if (U.$('#modalLessonKicker')) U.$('#modalLessonKicker').textContent = `Lição ${l.numero} • ${l.livro} • ${l.referencia}`;
     if (U.$('#modalLessonTitle')) U.$('#modalLessonTitle').textContent = l.titulo;
     const isRead = state.readLessons.includes(l.id);
+    const alreadyClaimed = state.claimed.lessons.includes(l.id);
     const body = U.$('#modalLessonBody');
     if (body) {
       body.innerHTML = `
@@ -275,7 +303,7 @@
           ${l.refs.map((r) => `<button type="button" class="ref-chip" data-open-ref="${U.escapeHtml(r)}">${U.escapeHtml(r)}</button>`).join('')}
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary btn-sm" id="modalMarkReadBtn">${isRead ? '✓ Já concluída' : 'Marcar como lida (+25 XP)'}</button>
+          <button type="button" class="btn btn-primary btn-sm" id="modalMarkReadBtn">${isRead ? '✓ Já concluída' : (alreadyClaimed ? 'Marcar como lida' : 'Marcar como lida (+25 XP)')}</button>
           <button type="button" class="btn btn-teal btn-sm" id="modalGoQuizBtn">Treinar Quiz desta lição</button>
         </div>
       `;
@@ -565,17 +593,34 @@
   }
 
   function recordAnswer(qObj, isOk) {
+    ensureClaimedToday();
     state.totalAnswered += 1;
     state.goalDone += 1;
     if (!state.chapterStats[qObj.ch]) state.chapterStats[qObj.ch] = { answered: 0, correct: 0 };
     state.chapterStats[qObj.ch].answered += 1;
+
+    let xpEarned = 0;
+    let comboBonus = false;
 
     if (isOk) {
       state.totalCorrect += 1;
       state.chapterStats[qObj.ch].correct += 1;
       state.streak += 1;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
-      state.xp += 10;
+
+      if (!state.claimed.quizFirst.includes(qObj.id)) {
+        state.claimed.quizFirst.push(qObj.id);
+        xpEarned = 10;
+      } else {
+        xpEarned = 4; // revisão controlada
+      }
+
+      if (state.streak > 0 && state.streak % 5 === 0) {
+        xpEarned += 5;
+        comboBonus = true;
+      }
+
+      state.xp += xpEarned;
       if (state.errors[qObj.id]) delete state.errors[qObj.id];
       U.haptic(15, state.prefs.vibrate);
     } else {
@@ -585,6 +630,7 @@
       U.haptic([30, 30, 30], state.prefs.vibrate);
     }
     persist();
+    return { xpEarned, comboBonus };
   }
 
   function renderMC() {
@@ -656,8 +702,8 @@
             renderMC();
           } else {
             const ok = q.ans.includes(orig);
-            mcAnsweredMap[q.id] = { selected: [orig], ok };
-            recordAnswer(q, ok);
+            const res = recordAnswer(q, ok);
+            mcAnsweredMap[q.id] = { selected: [orig], ok, xpEarned: res.xpEarned, comboBonus: res.comboBonus };
             renderMC();
           }
         });
@@ -668,7 +714,10 @@
       if (ansState) {
         fb.classList.remove('hidden', 'ok', 'bad');
         fb.classList.add(ansState.ok ? 'ok' : 'bad');
-        fb.innerHTML = `<strong>${ansState.ok ? '✓ Resposta correta! (+10 XP)' : '✕ Incorreta — foi para o Caderno de Erros'}</strong><br>${U.escapeHtml(q.exp)}`;
+        const xpTxt = ansState.comboBonus
+          ? `+${ansState.xpEarned} XP (inclui bônus de combo!)`
+          : `+${ansState.xpEarned || 0} XP`;
+        fb.innerHTML = `<strong>${ansState.ok ? `✓ Resposta correta! (${xpTxt})` : '✕ Incorreta — foi para o Caderno de Erros'}</strong><br>${U.escapeHtml(q.exp)}`;
       } else {
         fb.classList.add('hidden');
       }
@@ -685,9 +734,9 @@
     const sel = Array.from(mcPendingMS).sort((a, b) => a - b);
     const tgt = q.ans.slice().sort((a, b) => a - b);
     const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
-    mcAnsweredMap[q.id] = { selected: sel, ok };
+    const res = recordAnswer(q, ok);
+    mcAnsweredMap[q.id] = { selected: sel, ok, xpEarned: res.xpEarned, comboBonus: res.comboBonus };
     mcPendingMS.clear();
-    recordAnswer(q, ok);
     renderMC();
   }
 
@@ -720,6 +769,7 @@
   }
 
   function checkShort() {
+    ensureClaimedToday();
     const s = shortQueue[shortIdx];
     if (!s) return;
     const raw = (U.$('#shortInput')?.value || '').trim();
@@ -732,21 +782,38 @@
       if (aNorm.length >= 4 && U.levenshtein(norm, aNorm) <= 1) return true;
       return false;
     });
-    state.totalAnswered += 1;
-    state.goalDone += 1;
-    if (ok) {
-      state.totalCorrect += 1;
-      state.xp += 12;
-      state.streak += 1;
-      state.bestStreak = Math.max(state.bestStreak, state.streak);
-    } else {
-      state.streak = 0;
+
+    const sid = s.id || `SH_${shortIdx}_${s.ch}`;
+    const alreadySession = shortAnsweredSet.has(sid);
+    let xpMsg = '';
+
+    if (!alreadySession) {
+      shortAnsweredSet.add(sid);
+      state.totalAnswered += 1;
+      state.goalDone += 1;
+      if (ok) {
+        state.totalCorrect += 1;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        if (!state.claimed.shortPaid.includes(sid)) {
+          state.claimed.shortPaid.push(sid);
+          state.xp += 12;
+          xpMsg = ' (+12 XP)';
+        } else {
+          xpMsg = ' (já pontuado hoje)';
+        }
+      } else {
+        state.streak = 0;
+      }
+      persist();
+    } else if (ok) {
+      xpMsg = ' (já respondido)';
     }
-    persist();
+
     if (fb) {
       fb.classList.remove('hidden', 'ok', 'bad');
       fb.classList.add(ok ? 'ok' : 'bad');
-      fb.innerHTML = `<strong>${ok ? '✓ Excelente! (+12 XP)' : '✕ Ainda não.'}</strong> ${U.escapeHtml(s.exp)}`;
+      fb.innerHTML = `<strong>${ok ? `✓ Excelente!${xpMsg}` : '✕ Ainda não.'}</strong> ${U.escapeHtml(s.exp)}`;
     }
   }
 
@@ -794,9 +861,11 @@
   function rateFlash(outcome) {
     const c = fcQueue[fcIdx];
     if (!c) return;
-    S.updateSrs(state, c.id, outcome);
+    const earned = S.updateSrs(state, c.id, outcome);
     persist();
-    if (outcome === 'ok') U.toast('Card avançou de caixa! +5 XP');
+    if (outcome === 'ok') {
+      U.toast(earned > 0 ? `Card avançou de caixa! +${earned} XP` : 'Revisão registrada (XP só quando pendente).');
+    }
     fcIdx = (fcIdx + 1) % Math.max(1, fcQueue.length);
     renderFlash();
   }
@@ -881,12 +950,19 @@
         U.haptic(15, state.prefs.vibrate);
         if (pairMatched.size === total) {
           pausePairsTimer();
-          state.xp += 20;
+          ensureClaimedToday();
+          const rKey = String(pairRound);
+          let xpGain = 5;
+          if (!state.claimed.pairRounds.includes(rKey)) {
+            state.claimed.pairRounds.push(rKey);
+            xpGain = 20;
+          }
+          state.xp += xpGain;
           const prevBest = state.pairBest[pairRound];
           if (!prevBest || pairElapsed < prevBest) state.pairBest[pairRound] = pairElapsed;
           persist();
           if (U.$('#pairBest')) U.$('#pairBest').textContent = `Recorde: ${U.formatTime(state.pairBest[pairRound])}`;
-          U.toast(`Rodada concluída em ${U.formatTime(pairElapsed)}! +20 XP`);
+          U.toast(`Rodada concluída em ${U.formatTime(pairElapsed)}! +${xpGain} XP`);
         }
       } else {
         pairMistakes += 1;
@@ -946,21 +1022,32 @@
   }
 
   function checkChrono() {
+    ensureClaimedToday();
     const okCount = chronoOrder.filter((it, pos) => it.orig === pos).length;
     const allOk = okCount === chronoOrder.length;
     renderChronoList(true);
     const fb = U.$('#chronoFeedback');
+
+    let xpMsg = '';
+    if (allOk) {
+      const rKey = String(chronoRound);
+      if (!state.claimed.chronoRounds.includes(rKey)) {
+        state.claimed.chronoRounds.push(rKey);
+        state.xp += 20;
+        xpMsg = ' +20 XP';
+      } else {
+        xpMsg = ' (rodada já pontuada hoje)';
+      }
+      persist();
+      U.haptic([15, 25, 15], state.prefs.vibrate);
+    }
+
     if (fb) {
       fb.classList.remove('hidden', 'ok', 'bad');
       fb.classList.add(allOk ? 'ok' : 'bad');
       fb.innerHTML = allOk
-        ? `<strong>✓ Ordem perfeita! (${okCount}/${chronoOrder.length}) +20 XP</strong>`
+        ? `<strong>✓ Ordem perfeita! (${okCount}/${chronoOrder.length})${xpMsg}</strong>`
         : `<strong>${okCount}/${chronoOrder.length} na posição correta.</strong> Ajuste os itens em vermelho usando ↑ / ↓.`;
-    }
-    if (allOk) {
-      state.xp += 20;
-      persist();
-      U.haptic([15, 25, 15], state.prefs.vibrate);
     }
   }
 
@@ -1085,7 +1172,9 @@
     const wrong = total - correct;
     const spent = Math.max(1, exam.totalSec - exam.remainSec);
     const grade = Math.round((correct / total) * 100) / 10;
-    state.xp += correct * 10 + 30;
+    // Bônus de conclusão proporcional ao acerto (só ganha bônus se acertar >= 60%)
+    const completionBonus = grade >= 6 ? 25 : 0;
+    state.xp += correct * 8 + completionBonus;
     state.goalDone += total;
     state.savedExam = null;
     state.examHistory.unshift({ date: new Date().toISOString(), total, correct, grade, seconds: spent });
@@ -1240,6 +1329,7 @@
 
   // ==================== PLANO, MEDALHAS, HISTÓRICO & DIAGNÓSTICO ====================
   function renderPlanoTab() {
+    ensureClaimedToday();
     const schedEl = U.$('#scheduleList');
     if (schedEl) {
       schedEl.innerHTML = D.SCHEDULE_ITEMS.map((item) => {
@@ -1257,8 +1347,13 @@
           const idx = state.scheduleDone.indexOf(id);
           if (chk.checked && idx === -1) {
             state.scheduleDone.push(id);
-            state.xp += 15;
-            U.toast('Etapa concluída! +15 XP');
+            if (!state.claimed.schedule.includes(id)) {
+              state.claimed.schedule.push(id);
+              state.xp += 15;
+              U.toast('Etapa concluída! +15 XP');
+            } else {
+              U.toast('Etapa remarcada.');
+            }
           } else if (!chk.checked && idx !== -1) {
             state.scheduleDone.splice(idx, 1);
           }
@@ -1407,12 +1502,10 @@
 
   // ==================== BIND DE EVENTOS ====================
   function bindEvents() {
-    // Tabs principais
     U.$$('.nav-btn[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Sub-tabs do Estudo
     U.$$('.subrail [data-atlas]').forEach((btn) => {
       btn.addEventListener('click', () => switchAtlas(btn.dataset.atlas));
     });
@@ -1699,6 +1792,7 @@
       if (!window.confirm('Apagar todo o seu progresso salvo neste aparelho? Essa ação não pode ser desfeita.')) return;
       state = S.resetAll();
       mcAnsweredMap = {};
+      shortAnsweredSet.clear();
       practiceErrorsOnly = false;
       persist();
       applyPrefs();
@@ -1733,33 +1827,6 @@
         location.reload();
       }
     });
-
-
-    // Curva progressiva de níveis (muito mais difícil de upar rápido)
-const LEVEL_THRESHOLDS = [
-  0,      // Nível 1: Iniciante do Altar
-  250,    // Nível 2: Ouvinte Fiel
-  650,    // Nível 3: Estudante da Lei
-  1250,   // Nível 4: Levita em Treino
-  2100,   // Nível 5: Escriba Fiel
-  3200,   // Nível 6: Guardião da Aliança
-  4600,   // Nível 7: Mestre das Ofertas
-  6400,   // Nível 8: Doutor da Palavra
-  8600,   // Nível 9: Sacerdote do Estudo
-  11500   // Nível 10: Campeão do Altar
-];
-
-function getLevelInfo(totalXp) {
-  const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
-  let level = 1;
-  for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
-    if (xp >= LEVEL_THRESHOLDS[i]) level = i + 1;
-  }
-  const currentFloor = LEVEL_THRESHOLDS[level - 1] || 0;
-  const nextCeil = LEVEL_THRESHOLDS[level] || (currentFloor + 3500);
-  const pct = Math.min(100, Math.round(((xp - currentFloor) / (nextCeil - currentFloor)) * 100));
-  return { level, xp, currentFloor, nextCeil, missing: Math.max(0, nextCeil - xp), pct };
-}
 
     // Fechar modal com Esc
     document.addEventListener('keydown', (e) => {
