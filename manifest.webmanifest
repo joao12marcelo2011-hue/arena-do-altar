@@ -1,0 +1,32 @@
+{
+  "name": "Arena do Altar — Vestibular Bíblico 2027",
+  "short_name": "Arena do Altar",
+  "description": "Plataforma 100% offline-first de estudo, quiz, jogos e simulado de Levítico & Malaquias (25º Congresso de Adolescentes • IEADPE · COUADEPE).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B1324",
+  "theme_color": "#0B1324",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

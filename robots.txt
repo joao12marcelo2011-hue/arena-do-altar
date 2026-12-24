@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://joao12marcelo2011-hue.github.io/arena-do-altar/sitemap.xml
