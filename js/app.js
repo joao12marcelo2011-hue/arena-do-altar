@@ -6,6 +6,7 @@
  *  - Resposta curta sem spoiler no 1º erro + Revelar consistente
  *  - Botão de lição lida sincronizado sem resetar scroll do modal
  *  - Grade 2×2 simétrica nos botões do Tabernáculo
+ *  - Embaralhamento A–D ativado por padrão (shuffleOpts = true)
  * ===================================================================== */
 (function () {
   'use strict';
@@ -2422,6 +2423,10 @@
   function boot() {
     ensureToday();
     syncInitialTheme();
+    if (typeof state.prefs.shuffleOpts !== 'boolean') {
+      state.prefs.shuffleOpts = true;
+      safeSave();
+    }
     applyPrefs();
     renderHeaderKPIs();
     populateChapterFilters();
