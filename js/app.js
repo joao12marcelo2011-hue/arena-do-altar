@@ -4,6 +4,7 @@
  *  - Elimina exploits de XP infinito (lições, plano, pares, cronologia, resposta curta e flashcards)
  *  - Curva de XP integrada com storage.js (rank + nextIn consistentes)
  *  - Bônus de combo (+5 XP a cada 5 acertos seguidos no Quiz)
+ *  - Modal de referências integrado com js/textos-estudo.js
  * ===================================================================== */
 (function () {
   'use strict';
@@ -327,10 +328,29 @@
   }
 
   function openRefModal(ref) {
-    const text = D.BIBLICAL_REFS[ref] || 'Referência citada na apostila oficial — confira o texto completo na Bíblia ARC.';
-    if (U.$('#modalRefTitle')) U.$('#modalRefTitle').textContent = ref;
-    if (U.$('#modalRefBody')) {
-      U.$('#modalRefBody').innerHTML = `<div class="study-block"><p>${U.escapeHtml(text)}</p></div>`;
+    const rich = window.ALTAR_TEXTOS && window.ALTAR_TEXTOS[ref];
+    if (U.$('#modalRefTitle')) U.$('#modalRefTitle').textContent = rich ? rich.titulo : ref;
+    const body = U.$('#modalRefBody');
+    if (!body) return;
+
+    if (rich) {
+      body.innerHTML = `
+        <div class="study-block">
+          <h4>Contexto</h4>
+          <p>${U.escapeHtml(rich.contexto)}</p>
+        </div>
+        <div class="study-block">
+          <h4>Síntese para Estudo</h4>
+          <p>${U.escapeHtml(rich.resumo)}</p>
+        </div>
+        <div class="study-block" style="margin-bottom:0;">
+          <h4>Pontos-Chave de Prova</h4>
+          <ul>${rich.pontos.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
+        </div>
+      `;
+    } else {
+      const text = D.BIBLICAL_REFS[ref] || 'Referência citada na apostila oficial — confira na sua Bíblia de estudo.';
+      body.innerHTML = `<div class="study-block"><p>${U.escapeHtml(text)}</p></div>`;
     }
     U.openModal('#modalRef');
   }
