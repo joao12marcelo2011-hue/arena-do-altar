@@ -1,8 +1,8 @@
 /* =====================================================================
  * Arena do Altar v1.2 — Service Worker Offline-First
- * Arquivo: ./sw.js
+ * Arquivo: ./sw.js  (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v1.2.0';
+const SW_VERSION = 'arena-do-altar-v1.2.1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const PRECACHE_ASSETS = [
   './js/utils.js',
   './js/dados-altar.js',
   './js/questoes.js',
+  './js/questoes-extras.js',
   './js/data.js',
   './js/storage.js',
   './js/cloud-config.js',
@@ -84,7 +85,6 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.js');
 
   if (isHtml || isCodeOrData) {
-    // Network-first para evitar cache preso (ex.: toast/versão antiga)
     const netReq = req.mode === 'navigate'
       ? req
       : new Request(req.url, { cache: 'no-cache' });
@@ -113,7 +113,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate para ícones e imagens estáticas
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req)
