@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v1.3.1 — Service Worker Offline-First
+ * Arena do Altar v1.2 — Service Worker Offline-First
  * Arquivo: ./sw.js
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v1.3.1';
+const SW_VERSION = 'arena-do-altar-v1.2.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -13,11 +13,11 @@ const PRECACHE_ASSETS = [
   './js/utils.js',
   './js/dados-altar.js',
   './js/questoes.js',
-  './js/textos-estudo.js',
   './js/data.js',
   './js/storage.js',
   './js/cloud-config.js',
   './js/auth-db.js',
+  './js/textos-estudo.js',
   './js/app.js',
   './js/midia.js',
   './data/midia-altar.json',
@@ -74,12 +74,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  const isJson = url.pathname.endsWith('.json');
+  const isHtml =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('/');
+  const isCodeOrData =
+    url.pathname.endsWith('.json') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.js');
 
-  if (isHtml || isJson) {
+  if (isHtml || isCodeOrData) {
+    // Network-first para evitar cache preso (ex.: toast/versão antiga)
+    const netReq = req.mode === 'navigate'
+      ? req
+      : new Request(req.url, { cache: 'no-cache' });
+
     event.respondWith(
-      fetch(req)
+      fetch(netReq)
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
@@ -87,13 +98,24 @@ self.addEventListener('fetch', (event) => {
           }
           return resp;
         })
-        .catch(() => caches.match(req).then((r) => r || (isHtml ? caches.match('./index.html') : undefined)))
+        .catch(() =>
+          caches.match(req, { ignoreSearch: true }).then((cached) => {
+            if (cached) return cached;
+            if (isHtml) {
+              return caches.match('./index.html', { ignoreSearch: true }).then(
+                (fallback) => fallback || new Response('Offline', { status: 503, statusText: 'Offline' })
+              );
+            }
+            return new Response('Offline', { status: 503, statusText: 'Offline' });
+          })
+        )
     );
     return;
   }
 
+  // Stale-while-revalidate para ícones e imagens estáticas
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req)
         .then((resp) => {
           if (resp && resp.ok) {
@@ -102,7 +124,7 @@ self.addEventListener('fetch', (event) => {
           }
           return resp;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response('Offline', { status: 503, statusText: 'Offline' }));
       return cached || networkFetch;
     })
   );
