@@ -1,6 +1,6 @@
 /* =====================================================================
-   Arena do Altar v1.4 — Tela "Hoje" + Navegação 5 abas + Correções UX
-   Arquivo: ./js/hoje-nav.js (100% offline-first, sem inline scripts)
+   Arena do Altar 2.0 — Hoje + 5 Abas + 4 Temas + Duelo Relâmpago (60s)
+   Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
    ===================================================================== */
 (function () {
   'use strict';
@@ -11,10 +11,30 @@
   if (!U || !D || !S) return;
 
   const DAYS_KEY = 'arena_do_altar_days_v1';
+  const THEME_KEY = 'arena_do_altar_theme_v1';
+  const BLITZ_BEST_KEY = 'arena_do_altar_blitz_best_v1';
   const RING_RADIUS = 44;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
   const ORIGINAL_TABS = ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'];
   const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+  const THEMES = [
+    { id: 'dark', label: 'Safira', dot: '#132242', meta: '#0B1324' },
+    { id: 'light', label: 'Pergaminho', dot: '#f5efe1', meta: '#f5efe1' },
+    { id: 'emerald', label: 'Esmeralda', dot: '#123129', meta: '#071612' },
+    { id: 'oled', label: 'Ônix OLED', dot: '#000000', meta: '#000000' }
+  ];
+
+  const DAILY_VERSES = [
+    { text: '“Santos sereis, porque eu, o Senhor, vosso Deus, sou santo.”', ref: 'Levítico 19.2' },
+    { text: '“O fogo arderá continuamente sobre o altar; não se apagará.”', ref: 'Levítico 6.13' },
+    { text: '“Mas para vós que temeis o meu nome nascerá o sol da justiça e salvação trará debaixo das suas asas.”', ref: 'Malaquias 4.2' },
+    { text: '“Trazei todos os dízimos à casa do tesouro, para que haja mantimento na minha casa.”', ref: 'Malaquias 3.10' },
+    { text: '“Porque eu, o Senhor, não mudo; por isso, vós, ó filhos de Jacó, não sois consumidos.”', ref: 'Malaquias 3.6' },
+    { text: '“O filho honra o pai, e o servo, o seu senhor; se eu sou pai, onde está a minha honra?”', ref: 'Malaquias 1.6' },
+    { text: '“Eu sou o Senhor, que vos faço subir da terra do Egito, para que eu seja vosso Deus.”', ref: 'Levítico 11.45' },
+    { text: '“Guardai os meus estatutos e cumpri-os. Eu sou o Senhor, que vos santifico.”', ref: 'Levítico 20.8' }
+  ];
 
   const ICONS = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>',
@@ -32,7 +52,8 @@
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     type: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>',
     users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 5a3 3 0 0 1 0 6M22 20c0-2.8-1.8-5-4.5-5.7"/></svg>',
-    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>'
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
   };
 
   const STUDY_ITEMS = [
@@ -56,11 +77,71 @@
   let sheetTitle = null;
   let sheetList = null;
 
+  // Estado do Duelo Relâmpago (60s)
+  let blitzBackdrop = null;
+  let blitzTimerId = null;
+  let blitzState = null;
+
   function dateKeyFromDate(d) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
+  }
+
+  function getGreeting() {
+    const h = new Date().getHours();
+    if (h < 12) return 'Bom dia';
+    if (h < 18) return 'Boa tarde';
+    return 'Boa noite';
+  }
+
+  function getDailyVerse() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((now - start) / 86400000);
+    return DAILY_VERSES[dayOfYear % DAILY_VERSES.length];
+  }
+
+  function getSavedTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved && THEMES.some((t) => t.id === saved)) return saved;
+    } catch (_) { /* noop */ }
+    return document.documentElement.getAttribute('data-theme') || 'dark';
+  }
+
+  function applyTheme(themeId) {
+    const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
+    document.documentElement.setAttribute('data-theme', t.id);
+    document.body.setAttribute('data-theme', t.id);
+    const meta = U.$('#metaThemeColor');
+    if (meta) meta.setAttribute('content', t.meta);
+    try { localStorage.setItem(THEME_KEY, t.id); } catch (_) { /* noop */ }
+
+    if (homeSection) {
+      U.$$('[data-hn-theme]', homeSection).forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
+      });
+    }
+  }
+
+  function getBlitzBest() {
+    try {
+      return Math.max(0, Number(localStorage.getItem(BLITZ_BEST_KEY)) || 0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function setBlitzBest(score) {
+    try {
+      if (score > getBlitzBest()) {
+        localStorage.setItem(BLITZ_BEST_KEY, String(score));
+        return true;
+      }
+    } catch (_) { /* noop */ }
+    return false;
   }
 
   function loadDays() {
@@ -113,7 +194,6 @@
     return days;
   }
 
-  // Calcula ofensiva real de DIAS seguidos estudando
   function getDayStreak(days) {
     let streak = 0;
     const now = new Date();
@@ -122,8 +202,7 @@
 
     for (let i = startOffset; i < 36; i++) {
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      const key = dateKeyFromDate(d);
-      if ((days[key] || 0) > 0) streak += 1;
+      if ((days[dateKeyFromDate(d)] || 0) > 0) streak += 1;
       else break;
     }
     return streak;
@@ -150,7 +229,7 @@
     const targetDay = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     const now = new Date();
     const todayDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffDays = Math.round((targetDay.getTime() - todayDay.getTime()) / (1000 * 60 * 60 * 24));
+    const diffDays = Math.round((targetDay.getTime() - todayDay.getTime()) / 86400000);
     if (diffDays > 1) return { text: `Faltam ${diffDays} dias`, configured: true };
     if (diffDays === 1) return { text: 'Falta 1 dia!', configured: true };
     if (diffDays === 0) return { text: 'Dia da prova!', configured: true };
@@ -251,6 +330,180 @@
     if (btn) btn.click();
   }
 
+  /* ==================== DUELO RELÂMPAGO (60s) ==================== */
+  function stopBlitzTimer() {
+    if (blitzTimerId) {
+      clearInterval(blitzTimerId);
+      blitzTimerId = null;
+    }
+  }
+
+  function closeBlitz() {
+    stopBlitzTimer();
+    blitzState = null;
+    if (blitzBackdrop) blitzBackdrop.classList.add('hidden');
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function startBlitz() {
+    const pool = (D.QUESTIONS || []).filter((q) => q && (q.type === 'ME' || q.type === 'VF') && Array.isArray(q.opts) && Array.isArray(q.ans) && q.ans.length === 1);
+    if (pool.length === 0) return;
+
+    blitzState = {
+      pool: shuffleArray(pool),
+      idx: 0,
+      timeLeft: 60,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      combo: 0,
+      maxCombo: 0,
+      locked: false
+    };
+
+    if (!blitzBackdrop) {
+      blitzBackdrop = document.createElement('div');
+      blitzBackdrop.id = 'hnBlitzBackdrop';
+      blitzBackdrop.className = 'modal-backdrop hidden';
+      blitzBackdrop.setAttribute('role', 'dialog');
+      blitzBackdrop.setAttribute('aria-modal', 'true');
+      blitzBackdrop.setAttribute('aria-label', 'Duelo Relâmpago 60 segundos');
+      blitzBackdrop.innerHTML = `
+        <div class="modal-sheet">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Duelo Relâmpago • 60s</span>
+              <h3 id="hnBlitzTitle">Responda rápido!</h3>
+            </div>
+            <button type="button" class="icon-btn" id="hnBlitzClose" aria-label="Fechar duelo">✕</button>
+          </div>
+          <div id="hnBlitzBody"></div>
+        </div>
+      `;
+      document.body.appendChild(blitzBackdrop);
+      U.$('#hnBlitzClose', blitzBackdrop)?.addEventListener('click', closeBlitz);
+      blitzBackdrop.addEventListener('click', (e) => {
+        if (e.target === blitzBackdrop) closeBlitz();
+      });
+    }
+
+    blitzBackdrop.classList.remove('hidden');
+    renderBlitzQuestion();
+
+    stopBlitzTimer();
+    blitzTimerId = setInterval(() => {
+      if (!blitzState) return stopBlitzTimer();
+      blitzState.timeLeft -= 1;
+      const pct = Math.max(0, (blitzState.timeLeft / 60) * 100);
+      const fill = U.$('#hnBlitzFill', blitzBackdrop);
+      const timeEl = U.$('#hnBlitzTime', blitzBackdrop);
+      if (fill) fill.style.width = `${pct}%`;
+      if (timeEl) timeEl.textContent = `${Math.max(0, blitzState.timeLeft)}s`;
+
+      if (blitzState.timeLeft <= 0) {
+        stopBlitzTimer();
+        renderBlitzSummary();
+      }
+    }, 1000);
+  }
+
+  function renderBlitzQuestion() {
+    if (!blitzState || !blitzBackdrop) return;
+    const q = blitzState.pool[blitzState.idx % blitzState.pool.length];
+    const body = U.$('#hnBlitzBody', blitzBackdrop);
+    const pct = Math.max(0, (blitzState.timeLeft / 60) * 100);
+    const comboTxt = blitzState.combo >= 2 ? `Combo ×${Math.min(4, blitzState.combo)}` : 'Sem combo';
+
+    body.innerHTML = `
+      <div class="quiz-head" style="margin-bottom:4px;">
+        <div class="btn-row">
+          <span class="chip gold" id="hnBlitzScore">${blitzState.score} pts</span>
+          <span class="chip teal">${comboTxt}</span>
+        </div>
+        <span class="chip ${blitzState.timeLeft <= 10 ? 'bad' : 'ok'}" id="hnBlitzTime">${blitzState.timeLeft}s</span>
+      </div>
+      <div class="hn-blitz-timer"><div class="hn-blitz-timer-fill" id="hnBlitzFill" style="width:${pct}%;"></div></div>
+      <p class="readable" style="margin-bottom:10px;font-weight:600;">${U.escapeHtml(q.q)}</p>
+      <div class="opts-list">
+        ${q.opts.map((opt, i) => `
+          <button type="button" class="opt-btn" data-blitz-opt="${i}">${U.escapeHtml(opt)}</button>
+        `).join('')}
+      </div>
+    `;
+
+    U.$$('[data-blitz-opt]', body).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!blitzState || blitzState.locked) return;
+        blitzState.locked = true;
+        const chosen = Number(btn.dataset.blitzOpt);
+        const right = q.ans[0];
+
+        if (chosen === right) {
+          blitzState.correct += 1;
+          blitzState.combo += 1;
+          blitzState.maxCombo = Math.max(blitzState.maxCombo, blitzState.combo);
+          const mult = Math.min(4, blitzState.combo);
+          blitzState.score += 10 * mult;
+          btn.classList.add('correct');
+        } else {
+          blitzState.wrong += 1;
+          blitzState.combo = 0;
+          btn.classList.add('wrong');
+          const rightBtn = U.$(`[data-blitz-opt="${right}"]`, body);
+          if (rightBtn) rightBtn.classList.add('correct');
+        }
+
+        const scoreEl = U.$('#hnBlitzScore', blitzBackdrop);
+        if (scoreEl) scoreEl.textContent = `${blitzState.score} pts`;
+
+        setTimeout(() => {
+          if (!blitzState || blitzState.timeLeft <= 0) return;
+          blitzState.idx += 1;
+          blitzState.locked = false;
+          renderBlitzQuestion();
+        }, 420);
+      });
+    });
+  }
+
+  function renderBlitzSummary() {
+    if (!blitzState || !blitzBackdrop) return;
+    const isRecord = setBlitzBest(blitzState.score);
+    const best = getBlitzBest();
+    const body = U.$('#hnBlitzBody', blitzBackdrop);
+    U.$('#hnBlitzTitle', blitzBackdrop).textContent = isRecord ? 'Novo Recorde!' : 'Tempo esgotado!';
+
+    body.innerHTML = `
+      <div class="card card-gold" style="margin-bottom:12px;">
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-lbl">Pontos</span><span class="kpi-val gold">${blitzState.score}</span></div>
+          <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok">${blitzState.correct}</span></div>
+          <div class="kpi"><span class="kpi-lbl">Combo Máx</span><span class="kpi-val teal">×${Math.min(4, Math.max(1, blitzState.maxCombo))}</span></div>
+          <div class="kpi"><span class="kpi-lbl">Recorde</span><span class="kpi-val">${best}</span></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="hnBlitzAgain">Jogar novamente</button>
+        <button type="button" class="btn" id="hnBlitzDone">Voltar para Hoje</button>
+      </div>
+    `;
+
+    U.$('#hnBlitzAgain', body)?.addEventListener('click', startBlitz);
+    U.$('#hnBlitzDone', body)?.addEventListener('click', () => {
+      closeBlitz();
+      renderHoje();
+    });
+  }
+
+  /* ==================== BOTTOM SHEET ==================== */
   function openSheet(kind) {
     if (!sheetBackdrop || !sheetTitle || !sheetList) return;
     const state = S.load();
@@ -270,6 +523,17 @@
     } else {
       sheetTitle.textContent = 'Mais opções';
       items = [
+        {
+          title: 'Duelo Relâmpago (60s)',
+          sub: `Recorde local: ${getBlitzBest()} pts`,
+          icon: 'bolt',
+          tone: '',
+          badge: 'Novo',
+          run: () => {
+            closeSheet();
+            startBlitz();
+          }
+        },
         {
           title: 'Caderno de Erros',
           sub: errCount ? `${errCount} erro${errCount === 1 ? '' : 's'} ativo${errCount === 1 ? '' : 's'} para revisar` : 'Nenhum erro ativo — ótimo trabalho!',
@@ -315,7 +579,7 @@
           <span class="hn-sheet-item-title">${U.escapeHtml(it.title)}</span>
           <span class="hn-sheet-item-sub">${U.escapeHtml(it.sub)}</span>
         </span>
-        ${it.badge ? `<span class="chip bad">${U.escapeHtml(it.badge)}</span>` : '<span class="hn-sheet-arrow" aria-hidden="true">›</span>'}
+        ${it.badge ? `<span class="chip ${it.badge === 'Novo' ? 'gold' : 'bad'}">${U.escapeHtml(it.badge)}</span>` : '<span class="hn-sheet-arrow" aria-hidden="true">›</span>'}
       </button>
     `).join('');
 
@@ -337,23 +601,20 @@
     sheetBackdrop.setAttribute('aria-hidden', 'true');
   }
 
-  // Formata alternativas nos Flashcards "Do Quiz" com quebra de linha
   function formatFlashcardOptions() {
     const el = U.$('#fcFrontText');
     if (!el) return;
     const txt = el.textContent || '';
     if (/\sB\)\s/.test(txt) && !txt.includes('\nB)')) {
-      el.textContent = txt
-        .replace(/\s+(?=[A-D]\)\s)/g, '\n');
+      el.textContent = txt.replace(/\s+(?=[A-D]\)\s)/g, '\n');
     }
   }
 
-  // Atualiza rótulos de versão para v1.4
   function syncVersionLabels() {
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v1.4 Polido';
+    if (diag) diag.textContent = 'v2.0 Santuário';
     const footerStrong = U.$('.site-footer strong');
-    if (footerStrong) footerStrong.textContent = 'Arena do Altar v1.4';
+    if (footerStrong) footerStrong.textContent = 'Arena do Altar 2.0';
   }
 
   function renderHoje() {
@@ -365,6 +626,9 @@
     const lessons = D.LESSONS || [];
     const sched = D.SCHEDULE_ITEMS || [];
     const totalQ = (D.QUESTIONS || []).length;
+    const verse = getDailyVerse();
+    const currentTheme = getSavedTheme();
+    const blitzBest = getBlitzBest();
 
     const goal = Math.max(1, Number(state.prefs?.dailyGoal) || 10);
     const done = Math.max(0, Number(state.goalDone) || 0);
@@ -379,7 +643,6 @@
     const srsDue = countSrsDue(state);
     const cd = getCountdownText(state.prefs?.examDate);
 
-    // Atualiza badge vermelho na aba "Mais"
     const moreBadge = U.$('#hnMoreBadge');
     if (moreBadge) {
       moreBadge.textContent = String(errCount);
@@ -420,7 +683,7 @@
             </div>
 
             <div class="hn-goal-info">
-              <h1>Arena do Altar</h1>
+              <h1>${getGreeting()}!</h1>
               <p class="hn-goal-desc">${U.escapeHtml(goalMsg)}</p>
               <div class="hn-xp-line">
                 <strong>Nível ${lvl.level} • ${U.escapeHtml(lvl.rank)}</strong>
@@ -447,6 +710,28 @@
               `;
             }).join('')}
           </div>
+        </div>
+
+        <div class="hn-daily-strip">
+          <span class="hn-daily-quote">${U.escapeHtml(verse.text)}</span>
+          <span class="hn-daily-ref">Versículo do dia • ${U.escapeHtml(verse.ref)}</span>
+          <div class="hn-theme-swatches" role="group" aria-label="Escolher tema visual">
+            ${THEMES.map((t) => `
+              <button type="button" class="hn-swatch${t.id === currentTheme ? ' is-active' : ''}" data-hn-theme="${t.id}">
+                <span class="hn-swatch-dot" style="background:${t.dot};"></span>
+                <span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="hn-blitz-card">
+          <div class="hn-srs-copy">
+            <span class="hn-srs-kicker" style="color:var(--gold-bright);">Duelo Relâmpago • 60s</span>
+            <span class="hn-srs-title">Teste sua velocidade e combo!</span>
+            <span class="hn-srs-sub">Seu recorde atual: <strong>${blitzBest} pts</strong></span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="hnBtnBlitz">Jogar agora</button>
         </div>
 
         <div class="hn-srs-card">
@@ -540,6 +825,10 @@
         }
       }, 180);
     });
+    U.$$('[data-hn-theme]', homeSection).forEach((btn) => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.hnTheme));
+    });
+    U.$('#hnBtnBlitz', homeSection)?.addEventListener('click', startBlitz);
     U.$('#hnBtnSrs', homeSection)?.addEventListener('click', openFlashSRS);
     U.$('#hnQuickStudy', homeSection)?.addEventListener('click', () => {
       if (nextUnread) openLesson(nextUnread.id);
@@ -570,19 +859,17 @@
     const legacyNav = U.$('#nav-dock');
     if (!main || !legacyNav) return;
 
+    applyTheme(getSavedTheme());
     syncVersionLabels();
 
-    // Cria #tab-hoje no topo do <main>
     homeSection = document.createElement('section');
     homeSection.id = 'tab-hoje';
     homeSection.setAttribute('role', 'tabpanel');
     homeSection.setAttribute('aria-label', 'Resumo de hoje');
     main.insertBefore(homeSection, main.firstChild);
 
-    // Esconde barra antiga
     legacyNav.classList.add('hn-hidden-legacy');
 
-    // Cria nova barra inferior fixa de 5 abas
     bottomNav = document.createElement('nav');
     bottomNav.id = 'hnBottomNav';
     bottomNav.className = 'hn-bottom-nav';
@@ -607,7 +894,6 @@
     `;
     legacyNav.parentNode.insertBefore(bottomNav, legacyNav.nextSibling);
 
-    // Cria Bottom Sheet deslizante
     sheetBackdrop = document.createElement('div');
     sheetBackdrop.id = 'hnSheetBackdrop';
     sheetBackdrop.className = 'hn-sheet-backdrop';
@@ -629,7 +915,6 @@
     sheetTitle = U.$('#hnSheetTitle', sheetBackdrop);
     sheetList = U.$('#hnSheetList', sheetBackdrop);
 
-    // Eventos da nova barra
     U.$$('.hn-nav-btn[data-hn]', bottomNav).forEach((btn) => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.hn;
@@ -641,19 +926,22 @@
       });
     });
 
-    // Eventos do Bottom Sheet
     U.$('#hnSheetClose', sheetBackdrop)?.addEventListener('click', closeSheet);
     sheetBackdrop.addEventListener('click', (e) => {
       if (e.target === sheetBackdrop) closeSheet();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && sheetBackdrop.classList.contains('is-open')) {
-        e.stopPropagation();
-        closeSheet();
+      if (e.key === 'Escape') {
+        if (sheetBackdrop.classList.contains('is-open')) {
+          e.stopPropagation();
+          closeSheet();
+        } else if (blitzBackdrop && !blitzBackdrop.classList.contains('hidden')) {
+          e.stopPropagation();
+          closeBlitz();
+        }
       }
     }, true);
 
-    // Scroll automático para o início da questão ao navegar no Quiz
     ['#btnNextQ', '#btnPrevQ'].forEach((sel) => {
       U.$(sel)?.addEventListener('click', () => {
         setTimeout(() => {
@@ -662,7 +950,6 @@
       });
     });
 
-    // Observa trocas de aba disparadas pelo app.js
     const tabObserver = new MutationObserver(() => {
       if (ignoringObserver) return;
       const visible = ORIGINAL_TABS.find((name) => {
@@ -681,7 +968,6 @@
       if (el) tabObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
 
-    // Observa texto dos Flashcards "Do Quiz" para quebrar linhas nas alternativas
     const fcFront = U.$('#fcFrontText');
     if (fcFront) {
       const fcObserver = new MutationObserver(formatFlashcardOptions);
@@ -689,7 +975,6 @@
       formatFlashcardOptions();
     }
 
-    // Observa atualizações de KPIs p/ manter Hoje sincronizado
     const kpiObserver = new MutationObserver(scheduleRender);
     ['#kpiGoal', '#xpLabel', '#errBadge', '#readCountChip', '#countdownPill'].forEach((sel) => {
       const el = U.$(sel);
@@ -701,7 +986,6 @@
     });
     window.addEventListener('focus', scheduleRender);
 
-    // Abre direto na tela "Hoje"
     showHoje();
   }
 
