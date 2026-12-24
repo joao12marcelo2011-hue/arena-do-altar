@@ -1734,6 +1734,33 @@
       }
     });
 
+
+    // Curva progressiva de níveis (muito mais difícil de upar rápido)
+const LEVEL_THRESHOLDS = [
+  0,      // Nível 1: Iniciante do Altar
+  250,    // Nível 2: Ouvinte Fiel
+  650,    // Nível 3: Estudante da Lei
+  1250,   // Nível 4: Levita em Treino
+  2100,   // Nível 5: Escriba Fiel
+  3200,   // Nível 6: Guardião da Aliança
+  4600,   // Nível 7: Mestre das Ofertas
+  6400,   // Nível 8: Doutor da Palavra
+  8600,   // Nível 9: Sacerdote do Estudo
+  11500   // Nível 10: Campeão do Altar
+];
+
+function getLevelInfo(totalXp) {
+  const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+  let level = 1;
+  for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+    if (xp >= LEVEL_THRESHOLDS[i]) level = i + 1;
+  }
+  const currentFloor = LEVEL_THRESHOLDS[level - 1] || 0;
+  const nextCeil = LEVEL_THRESHOLDS[level] || (currentFloor + 3500);
+  const pct = Math.min(100, Math.round(((xp - currentFloor) / (nextCeil - currentFloor)) * 100));
+  return { level, xp, currentFloor, nextCeil, missing: Math.max(0, nextCeil - xp), pct };
+}
+
     // Fechar modal com Esc
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
