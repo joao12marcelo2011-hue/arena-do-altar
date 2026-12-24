@@ -762,3 +762,70 @@ body.tab-hoje-active .wrap > .hero {
     display: none !important;
   }
 }
+
+/* === Correções pós-vídeo 2.0 === */
+
+/* 4 temas em 1 única linha (sem Ônix OLED órfão) */
+.hn-theme-swatches {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.hn-swatch {
+  justify-content: center;
+  padding: 6px 4px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+.hn-swatch-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+[data-theme="light"] .hn-swatch-dot {
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+/* Remove piscão azul no giro 3D dos Flashcards */
+.flashcard,
+.flashcard-inner,
+.fc-face,
+.fc-front,
+.fc-back {
+  background-color: var(--surface-2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Toast abaixo dos modais/bottom sheets e mais discreto */
+.toast {
+  z-index: 65 !important;
+  top: calc(var(--topbar-h) + 6px) !important;
+  padding: 8px 14px !important;
+  font-size: 0.8rem !important;
+}
+
+/* Barra do Duelo Relâmpago com cor dinâmica (sem arco-íris fixo) */
+.hn-blitz-timer-fill {
+  background: var(--ok);
+  transition: width 0.25s linear, background-color 0.25s ease;
+}
+
+/* Destaque mais nítido no Duelo Relâmpago (especialmente no Pergaminho) */
+#hnBlitzBody .opt-btn.correct {
+  background: var(--ok-bg) !important;
+  border-color: var(--ok) !important;
+  color: var(--ok) !important;
+}
+#hnBlitzBody .opt-btn.wrong {
+  background: var(--bad-bg) !important;
+  border-color: var(--bad) !important;
+  color: var(--bad) !important;
+}
+
+/* Padroniza o botão X no canto superior direito nos modais de Lição/Ref */
+.modal-sheet .card-head > .icon-btn,
+.modal-sheet .modal-close {
+  margin-left: auto;
+}
