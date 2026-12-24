@@ -3,751 +3,1224 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Arena do Altar — Plataforma 100% offline-first (PWA) de estudo, quiz, jogos, flashcards e simulado para o Vestibular Bíblico 2027 (25º Congresso de Adolescentes • IEADPE · COUADEPE): Levítico e Malaquias (Lições 01 a 04).">
-  <meta name="keywords" content="Vestibular Bíblico 2027, Arena do Altar, Levítico, Malaquias, IEADPE, COUADEPE, quiz bíblico, simulado bíblico, estudo bíblico, PWA offline">
-  <meta name="author" content="Arena do Altar — Estudo Independente">
-  <meta name="robots" content="index, follow">
-  <meta name="theme-color" id="metaThemeColor" content="#0B1324">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Arena do Altar — Vestibular Bíblico 2027 (Levítico &amp; Malaquias)</title>
+  <meta name="description" content="Plataforma PWA 100% offline-first para o Vestibular Bíblico 2027 (IEADPE · COUADEPE): lições, Tabernáculo interativo, quiz, flashcards SRS, jogos e simulados de Levítico e Malaquias.">
+  <meta name="theme-color" id="metaThemeColor" content="#080E1B">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Arena do Altar">
-  <meta http-equiv="X-Content-Type-Options" content="nosniff">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-  <link rel="canonical" href="https://joao12marcelo2011-hue.github.io/arena-do-altar/">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="pt_BR">
-  <meta property="og:site_name" content="Arena do Altar">
-  <meta property="og:title" content="Arena do Altar — Vestibular Bíblico 2027 | Levítico &amp; Malaquias">
-  <meta property="og:description" content="Estudo fiel à apostila oficial, diagrama do altar, tipologia em Cristo, glossário hebraico/grego, quiz inteligente, jogos, flashcards SRS e simulado cronometrado 100% offline.">
-  <meta property="og:url" content="https://joao12marcelo2011-hue.github.io/arena-do-altar/">
-  <meta property="og:image" content="https://joao12marcelo2011-hue.github.io/arena-do-altar/assets/og-image.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Arena do Altar — Vestibular Bíblico 2027 | Levítico &amp; Malaquias">
-  <meta name="twitter:description" content="Estude Levítico &amp; Malaquias com quiz, jogos, flashcards e simulado cronometrado 100% offline.">
-  <meta name="twitter:image" content="https://joao12marcelo2011-hue.github.io/arena-do-altar/assets/og-image.png">
-  <title>Arena do Altar — Vestibular Bíblico 2027 | Levítico &amp; Malaquias</title>
+
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700;800&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+
+  <script>
+    (function () {
+      var metas = {
+        dark: '#080E1B',
+        light: '#F5EFE3',
+        emerald: '#07120F',
+        oled: '#000000'
+      };
+      try {
+        var saved = localStorage.getItem('arena_do_altar_theme_v1');
+        var theme = metas[saved] ? saved : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', metas[theme]);
+      } catch (_) {}
+    })();
+  </script>
+
   <link rel="stylesheet" href="./css/estilo.css">
   <link rel="stylesheet" href="./css/midia.css">
   <link rel="stylesheet" href="./css/hoje-nav.css">
-  <link rel="stylesheet" href="./css/extras-v23.css">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "Arena do Altar — Vestibular Bíblico 2027",
-    "url": "https://joao12marcelo2011-hue.github.io/arena-do-altar/",
-    "applicationCategory": "EducationalApplication",
-    "operatingSystem": "All",
-    "inLanguage": "pt-BR",
-    "isAccessibleForFree": true,
-    "description": "Aplicativo offline-first de estudo, quiz, jogos, flashcards e simulado sobre Levítico e Malaquias (Lições 01 a 04).",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
-  }
-  </script>
+
+  <style>
+    /* Estilos escopados do Tabernáculo SVG ilustrado & controles v2.3 */
+    .tabernacle-stage {
+      position: relative;
+      border-radius: 16px;
+      padding: 10px;
+      background:
+        radial-gradient(circle at 31% 48%, rgba(240, 199, 107, 0.14), transparent 36%),
+        radial-gradient(circle at 80% 42%, rgba(235, 118, 52, 0.11), transparent 34%),
+        var(--surface, rgba(255, 255, 255, 0.03));
+      border: 1px solid var(--border, rgba(228, 184, 91, 0.28));
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .tabernacle-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabernacle-svg .altar-pin {
+      cursor: pointer;
+      outline: none;
+    }
+    .tabernacle-svg .altar-pin .pin-halo {
+      fill: rgba(240, 199, 107, 0.18);
+      stroke: rgba(240, 199, 107, 0.45);
+      stroke-width: 1.5;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .tabernacle-svg .altar-pin .pin-core {
+      fill: #12213F;
+      stroke: #E8C068;
+      stroke-width: 2.2;
+      transition: fill 0.2s ease, stroke 0.2s ease;
+    }
+    .tabernacle-svg .altar-pin .pin-num {
+      fill: #F7E4AE;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+    .tabernacle-svg .altar-pin:hover .pin-halo,
+    .tabernacle-svg .altar-pin:focus-visible .pin-halo {
+      fill: rgba(240, 199, 107, 0.34);
+      transform: scale(1.18);
+    }
+    .tabernacle-svg .altar-pin.active .pin-halo {
+      fill: rgba(53, 198, 183, 0.30);
+      stroke: #35C6B7;
+      stroke-width: 2;
+      transform: scale(1.25);
+      animation: altarPinPulse 2s ease-in-out infinite;
+    }
+    .tabernacle-svg .altar-pin.active .pin-core {
+      fill: #E8C068;
+      stroke: #FFF7DF;
+    }
+    .tabernacle-svg .altar-pin.active .pin-num {
+      fill: #0B1426;
+    }
+    .tabernacle-svg .altar-pin:focus-visible .pin-core {
+      stroke: #35C6B7;
+      stroke-width: 3;
+    }
+    @keyframes altarPinPulse {
+      0%, 100% { opacity: 0.72; transform: scale(1.18); }
+      50% { opacity: 1; transform: scale(1.36); }
+    }
+    .tabernacle-svg .tb-label-main {
+      fill: var(--text, #F6F1E6);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-anchor: middle;
+    }
+    .tabernacle-svg .tb-label-sub {
+      fill: var(--muted, #9FB0CE);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 8.8px;
+      font-weight: 600;
+      text-anchor: middle;
+    }
+    .tabernacle-svg .tb-label-zone {
+      fill: var(--gold, #E8C068);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-anchor: middle;
+    }
+    .tabernacle-caption {
+      font-size: 0.78rem;
+      color: var(--muted, #9FB0CE);
+      text-align: center;
+      margin: 6px 0 0;
+    }
+    .altar-pin-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .theme-swatches {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .theme-swatches .seg-btn.is-active {
+      border-color: var(--gold, #E8C068);
+      background: var(--gold-soft, rgba(232, 192, 104, 0.16));
+      color: var(--gold, #E8C068);
+      font-weight: 700;
+    }
+    .ex-trap-btn {
+      white-space: nowrap;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tabernacle-svg .altar-pin.active .pin-halo {
+        animation: none;
+      }
+    }
+  </style>
 </head>
 <body data-theme="dark" data-font="sans">
-  <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
-  <div id="updateBar" class="hidden" role="status" aria-live="polite">
-    <span>Nova versão da Arena do Altar disponível.</span>
+  <!-- Barra de atualização do Service Worker -->
+  <div id="updateBar" class="update-bar hidden" role="status" aria-live="polite">
+    <span>Nova versão da Arena do Altar disponível!</span>
     <div class="btn-row">
-      <button type="button" class="btn btn-sm btn-primary" id="btnApplyUpdate">Atualizar agora</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnApplyUpdate">Atualizar agora</button>
       <button type="button" class="btn btn-sm" id="btnDismissUpdate">Depois</button>
     </div>
   </div>
 
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <div class="brand">
-        <img src="./icon.svg" alt="" class="brand-mark" width="32" height="32">
-        <div class="brand-text">
-          <span class="brand-name">Arena do Altar</span>
-          <span class="brand-sub">Levítico &amp; Malaquias • 2027</span>
+  <div class="app-shell">
+    <!-- ==================== CABEÇALHO & KPIs ==================== -->
+    <header class="topbar">
+      <div class="topbar-main">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+              <rect x="4" y="25" width="28" height="4" rx="1.5" fill="currentColor" opacity="0.9"/>
+              <path d="M9 15h18l-2 10H11L9 15Z" fill="currentColor" opacity="0.72"/>
+              <path d="M8 15c0-2 1.2-3 2.5-3S13 13 13 15M23 15c0-2 1.2-3 2.5-3S28 13 28 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M18 4c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-9Z" fill="#F0C76B"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Arena do Altar</h1>
+            <p class="subtitle">Vestibular Bíblico 2027 · Levítico &amp; Malaquias</p>
+          </div>
         </div>
-      </div>
-      <div class="top-controls">
-        <button type="button" id="btnFontDec" aria-label="Diminuir fonte" title="Diminuir fonte">A−</button>
-        <button type="button" id="btnFontInc" aria-label="Aumentar fonte" title="Aumentar fonte">A+</button>
-        <button type="button" id="btnFontToggle" aria-label="Alternar tipografia serif/sans" title="Alternar fonte de leitura">Aa</button>
-        <button type="button" id="btnThemeToggle" aria-label="Alternar tema claro/escuro" title="Alternar tema">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
-        <button type="button" id="btnAccount" aria-label="Perfil e progresso local" title="Perfil local e backup">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-        </button>
-        <button type="button" id="btnShareApp" aria-label="Compartilhar site" title="Compartilhar Arena do Altar">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
 
-  <div class="wrap">
-    <section class="hero" aria-label="Resumo do progresso">
-      <div class="hero-kicker-row">
-        <span class="kicker">25º Congresso de Adolescentes • IEADPE · COUADEPE</span>
-        <span class="countdown-pill" id="countdownPill">100% Offline • Local</span>
-      </div>
-      <div class="hero-head">
-        <div>
-          <h1>Arena do Altar</h1>
-          <p class="hero-meta">Vestibular Bíblico 2027 • 4 Lições Oficiais • Levítico &amp; Malaquias</p>
-        </div>
-        <div class="lvl-badge">
-          <span class="lvl-lbl">Nível</span>
-          <span class="lvl-val" id="xpLevel">1</span>
-        </div>
-      </div>
-      <div class="xp-strip">
-        <div class="xp-head">
-          <strong class="xp-rank" id="xpRank">Iniciante do Altar</strong>
-          <span class="xp-num" id="xpLabel">0 XP • Prontidão 0%</span>
-        </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xpBarWrap">
-          <div class="progress-fill" id="xpBar"></div>
+        <div class="topbar-actions">
+          <span id="countdownPill" class="chip gold">100% Offline • Local</span>
+          <button type="button" class="btn btn-sm btn-teal hidden" id="btnInstall">Instalar App</button>
+          <button type="button" class="icon-btn" id="btnFontDec" title="Diminuir fonte" aria-label="Diminuir tamanho da fonte">A-</button>
+          <button type="button" class="icon-btn" id="btnFontInc" title="Aumentar fonte" aria-label="Aumentar tamanho da fonte">A+</button>
+          <button type="button" class="icon-btn" id="btnFontToggle" title="Alternar Serif / Sans" aria-label="Alternar tipo de fonte">Aa</button>
+          <button type="button" class="icon-btn" id="btnThemeToggle" title="Trocar tema" aria-label="Trocar tema visual"></button>
+          <button type="button" class="icon-btn" id="btnAccount" title="Conta e backup" aria-label="Abrir conta e backup">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 20c1.8-3.6 5-5 8-5s6.2 1.4 8 5"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnShareApp" title="Compartilhar app" aria-label="Compartilhar Arena do Altar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>
+            </svg>
+          </button>
         </div>
       </div>
-      <div class="kpi-row">
-        <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok" id="kpiCorrect">0</span></div>
-        <div class="kpi"><span class="kpi-lbl">Precisão</span><span class="kpi-val teal" id="kpiAcc">0%</span></div>
-        <div class="kpi"><span class="kpi-lbl">Sequência</span><span class="kpi-val gold" id="kpiStreak">0</span></div>
-        <div class="kpi"><span class="kpi-lbl">Meta Hoje</span><span class="kpi-val" id="kpiGoal">0/10</span></div>
-      </div>
-    </section>
 
-    <nav class="nav-dock" id="nav-dock" role="tablist" aria-label="Seções principais">
+      <!-- Barra de XP & KPIs -->
+      <div class="hero-strip">
+        <div class="xp-box">
+          <div class="xp-top">
+            <div class="xp-level-badge">Nv. <strong id="xpLevel">1</strong></div>
+            <div class="xp-meta">
+              <strong id="xpRank">Iniciante do Pátio</strong>
+              <span id="xpLabel" class="muted">0 XP • Prontidão 0%</span>
+            </div>
+          </div>
+          <div class="progress-track" id="xpBarWrap" role="progressbar" aria-label="Progresso de nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="xpBar" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-val" id="kpiCorrect">0</span>
+            <span class="kpi-lbl">Acertos</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-val teal" id="kpiAcc">0%</span>
+            <span class="kpi-lbl">Precisão</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-val gold" id="kpiStreak">0</span>
+            <span class="kpi-lbl">Sequência</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-val" id="kpiGoal">0/10</span>
+            <span class="kpi-lbl">Meta hoje</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== NAVEGAÇÃO PRINCIPAL ==================== -->
+    <nav class="main-nav" role="tablist" aria-label="Navegação principal">
       <button type="button" class="nav-btn" role="tab" data-tab="estudo" aria-selected="true" aria-controls="tab-estudo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         <span>Estudo</span>
       </button>
       <button type="button" class="nav-btn" role="tab" data-tab="quiz" aria-selected="false" aria-controls="tab-quiz">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
         <span>Quiz</span>
       </button>
       <button type="button" class="nav-btn" role="tab" data-tab="jogo" aria-selected="false" aria-controls="tab-jogo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="18" cy="13" r=".7" fill="currentColor"/></svg>
-        <span>Jogo</span>
+        <span>Jogos</span>
       </button>
       <button type="button" class="nav-btn" role="tab" data-tab="prova" aria-selected="false" aria-controls="tab-prova">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3"/></svg>
-        <span>Prova</span>
+        <span>Simulado</span>
       </button>
       <button type="button" class="nav-btn" role="tab" data-tab="erros" aria-selected="false" aria-controls="tab-erros">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
         <span>Erros</span>
-        <span class="nav-badge hidden" id="errBadge">0</span>
+        <span class="badge hidden" id="errBadge">0</span>
       </button>
       <button type="button" class="nav-btn" role="tab" data-tab="plano" aria-selected="false" aria-controls="tab-plano">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
         <span>Plano</span>
       </button>
     </nav>
 
-    <main id="main-content">
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="app-main">
       <!-- ==================== ABA 1: ESTUDO ==================== -->
-      <section id="tab-estudo" role="tabpanel" aria-label="Estudo oficial">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>Estudo Oficial — Levítico &amp; Malaquias</h2>
-              <p class="section-lead">Conteúdo alinhado à apostila oficial do 25º Congresso de Adolescentes (IEADPE · COUADEPE), com alertas de banca e conferências bíblicas.</p>
-            </div>
-            <span class="chip ok" id="readCountChip">0/4 lidas</span>
-          </div>
+      <section id="tab-estudo" class="tab-panel" role="tabpanel">
+        <!-- Busca global -->
+        <div class="search-card card">
           <div class="search-row">
-            <label for="globalSearchInput" class="sr-only">Pesquisar na apostila</label>
-            <input type="search" id="globalSearchInput" placeholder="Pesquisar: Wayyiqra, 56, Olah, shelami, Malakhyah, massa, Ml 3.10…" autocomplete="off">
+            <label for="globalSearchInput" class="sr-only">Buscar lições, termos do glossário, alertas ou datas</label>
+            <input type="search" id="globalSearchInput" placeholder="Buscar lição, termo hebraico/grego, alerta ou ano…">
             <button type="button" class="btn btn-sm" id="btnClearSearch">Limpar</button>
           </div>
-          <div id="globalSearchResults" class="search-results hidden" aria-live="polite"></div>
+          <div id="globalSearchResults" class="search-results hidden"></div>
+        </div>
 
-          <div class="subrail" role="tablist" aria-label="Módulos do Estudo">
-            <button type="button" class="seg-btn active" data-atlas="licoes">Lições (01–04)</button>
-            <button type="button" class="seg-btn" data-atlas="altar">Altar &amp; Ofertas</button>
-            <button type="button" class="seg-btn" data-atlas="tipologia">Tipologia em Cristo</button>
-            <button type="button" class="seg-btn" data-atlas="adoracao">6×4 Adoração (L2×L4)</button>
-            <button type="button" class="seg-btn" data-atlas="timeline">Linha do Tempo</button>
-            <button type="button" class="seg-btn" data-atlas="glossario">Glossário (Heb/Gr)</button>
-            <button type="button" class="seg-btn" data-atlas="autores">Autores &amp; Refs</button>
-            <button type="button" class="seg-btn" data-atlas="alertas">Alertas de Banca</button>
-            <button type="button" class="seg-btn" data-atlas="midia">Textos &amp; Áudio TTS</button>
-          </div>
+        <!-- Sub-abas do Atlas -->
+        <div class="subrail" role="navigation" aria-label="Subseções de estudo">
+          <button type="button" class="seg-btn active" data-atlas="licoes">Lições</button>
+          <button type="button" class="seg-btn" data-atlas="altar">Tabernáculo &amp; Ofertas</button>
+          <button type="button" class="seg-btn" data-atlas="tipologia">Tipologia &amp; Manjares</button>
+          <button type="button" class="seg-btn" data-atlas="adoracao">Adoração</button>
+          <button type="button" class="seg-btn" data-atlas="timeline">Linha do Tempo</button>
+          <button type="button" class="seg-btn" data-atlas="glossario">Glossário</button>
+          <button type="button" class="seg-btn" data-atlas="autores">Autores</button>
+          <button type="button" class="seg-btn" data-atlas="alertas">Alertas de Banca</button>
+        </div>
 
-          <div id="atlas-licoes" class="atlas-pane">
-            <details class="trap-box">
-              <summary>Números, datas e contagens rápidas (consulta de véspera)</summary>
-              <div class="grid-3" id="keyNumbersGrid" style="margin-top:10px;"></div>
-            </details>
-            <div class="grid-2" id="chaptersGrid">
-              <div class="js-fallback" role="alert">
-                <strong>Os scripts de estudo não carregaram.</strong> Se esta mensagem continuar aparecendo após atualizar a página, confirme no GitHub se a pasta <code>js/</code> (com todos os 13 arquivos <code>.js</code>, incluindo <code>questoes-extras.js</code>, <code>textos-estudo.js</code> e <code>extras-v23.js</code>) e a pasta <code>data/midia-altar.json</code> foram enviadas para a branch <code>main</code>.
-              </div>
-            </div>
-          </div>
-
-          <div id="atlas-altar" class="atlas-pane hidden">
-            <p class="section-lead">Toque nas áreas do Tabernáculo / Altar para ver o significado, os sacrifícios correspondentes e o cumprimento em Cristo.</p>
-            <div class="map-layout">
+        <!-- PANE: Lições -->
+        <div id="atlas-licoes" class="atlas-pane">
+          <div class="card">
+            <div class="card-head">
               <div>
-                <svg class="map-svg" viewBox="0 0 420 330" role="img" aria-label="Diagrama interativo do Tabernáculo e Altar dos Sacrifícios">
-                  <rect x="0" y="0" width="420" height="330" fill="var(--map-bg)"/>
-                  <rect x="28" y="34" width="364" height="222" rx="14" fill="var(--map-land)" stroke="var(--map-land-stroke)" stroke-width="2" stroke-dasharray="6 4"/>
-                  <text x="42" y="56" font-size="11" font-weight="700" fill="var(--muted)" font-family="Inter, sans-serif">PÁTIO EXTERIOR DO TABERNÁCULO</text>
-                  <rect x="52" y="84" width="166" height="122" rx="10" fill="var(--map-water)" stroke="var(--border-strong)" stroke-width="2"/>
-                  <line x1="126" y1="84" x2="126" y2="206" stroke="var(--gold)" stroke-width="3" stroke-dasharray="4 3"/>
-                  <text x="64" y="102" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="Inter, sans-serif">SANTO DOS</text>
-                  <text x="64" y="113" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="Inter, sans-serif">SANTOS</text>
-                  <text x="140" y="102" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="Inter, sans-serif">LUGAR SANTO</text>
-                  <g class="altar-pin" data-place="santo-dos-santos" tabindex="0" role="button" aria-label="Santo dos Santos e Arca da Aliança">
-                    <rect x="68" y="128" width="42" height="44" rx="7" fill="var(--gold-bg-strong)" stroke="var(--gold)" stroke-width="2"/>
-                    <text x="89" y="154" text-anchor="middle" font-size="10" font-weight="800" fill="var(--gold-bright)" font-family="Inter, sans-serif">ARCA</text>
-                  </g>
-                  <g class="altar-pin" data-place="altar-incenso" tabindex="0" role="button" aria-label="Altar do Incenso no Lugar Santo">
-                    <circle cx="174" cy="148" r="24" fill="var(--teal-bg)" stroke="var(--teal)" stroke-width="2"/>
-                    <text x="174" y="145" text-anchor="middle" font-size="9" font-weight="800" fill="var(--teal)" font-family="Inter, sans-serif">INCENSO</text>
-                    <text x="174" y="157" text-anchor="middle" font-size="8" fill="var(--text-soft)" font-family="Inter, sans-serif">Adoração</text>
-                  </g>
-                  <g class="altar-pin active" data-place="altar-holocausto" tabindex="0" role="button" aria-label="Altar de Bronze dos Sacrifícios">
-                    <rect x="256" y="106" width="106" height="84" rx="10" fill="var(--gold-bg-strong)" stroke="var(--gold-bright)" stroke-width="2.5"/>
-                    <text x="309" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="var(--gold-bright)" font-family="Inter, sans-serif">ALTAR DE</text>
-                    <text x="309" y="152" text-anchor="middle" font-size="11" font-weight="800" fill="var(--gold-bright)" font-family="Inter, sans-serif">BRONZE</text>
-                    <text x="309" y="170" text-anchor="middle" font-size="9" fill="var(--text-soft)" font-family="Inter, sans-serif">Lv 1–5 (5 Ofertas)</text>
-                  </g>
-                  <g class="altar-pin" data-place="fora-arraial" tabindex="0" role="button" aria-label="Fora do Arraial — Oferta pelo Pecado">
-                    <rect x="82" y="274" width="256" height="38" rx="19" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="2"/>
-                    <text x="210" y="297" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--bad)" font-family="Inter, sans-serif">FORA DO ARRAIAL — Expiação &amp; Cruz (Lv 4)</text>
-                  </g>
-                  <line x1="218" y1="148" x2="256" y2="148" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="3 3"/>
-                  <line x1="309" y1="190" x2="210" y2="274" stroke="var(--bad)" stroke-width="1.3" stroke-dasharray="4 4" opacity="0.7"/>
-                </svg>
-                <div class="map-place-list" id="altarPinList"></div>
+                <span class="kicker">Números-Chave</span>
+                <h2>Visão Rápida de Prova</h2>
               </div>
-              <div class="map-detail" id="altarDetail"></div>
+              <span class="chip ok" id="readCountChip">0/4 lidas</span>
             </div>
-            <div class="table-wrap" style="margin-top:8px;">
-              <table>
+            <div id="keyNumbersGrid" class="kpi-grid"></div>
+          </div>
+
+          <div id="chaptersGrid" class="cards-grid"></div>
+
+          <!-- Ponto de montagem opcional do módulo de áudios e textos (midia.js) -->
+          <div id="midia-app"></div>
+        </div>
+
+        <!-- PANE: Tabernáculo & Ofertas (NOVO SVG ILUSTRADO) -->
+        <div id="atlas-altar" class="atlas-pane hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Diagrama Interativo • Êx 25–30 · Lv 1–5 · Lv 16 · Hb 13</span>
+                <h2>Planta do Tabernáculo &amp; Pátio Exterior</h2>
+              </div>
+              <span class="chip gold">4 pontos</span>
+            </div>
+
+            <div class="tabernacle-stage">
+              <svg class="tabernacle-svg" viewBox="0 0 860 400" role="group" aria-label="Planta interativa do Tabernáculo com 4 pontos clicáveis">
+                <defs>
+                  <!-- Gradientes de base -->
+                  <linearGradient id="tbGround" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#D7B98A" stop-opacity="0.14"/>
+                    <stop offset="100%" stop-color="#9A7642" stop-opacity="0.08"/>
+                  </linearGradient>
+                  <linearGradient id="tbCampOut" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#5B2C2C" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#28161C" stop-opacity="0.26"/>
+                  </linearGradient>
+                  <linearGradient id="tbTentBg" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#1E1838" stop-opacity="0.92"/>
+                    <stop offset="35%" stop-color="#1B213B" stop-opacity="0.90"/>
+                    <stop offset="100%" stop-color="#121D35" stop-opacity="0.86"/>
+                  </linearGradient>
+                  <linearGradient id="tbGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFE69A"/>
+                    <stop offset="50%" stop-color="#D9A744"/>
+                    <stop offset="100%" stop-color="#9C6E19"/>
+                  </linearGradient>
+                  <linearGradient id="tbBronze" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#E2A46F"/>
+                    <stop offset="52%" stop-color="#A6612B"/>
+                    <stop offset="100%" stop-color="#5F3212"/>
+                  </linearGradient>
+                  <linearGradient id="tbWater" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#6FE5DC"/>
+                    <stop offset="100%" stop-color="#1A7D7D"/>
+                  </linearGradient>
+                  <radialGradient id="tbShekinah" cx="50%" cy="50%" r="55%">
+                    <stop offset="0%" stop-color="#FFE79E" stop-opacity="0.58"/>
+                    <stop offset="55%" stop-color="#E8B84E" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#E8B84E" stop-opacity="0"/>
+                  </radialGradient>
+                  <radialGradient id="tbFireGlow" cx="50%" cy="50%" r="55%">
+                    <stop offset="0%" stop-color="#FFE18A" stop-opacity="0.85"/>
+                    <stop offset="50%" stop-color="#FF7F2A" stop-opacity="0.38"/>
+                    <stop offset="100%" stop-color="#FF5500" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="tbVeil" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2F5CC7"/>
+                    <stop offset="33%" stop-color="#6D379E"/>
+                    <stop offset="66%" stop-color="#B8293A"/>
+                    <stop offset="100%" stop-color="#2F5CC7"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Dimensão superior -->
+                <line x1="176" y1="26" x2="824" y2="26" stroke="#E8C068" stroke-opacity="0.4" stroke-width="1"/>
+                <line x1="176" y1="21" x2="176" y2="31" stroke="#E8C068" stroke-opacity="0.55" stroke-width="1.2"/>
+                <line x1="824" y1="21" x2="824" y2="31" stroke="#E8C068" stroke-opacity="0.55" stroke-width="1.2"/>
+                <text x="500" y="21" class="tb-label-sub" fill="#E8C068">Pátio Exterior · 100 côvados (Oeste ←→ Oriente)</text>
+
+                <!-- ========== ZONA 4: FORA DO ARRAIAL (OESTE) ========== -->
+                <rect x="16" y="42" width="138" height="312" rx="14" fill="url(#tbCampOut)" stroke="#D96B6B" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5"/>
+                <text x="85" y="67" class="tb-label-zone" style="fill:#F29B9B;">EXTERIOR</text>
+
+                <!-- Ilustração: monte e cruz (tipologia de Hb 13.11–12) -->
+                <g aria-hidden="true">
+                  <ellipse cx="85" cy="144" rx="44" ry="30" fill="rgba(242,155,155,0.08)"/>
+                  <path d="M28 171 Q85 130 142 171 Z" fill="rgba(160,92,84,0.34)" stroke="#C87575" stroke-opacity="0.45" stroke-width="1"/>
+                  <line x1="85" y1="98" x2="85" y2="152" stroke="#F4C293" stroke-width="4" stroke-linecap="round"/>
+                  <line x1="68" y1="114" x2="102" y2="114" stroke="#F4C293" stroke-width="4" stroke-linecap="round"/>
+                </g>
+
+                <text x="85" y="242" class="tb-label-main">Fora do Arraial</text>
+                <text x="85" y="257" class="tb-label-sub">Lv 4.12 · Hb 13.11–12</text>
+
+                <!-- ========== PÁTIO EXTERIOR ========== -->
+                <rect x="176" y="42" width="648" height="312" rx="10" fill="url(#tbGround)" stroke="#E5D6B5" stroke-opacity="0.72" stroke-width="4"/>
+                <rect x="180" y="46" width="640" height="304" rx="8" fill="none" stroke="#9D7A3C" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="4 4"/>
+
+                <!-- Estacas de bronze ao longo da cerca (norte/sul) -->
+                <g fill="#C98A4A" opacity="0.85" aria-hidden="true">
+                  <circle cx="212" cy="42" r="2.6"/><circle cx="268" cy="42" r="2.6"/><circle cx="324" cy="42" r="2.6"/>
+                  <circle cx="380" cy="42" r="2.6"/><circle cx="436" cy="42" r="2.6"/><circle cx="492" cy="42" r="2.6"/>
+                  <circle cx="548" cy="42" r="2.6"/><circle cx="604" cy="42" r="2.6"/><circle cx="660" cy="42" r="2.6"/>
+                  <circle cx="716" cy="42" r="2.6"/><circle cx="772" cy="42" r="2.6"/>
+                  <circle cx="212" cy="354" r="2.6"/><circle cx="268" cy="354" r="2.6"/><circle cx="324" cy="354" r="2.6"/>
+                  <circle cx="380" cy="354" r="2.6"/><circle cx="436" cy="354" r="2.6"/><circle cx="492" cy="354" r="2.6"/>
+                  <circle cx="548" cy="354" r="2.6"/><circle cx="604" cy="354" r="2.6"/><circle cx="660" cy="354" r="2.6"/>
+                  <circle cx="716" cy="354" r="2.6"/><circle cx="772" cy="354" r="2.6"/>
+                </g>
+
+                <!-- Porta Oriental (entrada) -->
+                <g aria-hidden="true">
+                  <rect x="819" y="148" width="10" height="100" rx="2" fill="url(#tbVeil)" stroke="#E8C068" stroke-width="1"/>
+                  <line x1="824" y1="148" x2="824" y2="248" stroke="#F8E2A3" stroke-width="1" stroke-dasharray="6 6"/>
+                </g>
+                <text x="844" y="198" class="tb-label-zone" transform="rotate(90 844 198)" style="font-size:8.5px;">PORTA · ORIENTE</text>
+
+                <!-- Dimensão vertical -->
+                <text x="688" y="68" class="tb-label-zone">PÁTIO EXTERIOR · 50 CÔV.</text>
+
+                <!-- ========== TENDA DA CONGREGAÇÃO (TABERNÁCULO) ========== -->
+                <text x="369" y="81" class="tb-label-zone">TENDA DA CONGREGAÇÃO</text>
+                <rect x="208" y="92" width="322" height="212" rx="6" fill="url(#tbTentBg)" stroke="url(#tbGold)" stroke-width="4.2"/>
+                <rect x="215" y="99" width="308" height="198" rx="3" fill="none" stroke="#E8C068" stroke-opacity="0.32" stroke-width="1"/>
+
+                <!-- ========== SANTO DOS SANTOS ========== -->
+                <circle cx="268" cy="176" r="56" fill="url(#tbShekinah)" aria-hidden="true"/>
+                <text x="268" y="116" class="tb-label-zone" style="font-size:8.2px;">SANTO DOS</text>
+                <text x="268" y="128" class="tb-label-zone" style="font-size:8.2px;">SANTOS</text>
+
+                <!-- Arca da Aliança & Querubins -->
+                <g aria-hidden="true">
+                  <!-- Varais -->
+                  <line x1="226" y1="168" x2="310" y2="168" stroke="#D9A744" stroke-width="2.5" stroke-linecap="round"/>
+                  <line x1="226" y1="184" x2="310" y2="184" stroke="#D9A744" stroke-width="2.5" stroke-linecap="round"/>
+                  <!-- Corpo da Arca -->
+                  <rect x="242" y="160" width="52" height="32" rx="3" fill="url(#tbGold)" stroke="#FFF2C2" stroke-width="1.4"/>
+                  <rect x="248" y="165" width="40" height="22" rx="2" fill="none" stroke="#7A5212" stroke-width="1.1"/>
+                  <!-- Querubins & asas sobre o Propiciatório -->
+                  <path d="M248 160 Q253 141 267 148" fill="none" stroke="#FFE9A3" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M288 160 Q283 141 269 148" fill="none" stroke="#FFE9A3" stroke-width="2.4" stroke-linecap="round"/>
+                  <circle cx="249" cy="156" r="2.6" fill="#FFF2C2"/>
+                  <circle cx="287" cy="156" r="2.6" fill="#FFF2C2"/>
+                </g>
+
+                <text x="268" y="256" class="tb-label-main">Arca &amp; Véu</text>
+                <text x="268" y="270" class="tb-label-sub">Yom Kippur · Lv 16</text>
+
+                <!-- Véu Espesso -->
+                <g aria-hidden="true">
+                  <rect x="322" y="96" width="9" height="204" fill="url(#tbVeil)" stroke="#E8C068" stroke-width="1"/>
+                  <circle cx="326.5" cy="116" r="2.2" fill="#FFE69A"/>
+                  <circle cx="326.5" cy="171" r="2.2" fill="#FFE69A"/>
+                  <circle cx="326.5" cy="225" r="2.2" fill="#FFE69A"/>
+                  <circle cx="326.5" cy="280" r="2.2" fill="#FFE69A"/>
+                </g>
+
+                <!-- ========== SANTO LUGAR ========== -->
+                <text x="427" y="115" class="tb-label-zone" style="font-size:8.4px;">SANTO LUGAR</text>
+
+                <!-- Altar do Incenso (diante do véu) -->
+                <g aria-hidden="true">
+                  <!-- Fumaça suave de incenso -->
+                  <path d="M365 156 Q360 148 367 142 Q374 136 369 128" fill="none" stroke="#C5D4F0" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+                  <path d="M376 157 Q381 149 376 143" fill="none" stroke="#E8C068" stroke-opacity="0.5" stroke-width="1.3" stroke-linecap="round"/>
+                  <!-- Corpo do altar de ouro -->
+                  <rect x="352" y="159" width="36" height="34" rx="3" fill="url(#tbGold)" stroke="#FFF2C2" stroke-width="1.3"/>
+                  <rect x="358" y="165" width="24" height="22" rx="1.5" fill="#7D5211" opacity="0.55"/>
+                  <circle cx="370" cy="176" r="5" fill="#FFE08C" opacity="0.8"/>
+                  <!-- 4 chifres -->
+                  <circle cx="352" cy="159" r="2.6" fill="#FFE69A"/>
+                  <circle cx="388" cy="159" r="2.6" fill="#FFE69A"/>
+                  <circle cx="352" cy="193" r="2.6" fill="#FFE69A"/>
+                  <circle cx="388" cy="193" r="2.6" fill="#FFE69A"/>
+                </g>
+                <text x="370" y="256" class="tb-label-main">Altar do Incenso</text>
+                <text x="370" y="270" class="tb-label-sub">Êx 30 · Oração</text>
+
+                <!-- Mesa dos Pães da Proposição (Norte) -->
+                <g aria-hidden="true">
+                  <rect x="424" y="129" width="76" height="30" rx="3" fill="#B6842B" stroke="#FFE69A" stroke-width="1.3"/>
+                  <circle cx="436" cy="139" r="3.4" fill="#FBE5B0"/>
+                  <circle cx="446" cy="139" r="3.4" fill="#FBE5B0"/>
+                  <circle cx="456" cy="139" r="3.4" fill="#FBE5B0"/>
+                  <circle cx="466" cy="139" r="3.4" fill="#FBE5B0"/>
+                  <circle cx="476" cy="139" r="3.4" fill="#FBE5B0"/>
+                  <circle cx="486" cy="139" r="3.4" fill="#FBE5B0"/>
+                  <circle cx="436" cy="149" r="3.4" fill="#F5D38A"/>
+                  <circle cx="446" cy="149" r="3.4" fill="#F5D38A"/>
+                  <circle cx="456" cy="149" r="3.4" fill="#F5D38A"/>
+                  <circle cx="466" cy="149" r="3.4" fill="#F5D38A"/>
+                  <circle cx="476" cy="149" r="3.4" fill="#F5D38A"/>
+                  <circle cx="486" cy="149" r="3.4" fill="#F5D38A"/>
+                </g>
+                <text x="462" y="172" class="tb-label-sub">Mesa dos Pães</text>
+
+                <!-- Menorá / Castiçal de 7 braços (Sul) -->
+                <g aria-hidden="true">
+                  <rect x="448" y="264" width="28" height="4" rx="2" fill="url(#tbGold)"/>
+                  <line x1="462" y1="238" x2="462" y2="264" stroke="#F4CB6A" stroke-width="2.6"/>
+                  <path d="M440 240 Q440 258 462 258 Q484 258 484 240" fill="none" stroke="#F4CB6A" stroke-width="2"/>
+                  <path d="M447 240 Q447 253 462 253 Q477 253 477 240" fill="none" stroke="#F4CB6A" stroke-width="1.9"/>
+                  <path d="M454 240 Q454 248 462 248 Q470 248 470 240" fill="none" stroke="#F4CB6A" stroke-width="1.7"/>
+                  <!-- 7 chamas -->
+                  <circle cx="440" cy="236" r="2.2" fill="#FFE79A"/>
+                  <circle cx="447" cy="236" r="2.2" fill="#FFE79A"/>
+                  <circle cx="454" cy="236" r="2.2" fill="#FFE79A"/>
+                  <circle cx="462" cy="234" r="2.5" fill="#FFF2BE"/>
+                  <circle cx="470" cy="236" r="2.2" fill="#FFE79A"/>
+                  <circle cx="477" cy="236" r="2.2" fill="#FFE79A"/>
+                  <circle cx="484" cy="236" r="2.2" fill="#FFE79A"/>
+                </g>
+                <text x="462" y="282" class="tb-label-sub">Menorá (7 braços)</text>
+
+                <!-- Cortina de entrada da tenda -->
+                <rect x="524" y="138" width="6" height="120" rx="2" fill="url(#tbVeil)" stroke="#E8C068" stroke-width="0.9" aria-hidden="true"/>
+
+                <!-- ========== PIA / BACIA DE BRONZE ========== -->
+                <g aria-hidden="true">
+                  <circle cx="585" cy="184" r="26" fill="url(#tbBronze)" stroke="#F4C796" stroke-width="1.5"/>
+                  <circle cx="585" cy="184" r="20" fill="url(#tbWater)"/>
+                  <path d="M573 179 Q585 173 597 179" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M577 189 Q585 193 593 189" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>
+                </g>
+                <text x="585" y="227" class="tb-label-main">Pia de Bronze</text>
+                <text x="585" y="241" class="tb-label-sub">Êx 30.18 · Purificação</text>
+
+                <!-- ========== ALTAR DO HOLOCAUSTO (BRONZE) ========== -->
+                <g aria-hidden="true">
+                  <circle cx="696" cy="164" r="56" fill="url(#tbFireGlow)"/>
+                  <!-- Varais de bronze -->
+                  <line x1="636" y1="146" x2="756" y2="146" stroke="#B67139" stroke-width="4" stroke-linecap="round"/>
+                  <line x1="636" y1="182" x2="756" y2="182" stroke="#B67139" stroke-width="4" stroke-linecap="round"/>
+                  <!-- Corpo quadrado do altar -->
+                  <rect x="652" y="122" width="88" height="84" rx="5" fill="url(#tbBronze)" stroke="#F2C08A" stroke-width="2"/>
+                  <!-- Grelha interna -->
+                  <rect x="664" y="134" width="64" height="60" rx="3" fill="#4A230F" stroke="#D9965B" stroke-width="1.3"/>
+                  <line x1="680" y1="134" x2="680" y2="194" stroke="#9B5A2C" stroke-width="1.2"/>
+                  <line x1="696" y1="134" x2="696" y2="194" stroke="#9B5A2C" stroke-width="1.2"/>
+                  <line x1="712" y1="134" x2="712" y2="194" stroke="#9B5A2C" stroke-width="1.2"/>
+                  <line x1="664" y1="154" x2="728" y2="154" stroke="#9B5A2C" stroke-width="1.2"/>
+                  <line x1="664" y1="174" x2="728" y2="174" stroke="#9B5A2C" stroke-width="1.2"/>
+                  <!-- Chama contínua -->
+                  <path d="M696 138 C710 154 714 166 710 175 C706 184 686 184 682 175 C678 166 682 154 696 138 Z" fill="#FF8C2F" opacity="0.92"/>
+                  <path d="M696 150 C704 160 706 168 703 174 C700 179 692 179 689 174 C686 168 688 160 696 150 Z" fill="#FFE78C"/>
+                  <!-- 4 chifres do altar -->
+                  <circle cx="652" cy="122" r="4.5" fill="#F0B87D" stroke="#6E3B16" stroke-width="1"/>
+                  <circle cx="740" cy="122" r="4.5" fill="#F0B87D" stroke="#6E3B16" stroke-width="1"/>
+                  <circle cx="652" cy="206" r="4.5" fill="#F0B87D" stroke="#6E3B16" stroke-width="1"/>
+                  <circle cx="740" cy="206" r="4.5" fill="#F0B87D" stroke="#6E3B16" stroke-width="1"/>
+                </g>
+                <text x="696" y="268" class="tb-label-main">Altar de Bronze</text>
+                <text x="696" y="282" class="tb-label-sub">Lv 1–5 · Holocausto</text>
+
+                <!-- Rosa dos Ventos discreta -->
+                <g transform="translate(784 322)" aria-hidden="true">
+                  <circle cx="0" cy="0" r="17" fill="rgba(16,27,50,0.45)" stroke="#E8C068" stroke-opacity="0.4" stroke-width="1"/>
+                  <path d="M0 -13 L3 0 L0 13 L-3 0 Z" fill="#E8C068" opacity="0.78"/>
+                  <path d="M-13 0 L0 -3 L13 0 L0 3 Z" fill="#35C6B7" opacity="0.65"/>
+                  <text x="0" y="-20" class="tb-label-sub" style="font-size:8px;fill:#E8C068;">N</text>
+                  <text x="23" y="3" class="tb-label-sub" style="font-size:7.5px;">L</text>
+                </g>
+
+                <!-- Legenda inferior interna -->
+                <text x="430" y="381" class="tb-label-sub">Toque nos pinos numerados (1–4) ou nos botões abaixo para ver o significado e o cumprimento em Cristo.</text>
+
+                <!-- ========== 4 PINOS INTERATIVOS (.altar-pin) ========== -->
+                <!-- 1: Altar do Holocausto -->
+                <g class="altar-pin active" data-place="altar-holocausto" role="button" tabindex="0" aria-pressed="true" aria-label="1. Altar de Bronze dos Sacrifícios">
+                  <circle cx="696" cy="233" r="26" fill="transparent"/>
+                  <circle cx="696" cy="233" r="18" class="pin-halo"/>
+                  <circle cx="696" cy="233" r="13" class="pin-core"/>
+                  <text x="696" y="233" class="pin-num">1</text>
+                </g>
+
+                <!-- 2: Altar do Incenso -->
+                <g class="altar-pin" data-place="altar-incenso" role="button" tabindex="0" aria-pressed="false" aria-label="2. Altar do Incenso no Santo Lugar">
+                  <circle cx="370" cy="222" r="26" fill="transparent"/>
+                  <circle cx="370" cy="222" r="18" class="pin-halo"/>
+                  <circle cx="370" cy="222" r="13" class="pin-core"/>
+                  <text x="370" y="222" class="pin-num">2</text>
+                </g>
+
+                <!-- 3: Santo dos Santos -->
+                <g class="altar-pin" data-place="santo-dos-santos" role="button" tabindex="0" aria-pressed="false" aria-label="3. Santo dos Santos e Arca da Aliança">
+                  <circle cx="268" cy="222" r="26" fill="transparent"/>
+                  <circle cx="268" cy="222" r="18" class="pin-halo"/>
+                  <circle cx="268" cy="222" r="13" class="pin-core"/>
+                  <text x="268" y="222" class="pin-num">3</text>
+                </g>
+
+                <!-- 4: Fora do Arraial -->
+                <g class="altar-pin" data-place="fora-do-arraial" role="button" tabindex="0" aria-pressed="false" aria-label="4. Fora do Arraial">
+                  <circle cx="85" cy="206" r="26" fill="transparent"/>
+                  <circle cx="85" cy="206" r="18" class="pin-halo"/>
+                  <circle cx="85" cy="206" r="13" class="pin-core"/>
+                  <text x="85" y="206" class="pin-num">4</text>
+                </g>
+              </svg>
+              <p class="tabernacle-caption">Representação esquemática baseada em Êxodo 25–30, Levítico 1–5 e 16, e Hebreus 13.11–12.</p>
+            </div>
+
+            <!-- Grade 2x2 gerada pelo app.js -->
+            <div id="altarPinList" class="altar-pin-list"></div>
+
+            <!-- Detalhe do ponto selecionado -->
+            <div id="altarDetail" class="study-block"></div>
+          </div>
+
+          <!-- Tabela das 5 ofertas levíticas -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Levítico 1–5</span>
+                <h3>As 5 Ofertas Levíticas</h3>
+              </div>
+              <span class="chip teal">Comparativo</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
                 <thead>
-                  <tr><th>Oferta (Ref.)</th><th>Hebraico</th><th>Significado (L01)</th><th>Tipologia em Cristo (L02)</th></tr>
+                  <tr>
+                    <th>Oferta</th>
+                    <th>Hebraico</th>
+                    <th>Significado (L01)</th>
+                    <th>Tipologia em Cristo</th>
+                  </tr>
                 </thead>
                 <tbody id="offeringsTableBody"></tbody>
               </table>
             </div>
-            <p class="muted" style="font-size:0.78rem;margin-top:6px;">*Alerta de banca: na lista introdutória da Lição 02, a apostila troca os apelidos “de restituição” (Lv 4) e “de substituição” (Lv 5) em relação ao item 2.4 e à Lição 01.</p>
           </div>
+        </div>
 
-          <div id="atlas-tipologia" class="atlas-pane hidden">
-            <p class="section-lead">Todos os tipos, animais (novilho e aves) e elementos da oferta de manjares explicados fielmente conforme a Lição 02.</p>
-            <div class="grid-2" id="typologyGrid"></div>
-            <div class="card card-gold" style="margin-top:4px;">
-              <h3>Elementos da Oferta de Manjares (Lv 2.1-16; 6.14,23)</h3>
-              <p class="section-lead" style="margin-bottom:10px;">Tipifica o sofrimento perfeito de Cristo — exatamente os 6 elementos apresentados na Lição 02 (item 2.2).</p>
-              <div class="grid-3" id="manjaresGrid"></div>
+        <!-- PANE: Tipologia & Manjares -->
+        <div id="atlas-tipologia" class="atlas-pane hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Cristologia em Levítico</span>
+                <h2>Tipologia Sacrificial</h2>
+              </div>
             </div>
+            <div id="typologyGrid" class="cards-grid"></div>
           </div>
 
-          <div id="atlas-adoracao" class="atlas-pane hidden">
-            <p class="section-lead">Comparação direta entre os <strong>6 princípios da adoração no AT (Lição 02)</strong> e as <strong>4 características da verdadeira adoração (Lição 04)</strong>.</p>
-            <div class="grid-2" id="worshipCompareGrid"></div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Levítico 2</span>
+                <h3>Elementos da Oferta de Manjares</h3>
+              </div>
+              <span class="chip gold">Atenção: proibições</span>
+            </div>
+            <div id="manjaresGrid" class="cards-grid"></div>
           </div>
+        </div>
 
-          <div id="atlas-timeline" class="atlas-pane hidden">
-            <div class="btn-row">
-              <button type="button" class="seg-btn active" data-tl="all">Tudo</button>
+        <!-- PANE: Adoração -->
+        <div id="atlas-adoracao" class="atlas-pane hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Comparativo Lição 02 × Lição 04</span>
+                <h2>Verdadeira Adoração (Levítico &amp; Malaquias)</h2>
+              </div>
+            </div>
+            <div id="worshipCompareGrid" class="cards-grid"></div>
+          </div>
+        </div>
+
+        <!-- PANE: Linha do Tempo -->
+        <div id="atlas-timeline" class="atlas-pane hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Cronologia</span>
+                <h2>Linha do Tempo (Êxodo ao Pós-Exílio)</h2>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-bottom:12px;">
+              <button type="button" class="seg-btn active" data-tl="all">Todos</button>
               <button type="button" class="seg-btn" data-tl="lv">Levítico</button>
-              <button type="button" class="seg-btn" data-tl="ml">Malaquias &amp; Pós-Exílio</button>
+              <button type="button" class="seg-btn" data-tl="ml">Malaquias</button>
             </div>
-            <div class="timeline" id="timelineList"></div>
+            <div id="timelineList" class="timeline-list"></div>
           </div>
+        </div>
 
-          <div id="atlas-glossario" class="atlas-pane hidden">
-            <div class="search-row">
-              <label for="glossarySearch" class="sr-only">Filtrar glossário</label>
-              <input type="search" id="glossarySearch" placeholder="Buscar: Wayyiqra, Olah, shelami, Malakhyah, massa, porneia…" autocomplete="off">
-              <select id="glossaryFilter" aria-label="Filtrar idioma" style="max-width:170px;">
-                <option value="all">Todos os termos</option>
+        <!-- PANE: Glossário -->
+        <div id="atlas-glossario" class="atlas-pane hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Originais</span>
+                <h2>Glossário Hebraico &amp; Grego</h2>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <label for="glossarySearch" class="sr-only">Buscar no glossário</label>
+              <input type="search" id="glossarySearch" placeholder="Buscar termo ou significado…">
+              <label for="glossaryFilter" class="sr-only">Filtrar por idioma</label>
+              <select id="glossaryFilter">
+                <option value="all">Todos os idiomas</option>
                 <option value="Hebraico">Hebraico</option>
                 <option value="Grego">Grego</option>
-                <option value="Teologia">Teologia / Conceito</option>
               </select>
             </div>
-            <div class="grid-2" id="glossaryGrid"></div>
+            <div id="glossaryGrid" class="cards-grid"></div>
           </div>
+        </div>
 
-          <div id="atlas-autores" class="atlas-pane hidden">
-            <p class="section-lead">Todos os autores e comentaristas citados na apostila oficial (Lições 01–04), incluindo o esclarecimento de <code>Bruce, 2010, p. 2026</code> e obras ausentes/extras nas referências.</p>
+        <!-- PANE: Autores -->
+        <div id="atlas-autores" class="atlas-pane hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Bibliografia da Apostila</span>
+                <h2>Autores &amp; Obras Citadas</h2>
+              </div>
+            </div>
             <div class="table-wrap">
-              <table>
-                <thead><tr><th>Autor / Obra</th><th>Ano na apostila</th><th>Lição</th><th>Tema / Destaque</th></tr></thead>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Autor / Obra</th>
+                    <th>Ano</th>
+                    <th>Lição</th>
+                    <th>Destaque</th>
+                  </tr>
+                </thead>
                 <tbody id="authorsTableBody"></tbody>
               </table>
             </div>
           </div>
+        </div>
 
-          <div id="atlas-alertas" class="atlas-pane hidden">
-            <p class="section-lead">Inconsistências, divergências textuais e notas “Fora da apostila” (🔎) — ouro puro para não cair em pegadinhas da banca.</p>
-            <div class="grid-2" id="alertsGrid"></div>
-          </div>
-
-          <div id="atlas-midia" class="atlas-pane hidden">
+        <!-- PANE: Alertas de Banca -->
+        <div id="atlas-alertas" class="atlas-pane hidden">
+          <div class="card">
             <div class="card-head">
               <div>
-                <h3>Textos de Estudo &amp; Leitura Guiada por Voz (TTS)</h3>
-                <p class="section-lead">Síntese fiel à apostila oficial para leitura offline e audição por voz nativa do aparelho (<code>pt-BR / pt</code>).</p>
+                <span class="kicker">Revisão de Risco</span>
+                <h2>Alertas &amp; Pegadinhas de Banca</h2>
               </div>
-              <span class="chip teal" id="mediaCountChip">Carregando…</span>
             </div>
-            <div class="search-row">
-              <select id="mediaBookFilter" aria-label="Filtrar lição" style="max-width:240px;">
-                <option value="all">Todas as lições (01–04)</option>
-                <option value="L1">L01 — Adoração e serviço ao Senhor</option>
-                <option value="L2">L02 — A beleza e a glória do culto</option>
-                <option value="L3">L03 — Sacralidade da família</option>
-                <option value="L4">L04 — Verdadeira adoração (Malaquias)</option>
-              </select>
-              <input type="search" id="mediaSearchInput" placeholder="Buscar nos textos de estudo…" autocomplete="off">
-            </div>
-            <div id="midia-app"></div>
-            <div class="grid-2" id="mediaLibraryGrid" style="margin-top:12px;"></div>
+            <div id="alertsGrid" class="cards-grid"></div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ABA 2: QUIZ ==================== -->
-      <section id="tab-quiz" class="hidden" role="tabpanel" aria-label="Quiz e Flashcards">
+      <!-- ==================== ABA 2: QUIZ, RESPOSTA CURTA & FLASHCARDS ==================== -->
+      <section id="tab-quiz" class="tab-panel hidden" role="tabpanel">
         <div class="card">
-          <div class="btn-row" role="tablist" aria-label="Modos de treino">
-            <button type="button" class="seg-btn active" data-qmode="mc">Quiz</button>
-            <button type="button" class="seg-btn" data-qmode="short">Resposta curta</button>
-            <button type="button" class="seg-btn" data-qmode="flash">Flashcards</button>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button type="button" class="seg-btn active" data-qmode="mc">Quiz (ME/V-F/MS)</button>
+            <button type="button" class="seg-btn" data-qmode="short">Resposta Curta</button>
+            <button type="button" class="seg-btn" data-qmode="flash">Flashcards (SRS)</button>
           </div>
-          <div class="quiz-filters">
-            <select id="chapterFilter" aria-label="Filtrar por lição"></select>
-            <select id="typeFilter" aria-label="Filtrar por tipo de questão">
+
+          <div class="filter-bar">
+            <label for="chapterFilter" class="sr-only">Filtrar por lição</label>
+            <select id="chapterFilter"></select>
+
+            <label for="typeFilter" class="sr-only">Filtrar por tipo de questão</label>
+            <select id="typeFilter">
               <option value="all">Todos os tipos</option>
               <option value="ME">Múltipla escolha (ME)</option>
-              <option value="VF">Verdadeiro / Falso (VF)</option>
+              <option value="VF">Verdadeiro / Falso</option>
               <option value="MS">Múltipla seleção (MS)</option>
             </select>
-            <button type="button" class="btn btn-sm" id="btnShuffle">Embaralhar</button>
-            <label class="chip" id="chkShuffleOptsWrap" style="cursor:pointer;">
-              <input type="checkbox" id="chkShuffleOpts" style="width:16px;height:16px;min-width:16px;min-height:16px;" checked>
-              <span>Embaralhar A–D</span>
+
+            <label id="chkShuffleOptsWrap" class="check-inline">
+              <input type="checkbox" id="chkShuffleOpts">
+              <span>Embaralhar opções</span>
             </label>
+
+            <button type="button" class="btn btn-sm ex-trap-btn" id="exTrapBtn" aria-pressed="false">Só Pegadinhas</button>
+            <button type="button" class="btn btn-sm" id="btnShuffle">Embaralhar</button>
           </div>
 
+          <!-- MODO: Múltipla Escolha / V-F / Múltipla Seleção -->
           <div id="quizMode-mc">
             <div class="quiz-head">
-              <div class="btn-row" id="mcMeta"></div>
+              <div id="mcMeta" class="btn-row"></div>
               <span class="chip gold" id="mcProgress">0 / 0</span>
             </div>
-            <p id="mcQuestion" class="readable"></p>
-            <div id="msHint" class="ms-banner hidden">Múltipla seleção: marque TODAS as opções corretas antes de confirmar.</div>
-            <div id="mcOptions" class="opts-list"></div>
-            <div class="btn-row" style="margin-top:10px;">
-              <button type="button" class="btn btn-primary hidden" id="btnConfirmMS">Confirmar seleção</button>
-            </div>
-            <div id="mcFeedback" class="feedback-box hidden" aria-live="polite"></div>
-            <div class="btn-row" style="margin-top:12px;">
-              <button type="button" class="btn" id="btnPrevQ">Anterior</button>
-              <button type="button" class="btn btn-primary" id="btnNextQ">Próxima</button>
+            <p id="mcQuestion" class="question-text"></p>
+            <p id="msHint" class="muted hidden" style="font-size:0.82rem;margin-bottom:8px;">Múltipla seleção: marque todas as corretas e toque em Confirmar.</p>
+            <div id="mcOptions" class="options-grid"></div>
+            <button type="button" class="btn btn-primary btn-sm hidden" id="btnConfirmMS" style="margin-top:10px;">Confirmar seleção</button>
+            <div id="mcFeedback" class="feedback hidden" style="margin-top:12px;"></div>
+            <div class="btn-row" style="margin-top:14px;justify-content:space-between;">
+              <button type="button" class="btn btn-sm" id="btnPrevQ">← Anterior</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnNextQ">Próxima →</button>
             </div>
           </div>
 
+          <!-- MODO: Resposta Curta -->
           <div id="quizMode-short" class="hidden">
             <div class="quiz-head">
               <span class="chip teal" id="shortChapter">—</span>
               <span class="chip gold" id="shortProgress">0 / 0</span>
             </div>
-            <p id="shortQuestion" class="readable"></p>
-            <p class="muted" style="font-size:0.84rem;margin-bottom:8px;">Digite a resposta curta (1–3 palavras ou número) com tolerância leve a digitação de texto.</p>
-            <div class="search-row">
+            <p id="shortQuestion" class="question-text"></p>
+            <div class="search-row" style="margin-bottom:10px;">
               <label for="shortInput" class="sr-only">Sua resposta</label>
-              <input type="text" id="shortInput" placeholder="Sua resposta…" autocomplete="off">
-              <button type="button" class="btn btn-primary" id="btnCheckShort">Verificar</button>
+              <input type="text" id="shortInput" placeholder="Digite sua resposta…" autocomplete="off">
+              <button type="button" class="btn btn-primary btn-sm" id="btnCheckShort">Verificar</button>
             </div>
-            <div class="btn-row" style="margin-top:10px;">
-              <button type="button" class="btn btn-sm" id="btnHintShort">Dica</button>
+            <div class="btn-row" style="margin-bottom:10px;">
+              <button type="button" class="btn btn-sm" id="btnHintShort">Ver dica</button>
               <button type="button" class="btn btn-sm" id="btnRevealShort">Revelar resposta</button>
             </div>
-            <div id="shortFeedback" class="feedback-box hidden" aria-live="polite"></div>
-            <div class="btn-row" style="margin-top:12px;">
-              <button type="button" class="btn" id="btnPrevShort">Anterior</button>
-              <button type="button" class="btn btn-primary" id="btnNextShort">Próximo desafio</button>
+            <div id="shortFeedback" class="feedback hidden" style="margin-bottom:12px;"></div>
+            <div class="btn-row" style="justify-content:space-between;">
+              <button type="button" class="btn btn-sm" id="btnPrevShort">← Anterior</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnNextShort">Próximo →</button>
             </div>
           </div>
 
+          <!-- MODO: Flashcards SRS -->
           <div id="quizMode-flash" class="hidden">
             <div class="quiz-head">
               <div class="btn-row">
-                <button type="button" class="seg-btn active" data-fcsource="fast">Cards rápidos</button>
-                <button type="button" class="seg-btn" data-fcsource="quiz">Do Quiz</button>
+                <button type="button" class="seg-btn active" data-fcsource="fast">Cards Rápidos</button>
+                <button type="button" class="seg-btn" data-fcsource="quiz">Banco de Questões</button>
               </div>
               <div class="btn-row">
-                <span class="chip gold" id="fcDueChip">0 p/ hoje</span>
-                <span class="chip" id="fcProgress">0 / 0</span>
+                <span class="chip teal" id="fcDueChip">0 p/ hoje</span>
+                <span class="chip gold" id="fcProgress">0 / 0</span>
               </div>
             </div>
+
             <div class="fc-stage">
-              <div class="fc-card" id="fcCard" role="button" tabindex="0" aria-label="Cartão de memória — toque para virar">
-                <div class="fc-face front">
-                  <span class="chip gold" id="fcFrontTag">Caixa 1</span>
-                  <p id="fcFrontText" class="readable"></p>
-                  <span class="muted" style="font-size:0.8rem;">Toque ou pressione Espaço para virar</span>
-                </div>
-                <div class="fc-face back">
-                  <span class="chip ok">Resposta</span>
-                  <p id="fcBackText" class="readable"></p>
-                  <p id="fcBackMeta" class="muted" style="font-size:0.82rem;"></p>
+              <div id="fcCard" class="fc-card" role="button" tabindex="0" aria-label="Toque para virar o flashcard">
+                <div class="fc-inner">
+                  <div class="fc-face fc-front">
+                    <span class="chip gold" id="fcFrontTag">Caixa 1</span>
+                    <div id="fcFrontText" class="fc-text"></div>
+                    <span class="muted" style="font-size:0.78rem;">Toque para virar • ← Errei | Lembrei →</span>
+                  </div>
+                  <div class="fc-face fc-back">
+                    <span class="chip teal">Resposta</span>
+                    <div id="fcBackText" class="fc-text"></div>
+                    <span id="fcBackMeta" class="muted" style="font-size:0.78rem;"></span>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="btn-row" style="justify-content:center;">
-              <button type="button" class="btn btn-danger btn-sm" id="btnFcFail" aria-label="Errei — voltar para Caixa 1">Errei</button>
-              <button type="button" class="btn btn-sm" id="btnFcHard" aria-label="Difícil — repetir em breve">Difícil</button>
-              <button type="button" class="btn btn-ok btn-sm" id="btnFcOk" aria-label="Lembrei — ganhar 5 XP">Lembrei +5</button>
+
+            <div class="btn-row" style="justify-content:center;margin-top:12px;">
+              <button type="button" class="btn btn-sm btn-danger" id="btnFcFail">Errei</button>
+              <button type="button" class="btn btn-sm" id="btnFcHard">Difícil</button>
+              <button type="button" class="btn btn-sm btn-ok" id="btnFcOk">Lembrei</button>
             </div>
-            <div class="btn-row" style="margin-top:12px;">
-              <button type="button" class="btn" id="btnFcPrev">Anterior</button>
-              <button type="button" class="btn btn-primary" id="btnFcNext">Próximo card</button>
+            <div class="btn-row" style="justify-content:space-between;margin-top:12px;">
+              <button type="button" class="btn btn-sm" id="btnFcPrev">← Card anterior</button>
+              <button type="button" class="btn btn-sm" id="btnFcNext">Próximo card →</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ABA 3: JOGO ==================== -->
-      <section id="tab-jogo" class="hidden" role="tabpanel" aria-label="Jogos de fixação">
+      <!-- ==================== ABA 3: JOGOS ==================== -->
+      <section id="tab-jogo" class="tab-panel hidden" role="tabpanel">
         <div class="card">
-          <h2>Jogos de Fixação</h2>
-          <p class="section-lead" style="margin-bottom:12px;">Ligue termos, ofertas, números e referências ou coloque os fatos e princípios em ordem exata.</p>
-          <div class="btn-row" role="tablist">
-            <button type="button" class="seg-btn active" data-gmode="pairs">Associação (Pares)</button>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button type="button" class="seg-btn active" data-gmode="pairs">Associação de Pares</button>
             <button type="button" class="seg-btn" data-gmode="chrono">Ordem Cronológica</button>
           </div>
-          <div id="gameMode-pairs" style="margin-top:14px;">
-            <div class="quiz-head">
+
+          <!-- Pares -->
+          <div id="gameMode-pairs">
+            <div class="quiz-head" style="flex-wrap:wrap;gap:6px;">
+              <span class="chip gold" id="pairRoundLabel">Rodada 1</span>
               <div class="btn-row">
-                <span class="chip gold" id="pairRoundLabel">Rodada 1 / 5</span>
-                <span class="chip ok" id="pairFound">Pares: 0/6</span>
+                <span class="chip teal" id="pairFound">Pares: 0/0</span>
                 <span class="chip bad" id="pairMistakes">Erros: 0</span>
-                <span class="chip teal" id="pairTimer">00:00</span>
+                <span class="chip" id="pairTimer">00:00</span>
+                <span class="chip" id="pairBest">Recorde: —</span>
               </div>
-              <span class="chip" id="pairBest">Recorde: —</span>
             </div>
-            <div class="pair-grid">
-              <div id="pairsLeft" style="display:flex;flex-direction:column;gap:8px;"></div>
-              <div id="pairsRight" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="pairs-board">
+              <div id="pairsLeft" class="pairs-col"></div>
+              <div id="pairsRight" class="pairs-col"></div>
             </div>
-            <div class="btn-row">
-              <button type="button" class="btn" id="btnPairsReset">Reiniciar rodada</button>
-              <button type="button" class="btn btn-primary" id="btnPairsNext">Próxima rodada</button>
+            <div class="btn-row" style="margin-top:12px;justify-content:space-between;">
+              <button type="button" class="btn btn-sm" id="btnPairsReset">Reiniciar rodada</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnPairsNext">Próxima rodada →</button>
             </div>
           </div>
-          <div id="gameMode-chrono" class="hidden" style="margin-top:14px;">
+
+          <!-- Cronologia -->
+          <div id="gameMode-chrono" class="hidden">
             <div class="quiz-head">
-              <span class="chip gold" id="chronoRoundLabel">Rodada 1 / 3</span>
-              <button type="button" class="btn btn-sm" id="btnChronoShuffle">Embaralhar</button>
+              <span class="chip gold" id="chronoRoundLabel">Rodada 1</span>
+              <strong id="chronoTitle"></strong>
             </div>
-            <p id="chronoTitle" class="section-lead" style="margin-top:8px;font-weight:700;color:var(--text);"></p>
-            <div class="chrono-list" id="chronoList"></div>
-            <div id="chronoFeedback" class="feedback-box hidden" aria-live="polite"></div>
-            <div class="btn-row" style="margin-top:12px;">
-              <button type="button" class="btn btn-primary" id="btnChronoCheck">Verificar ordem</button>
-              <button type="button" class="btn" id="btnChronoNext">Próxima sequência</button>
+            <div id="chronoList" class="chrono-list"></div>
+            <div id="chronoFeedback" class="feedback hidden" style="margin-top:12px;"></div>
+            <div class="btn-row" style="margin-top:12px;justify-content:space-between;">
+              <button type="button" class="btn btn-sm" id="btnChronoShuffle">Embaralhar</button>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btnChronoCheck">Verificar ordem</button>
+                <button type="button" class="btn btn-teal btn-sm" id="btnChronoNext">Próxima →</button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ABA 4: PROVA ==================== -->
-      <section id="tab-prova" class="hidden" role="tabpanel" aria-label="Simulado e cronômetro">
+      <!-- ==================== ABA 4: SIMULADO & CRONÔMETRO ==================== -->
+      <section id="tab-prova" class="tab-panel hidden" role="tabpanel">
         <div class="card">
-          <h2>Simulado &amp; Cronômetro</h2>
-          <p class="section-lead" style="margin-bottom:12px;">Sem gabarito imediato até a entrega final — 1,5 min por questão, nota 0–10 e gabarito comentado.</p>
-          <div class="btn-row" role="tablist">
-            <button type="button" class="seg-btn active" data-pmode="exam">Simulado com nota</button>
-            <button type="button" class="seg-btn" data-pmode="timer">Cronômetro livre</button>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button type="button" class="seg-btn active" data-pmode="exam">Simulado Oficial</button>
+            <button type="button" class="seg-btn" data-pmode="timer">Cronômetro Livre</button>
           </div>
-          <div id="provaMode-exam" style="margin-top:14px;">
+
+          <!-- Simulado -->
+          <div id="provaMode-exam">
             <div id="examSetup">
-              <p class="section-lead" style="margin-bottom:10px;">Escolha o tamanho do simulado abrangendo as Lições 01–04:</p>
-              <div class="btn-row" style="margin-bottom:12px;">
-                <button type="button" class="seg-btn active" data-elen="10">10 questões (15 min)</button>
-                <button type="button" class="seg-btn" data-elen="20">20 questões (30 min)</button>
-                <button type="button" class="seg-btn" data-elen="30">30 questões (45 min)</button>
+              <h2 style="margin-bottom:6px;">Simulado Cronometrado</h2>
+              <p class="muted" style="margin-bottom:12px;">Cada questão tem 90 segundos de tempo sugerido. Ao final você confere nota (0 a 10), ritmo e gabarito comentado.</p>
+              <div class="btn-row" style="margin-bottom:14px;">
+                <button type="button" class="seg-btn active" data-elen="10">10 questões</button>
+                <button type="button" class="seg-btn" data-elen="15">15 questões</button>
+                <button type="button" class="seg-btn" data-elen="20">20 questões</button>
+                <button type="button" class="seg-btn" data-elen="30">30 questões</button>
               </div>
               <div class="btn-row">
                 <button type="button" class="btn btn-primary" id="btnStartExam">Iniciar Simulado</button>
-                <button type="button" class="btn btn-teal hidden" id="btnResumeExam">Retomar salvo</button>
+                <button type="button" class="btn btn-teal hidden" id="btnResumeExam">Retomar simulado salvo</button>
               </div>
             </div>
+
             <div id="examActive" class="hidden">
               <div class="quiz-head">
-                <span class="timer-display" id="examTimer" style="font-size:clamp(1.6rem,6vw,2.2rem);">15:00</span>
+                <span class="chip gold" id="examTimer">00:00</span>
                 <button type="button" class="btn btn-sm" id="btnExamFlag">Marcar p/ revisar</button>
               </div>
-              <div class="q-dots" id="examDots"></div>
-              <p id="examQText" class="readable"></p>
-              <p id="examMsHint" class="ms-banner hidden">Múltipla seleção: marque TODAS as opções corretas.</p>
-              <div id="examQOpts" class="opts-list"></div>
-              <div class="btn-row" style="margin-top:12px;">
-                <button type="button" class="btn" id="btnExamPrev">Anterior</button>
-                <button type="button" class="btn" id="btnExamNext">Próxima</button>
-                <button type="button" class="btn btn-primary" id="btnSubmitExam">Entregar e corrigir</button>
+              <div id="examDots" class="q-dots"></div>
+              <p id="examQText" class="question-text"></p>
+              <p id="examMsHint" class="muted hidden" style="font-size:0.82rem;margin-bottom:8px;">Múltipla seleção: marque todas as alternativas corretas.</p>
+              <div id="examQOpts" class="options-grid"></div>
+              <div class="btn-row" style="margin-top:14px;justify-content:space-between;">
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" id="btnExamPrev">← Anterior</button>
+                  <button type="button" class="btn btn-sm" id="btnExamNext">Próxima →</button>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSubmitExam">Entregar prova</button>
               </div>
             </div>
+
             <div id="examResult" class="hidden">
-              <div class="card card-gold">
-                <div class="quiz-head">
-                  <div>
-                    <span class="kicker">Resultado do Simulado</span>
-                    <div class="timer-display" id="examGrade">0,0</div>
-                  </div>
-                  <div class="btn-row">
-                    <button type="button" class="btn btn-sm" id="btnShareResult">Compartilhar</button>
-                    <button type="button" class="btn btn-sm" id="btnPrintResult">Imprimir</button>
-                    <button type="button" class="btn btn-primary btn-sm" id="btnNewExam">Novo simulado</button>
-                  </div>
-                </div>
-                <div class="kpi-row">
-                  <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok" id="resCorrect">0</span></div>
-                  <div class="kpi"><span class="kpi-lbl">Erros</span><span class="kpi-val" id="resWrong" style="color:var(--bad);">0</span></div>
-                  <div class="kpi"><span class="kpi-lbl">Tempo</span><span class="kpi-val teal" id="resTime">00:00</span></div>
-                  <div class="kpi"><span class="kpi-lbl">Média/q</span><span class="kpi-val gold" id="resPace">0s</span></div>
+              <div class="result-hero">
+                <span class="kicker">Resultado do Simulado</span>
+                <div class="result-grade" id="examGrade">0,0</div>
+                <div class="kpi-grid">
+                  <div class="kpi"><span class="kpi-val ok" id="resCorrect">0</span><span class="kpi-lbl">Acertos</span></div>
+                  <div class="kpi"><span class="kpi-val bad" id="resWrong">0</span><span class="kpi-lbl">Erros</span></div>
+                  <div class="kpi"><span class="kpi-val" id="resTime">00:00</span><span class="kpi-lbl">Tempo</span></div>
+                  <div class="kpi"><span class="kpi-val gold" id="resPace">0s</span><span class="kpi-lbl">Por questão</span></div>
                 </div>
               </div>
-              <div class="quiz-head" style="margin-top:14px;">
-                <h3>Gabarito comentado</h3>
+
+              <div class="btn-row" style="margin:12px 0;justify-content:space-between;">
                 <div class="btn-row">
                   <button type="button" class="seg-btn active" id="btnGabAll">Todas</button>
                   <button type="button" class="seg-btn" id="btnGabWrong">Só erros</button>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" id="btnPrintResult">Imprimir</button>
+                  <button type="button" class="btn btn-sm btn-teal" id="btnShareResult">Compartilhar</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnNewExam">Novo simulado</button>
                 </div>
               </div>
               <div id="examGabarito"></div>
             </div>
           </div>
-          <div id="provaMode-timer" class="hidden" style="margin-top:14px;text-align:center;">
-            <p class="section-lead" style="margin-bottom:10px;">Cronômetro livre para sessões de leitura bíblica ou simulado impresso.</p>
-            <div class="timer-display" id="freeTimerDisplay">60:00</div>
-            <div class="btn-row" style="justify-content:center;margin:14px 0;">
-              <button type="button" class="btn btn-sm" data-preset="30">30 min</button>
-              <button type="button" class="btn btn-sm" data-preset="45">45 min</button>
-              <button type="button" class="btn btn-sm" data-preset="60">60 min</button>
-              <button type="button" class="btn btn-sm" data-preset="90">90 min</button>
-            </div>
-            <div class="btn-row" style="justify-content:center;">
-              <button type="button" class="btn btn-primary" id="btnFreeStart">Iniciar</button>
-              <button type="button" class="btn" id="btnFreeReset">Resetar</button>
+
+          <!-- Cronômetro livre -->
+          <div id="provaMode-timer" class="hidden">
+            <div style="text-align:center;padding:18px 0;">
+              <span class="kicker">Foco de Estudo</span>
+              <div id="freeTimerDisplay" class="timer-display">60:00</div>
+              <div class="btn-row" style="justify-content:center;margin:12px 0;">
+                <button type="button" class="seg-btn" data-preset="15">15 min</button>
+                <button type="button" class="seg-btn" data-preset="30">30 min</button>
+                <button type="button" class="seg-btn" data-preset="45">45 min</button>
+                <button type="button" class="seg-btn active" data-preset="60">60 min</button>
+              </div>
+              <div class="btn-row" style="justify-content:center;">
+                <button type="button" class="btn btn-primary" id="btnFreeStart">Iniciar</button>
+                <button type="button" class="btn" id="btnFreeReset">Resetar</button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ABA 5: ERROS ==================== -->
-      <section id="tab-erros" class="hidden" role="tabpanel" aria-label="Desempenho e caderno de erros">
-        <div class="card">
-          <h3>Desempenho por lição</h3>
-          <p class="section-lead" id="weakAdvice" style="margin-bottom:10px;">Responda questões para mapear seus pontos fortes e lições prioritárias.</p>
-          <div id="chapterStats"></div>
-        </div>
+      <!-- ==================== ABA 5: ERROS & DESEMPENHO ==================== -->
+      <section id="tab-erros" class="tab-panel hidden" role="tabpanel">
         <div class="card">
           <div class="card-head">
             <div>
-              <h3>Caderno de Erros</h3>
-              <p class="section-lead">Toda questão errada entra aqui automaticamente até você acertá-la novamente. Anote o motivo para fixar melhor.</p>
-            </div>
-            <div class="btn-row">
-              <span class="chip bad" id="errCountChip">0 erros ativos</span>
-              <button type="button" class="btn btn-primary btn-sm" id="btnPracticeErrors">Treinar erros</button>
+              <span class="kicker">Diagnóstico</span>
+              <h2>Desempenho por Lição</h2>
             </div>
           </div>
-          <select id="errFilter" aria-label="Filtrar erros por lição" style="max-width:260px;margin-bottom:10px;"></select>
+          <div id="chapterStats"></div>
+          <p id="weakAdvice" class="muted" style="margin-top:10px;font-size:0.88rem;"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Caderno de Revisão</span>
+              <h2>Questões Erradas</h2>
+            </div>
+            <span class="chip bad" id="errCountChip">0 erros ativos</span>
+          </div>
+          <div class="filter-bar">
+            <label for="errFilter" class="sr-only">Filtrar erros por lição</label>
+            <select id="errFilter"></select>
+            <button type="button" class="btn btn-primary btn-sm" id="btnPracticeErrors">Treinar meus erros</button>
+          </div>
           <div id="errorsList"></div>
         </div>
       </section>
 
-      <!-- ==================== ABA 6: PLANO ==================== -->
-      <section id="tab-plano" class="hidden" role="tabpanel" aria-label="Plano, preferências, backup e diagnóstico">
+      <!-- ==================== ABA 6: PLANO, PREFERÊNCIAS & BACKUP ==================== -->
+      <section id="tab-plano" class="tab-panel hidden" role="tabpanel">
         <div class="card">
           <div class="card-head">
             <div>
-              <h3>Cronograma de Preparação</h3>
-              <p class="section-lead">Checklist completo cobrindo apostila oficial, leitura bíblica em ARC, alertas de banca e simulados.</p>
+              <span class="kicker">Cronograma</span>
+              <h2>Plano de Estudo</h2>
             </div>
-            <span class="chip ok" id="scheduleProgress">0/8</span>
+            <span class="chip gold" id="scheduleProgress">0/0</span>
           </div>
-          <div id="scheduleList"></div>
+          <div id="scheduleList" class="checklist"></div>
         </div>
+
         <div class="card">
-          <h3>Conquistas</h3>
-          <p class="section-lead" style="margin-bottom:10px;">Desbloqueie medalhas conforme avança nos estudos e nos simulados.</p>
-          <div class="grid-3" id="medalsGrid"></div>
+          <div class="card-head">
+            <div>
+              <span class="kicker">Conquistas</span>
+              <h2>Medalhas</h2>
+            </div>
+          </div>
+          <div id="medalsGrid" class="medals-grid"></div>
         </div>
+
         <div class="card">
-          <h3>Histórico de Simulados</h3>
-          <p class="section-lead" style="margin-bottom:6px;">Últimas provas cronometradas salvas localmente neste dispositivo.</p>
+          <div class="card-head">
+            <div>
+              <span class="kicker">Histórico</span>
+              <h2>Simulados Realizados</h2>
+            </div>
+          </div>
           <div id="examHistory"></div>
         </div>
+
         <div class="card">
-          <h3>Preferências &amp; Data da Prova</h3>
-          <div class="pref-row">
-            <label for="examDateInput">Data da prova (opcional, ativa contador)</label>
-            <input type="date" id="examDateInput">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Personalização</span>
+              <h2>Preferências &amp; Aparência</h2>
+            </div>
           </div>
-          <div class="pref-row">
-            <label for="dailyGoalSelect">Meta diária de questões</label>
-            <select id="dailyGoalSelect">
-              <option value="5">5 / dia</option>
-              <option value="10" selected>10 / dia</option>
-              <option value="15">15 / dia</option>
-              <option value="20">20 / dia</option>
-              <option value="30">30 / dia</option>
-              <option value="50">50 / dia</option>
-              <option value="80">80 / dia</option>
-              <option value="100">100 / dia</option>
-            </select>
+
+          <div class="prefs-grid">
+            <label class="field">
+              <span>Data da prova</span>
+              <input type="date" id="examDateInput">
+            </label>
+            <label class="field">
+              <span>Meta diária de questões</span>
+              <select id="dailyGoalSelect">
+                <option value="10">10 questões/dia</option>
+                <option value="15">15 questões/dia</option>
+                <option value="20">20 questões/dia</option>
+                <option value="30">30 questões/dia</option>
+                <option value="50">50 questões/dia</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Tema visual</span>
+              <select id="themeSelect">
+                <option value="dark">Safira &amp; Ouro</option>
+                <option value="light">Pergaminho Claro</option>
+                <option value="emerald">Esmeralda &amp; Ouro</option>
+                <option value="oled">Ônix OLED</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Tipografia</span>
+              <select id="fontSelect">
+                <option value="sans">Sans-serif (moderna)</option>
+                <option value="serif">Serif (clássica)</option>
+              </select>
+            </label>
           </div>
-          <div class="pref-row">
-            <label for="themeSelect">Tema visual</label>
-            <select id="themeSelect">
-              <option value="dark">Safira &amp; Ouro (Escuro)</option>
-              <option value="light">Pergaminho Claro</option>
-              <option value="emerald">Esmeralda &amp; Ouro (Escuro)</option>
-              <option value="oled">Ônix OLED (Preto puro)</option>
-            </select>
+
+          <div class="theme-swatches" role="group" aria-label="Atalhos de tema">
+            <button type="button" class="seg-btn" data-hn-theme="dark">Safira</button>
+            <button type="button" class="seg-btn" data-hn-theme="light">Pergaminho</button>
+            <button type="button" class="seg-btn" data-hn-theme="emerald">Esmeralda</button>
+            <button type="button" class="seg-btn" data-hn-theme="oled">Ônix OLED</button>
           </div>
-          <div class="pref-row">
-            <label for="fontSelect">Tipografia de leitura</label>
-            <select id="fontSelect">
-              <option value="sans">Sans-serif (UI limpa)</option>
-              <option value="serif">Serif (Editorial)</option>
-            </select>
-          </div>
-          <div class="pref-row">
-            <label for="prefSound">Som ao concluir cronômetro</label>
-            <input type="checkbox" id="prefSound" checked>
-          </div>
-          <div class="pref-row">
-            <label for="prefVibrate">Vibração háptica (celular)</label>
-            <input type="checkbox" id="prefVibrate" checked>
-          </div>
-          <div class="pref-row">
-            <label for="prefShuffleOpts">Embaralhar alternativas no Quiz</label>
-            <input type="checkbox" id="prefShuffleOpts" checked>
+
+          <div class="btn-row" style="margin-top:12px;">
+            <label class="check-inline"><input type="checkbox" id="prefSound"><span>Efeitos sonoros</span></label>
+            <label class="check-inline"><input type="checkbox" id="prefVibrate"><span>Vibração</span></label>
+            <label class="check-inline"><input type="checkbox" id="prefShuffleOpts"><span>Embaralhar opções</span></label>
           </div>
         </div>
+
         <div class="card">
-          <h3>Backup do Progresso (Local)</h3>
-          <p class="section-lead" style="margin-bottom:10px;">Chave isolada: <code>arena_do_altar_v1</code>. No celular, Copiar / Colar é mais rápido.</p>
-          <div class="btn-row">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Segurança dos Dados</span>
+              <h2>Backup &amp; Diagnóstico</h2>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-bottom:12px;">
             <button type="button" class="btn btn-sm" id="btnCopyBackup">Copiar backup</button>
             <button type="button" class="btn btn-sm" id="btnPasteBackup">Colar backup</button>
-            <button type="button" class="btn btn-sm" id="btnExport">Baixar .JSON</button>
+            <button type="button" class="btn btn-sm btn-teal" id="btnExport">Exportar .JSON</button>
             <label class="btn btn-sm" style="cursor:pointer;">
-              <span>Importar .JSON</span>
-              <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;">
+              Importar .JSON
+              <input type="file" id="importJsonInput" accept=".json,application/json" hidden>
             </label>
-            <button type="button" class="btn btn-danger btn-sm" id="btnResetAll">Resetar tudo</button>
+            <button type="button" class="btn btn-sm" id="btnShareApp2">Compartilhar</button>
+            <button type="button" class="btn btn-sm" id="btnForceUpdate">Limpar cache</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btnResetAll">Resetar progresso</button>
           </div>
-        </div>
-        <div class="card">
-          <h3>Diagnóstico do App (PWA)</h3>
-          <div class="diag-grid">
-            <div class="diag-box"><span class="kpi-lbl">Versão</span><strong id="diagVersion">v2.3 Editorial</strong></div>
-            <div class="diag-box"><span class="kpi-lbl">Rede</span><strong id="diagOnline">Online</strong></div>
-            <div class="diag-box"><span class="kpi-lbl">Dados locais</span><strong id="diagSize">0 KB</strong></div>
-            <div class="diag-box"><span class="kpi-lbl">Cache Offline</span><strong id="diagSw">Verificando…</strong></div>
+
+          <div class="kpi-grid">
+            <div class="kpi"><span class="kpi-val teal" id="diagOnline">Online</span><span class="kpi-lbl">Rede</span></div>
+            <div class="kpi"><span class="kpi-val" id="diagSw">Verificando…</span><span class="kpi-lbl">Service Worker</span></div>
+            <div class="kpi"><span class="kpi-val gold" id="diagSize">0 KB</span><span class="kpi-lbl">Armazenamento</span></div>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary btn-sm hidden" id="btnInstall">Instalar app</button>
-            <button type="button" class="btn btn-sm" id="btnForceUpdate">Forçar atualização</button>
-            <button type="button" class="btn btn-sm" id="btnShareApp2">Compartilhar site</button>
-          </div>
-          <p class="muted" style="font-size:0.8rem;margin-top:10px;">Chrome/Edge: ⋮ → Instalar app. Safari (iOS): Compartilhar → Adicionar à Tela de Início.</p>
         </div>
       </section>
     </main>
   </div>
 
-  <footer class="site-footer">
-    <strong>Arena do Altar v2.3</strong> — Vestibular Bíblico 2027 (25º Congresso de Adolescentes • IEADPE · COUADEPE) • Levítico &amp; Malaquias.<br>
-    100% local e offline-first • Sem rastreadores, sem anúncios, pronto para instalar como aplicativo.
-  </footer>
-
-  <!-- ==================== MODAIS ==================== -->
+  <!-- ==================== MODAL: LIÇÃO ==================== -->
   <div id="modalLesson" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalLessonTitle">
     <div class="modal-sheet">
       <div class="card-head">
         <div>
           <span class="kicker" id="modalLessonKicker">Lição</span>
-          <h3 id="modalLessonTitle"></h3>
+          <h3 id="modalLessonTitle">Título da Lição</h3>
         </div>
-        <button type="button" class="icon-btn" id="btnCloseLesson" aria-label="Fechar">✕</button>
+        <button type="button" class="icon-btn" id="btnCloseLesson" aria-label="Fechar lição">✕</button>
       </div>
       <div id="modalLessonBody"></div>
     </div>
   </div>
+
+  <!-- ==================== MODAL: REFERÊNCIA BÍBLICA ==================== -->
   <div id="modalRef" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalRefTitle">
-    <div class="modal-sheet">
+    <div class="modal-sheet" style="max-width:560px;">
       <div class="card-head">
         <div>
-          <span class="kicker">Referência</span>
-          <h3 id="modalRefTitle"></h3>
+          <span class="kicker">Referência de Estudo</span>
+          <h3 id="modalRefTitle">Referência</h3>
         </div>
-        <button type="button" class="icon-btn" id="btnCloseRef" aria-label="Fechar">✕</button>
+        <button type="button" class="icon-btn" id="btnCloseRef" aria-label="Fechar referência">✕</button>
       </div>
       <div id="modalRefBody"></div>
     </div>
   </div>
-  <div id="modalStudyText" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle">
-    <div class="modal-sheet">
+
+  <!-- ==================== MODAL: CONTA & BACKUP LOCAL ==================== -->
+  <div id="modalAccount" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAccountTitle">
+    <div class="modal-sheet" style="max-width:520px;">
       <div class="card-head">
         <div>
-          <span class="kicker" id="studyModalRef">Texto de Estudo</span>
-          <h3 id="studyModalTitle"></h3>
+          <span class="kicker">Perfil Local &amp; Sincronização</span>
+          <h3 id="modalAccountTitle">Sua Conta</h3>
         </div>
-        <button type="button" class="icon-btn" id="btnCloseStudyModal" aria-label="Fechar">✕</button>
-      </div>
-      <div id="studyModalBody"></div>
-    </div>
-  </div>
-  <div id="modalAccount" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
-    <div class="modal-sheet">
-      <div class="card-head">
-        <div>
-          <span class="kicker">Modo Local • Offline-First</span>
-          <h3 id="accountTitle">Seu Progresso</h3>
-        </div>
-        <button type="button" class="icon-btn" id="btnCloseAccount" aria-label="Fechar">✕</button>
+        <button type="button" class="icon-btn" id="btnCloseAccount" aria-label="Fechar conta">✕</button>
       </div>
       <div id="accountBody"></div>
     </div>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- Toast de notificações -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Scripts modulares (ordem obrigatória — 13 arquivos) -->
-  <script defer src="./js/utils.js"></script>
-  <script defer src="./js/dados-altar.js"></script>
-  <script defer src="./js/questoes.js"></script>
-  <script defer src="./js/questoes-extras.js"></script>
-  <script defer src="./js/data.js"></script>
-  <script defer src="./js/storage.js"></script>
-  <script defer src="./js/cloud-config.js"></script>
-  <script defer src="./js/auth-db.js"></script>
-  <script defer src="./js/textos-estudo.js"></script>
-  <script defer src="./js/app.js"></script>
-  <script defer src="./js/midia.js"></script>
-  <script defer src="./js/hoje-nav.js"></script>
-  <script defer src="./js/extras-v23.js"></script>
+  <!-- Ordem exata de carregamento dos scripts -->
+  <script src="./js/utils.js"></script>
+  <script src="./js/dados-altar.js"></script>
+  <script src="./js/questoes.js"></script>
+  <script src="./js/questoes-extras.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/cloud-config.js"></script>
+  <script src="./js/auth-db.js"></script>
+  <script src="./js/textos-estudo.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="./js/midia.js"></script>
+  <script src="./js/hoje-nav.js"></script>
+  <script src="./js/extras-v23.js"></script>
 </body>
 </html>
