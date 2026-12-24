@@ -1,15 +1,30 @@
-/* Arena do Altar v1.3 — Módulo Textos de Estudo & Leitura Guiada TTS (pt-BR / pt) */
+/* Arena do Altar v2.2 — Textos de Estudo & Leitura Guiada TTS (pt-BR / pt) */
 (function () {
   'use strict';
 
   const U = window.ALTAR_UTILS;
   const D = window.ALTAR_DATA;
 
+  const LIVROS_TTS = {
+    'Gn': 'Gênesis', 'Êx': 'Êxodo', 'Ex': 'Êxodo', 'Lv': 'Levítico',
+    'Nm': 'Números', 'Dt': 'Deuteronômio', '1Sm': 'Primeiro Samuel',
+    'Sl': 'Salmos', 'Is': 'Isaías', 'Hc': 'Habacuque', 'Ml': 'Malaquias',
+    'Mt': 'Mateus', 'Lc': 'Lucas', 'Jo': 'João', 'At': 'Atos',
+    'Rm': 'Romanos', '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
+    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses', 'Cl': 'Colossenses',
+    'Hb': 'Hebreus', '1Pe': 'Primeira Pedro'
+  };
+  const SIG_PATTERN = Object.keys(LIVROS_TTS).join('|');
+  const RE_CAP_VERS_RANGE = new RegExp(`\\b(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)[–-](\\d+)\\b`, 'g');
+  const RE_CAP_VERS = new RegExp(`\\b(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)\\b`, 'g');
+  const RE_CAP_RANGE = new RegExp(`\\b(${SIG_PATTERN})\\s+(\\d+)[–-](\\d+)\\b`, 'g');
+
   let library = [];
   let loaded = false;
   let activeBlocks = [];
   let activeIdx = 0;
   let isSpeaking = false;
+  let isPaused = false;
   let currentRate = 1;
   let currentVoiceName = '';
   let voices = [];
@@ -20,31 +35,28 @@
   }
 
   function normalizarParaTTS(texto) {
-  const livros = {
-    'Gn': 'Gênesis', 'Êx': 'Êxodo', 'Ex': 'Êxodo', 'Lv': 'Levítico',
-    'Nm': 'Números', 'Dt': 'Deuteronômio', '1Sm': 'Primeiro Samuel',
-    'Sl': 'Salmos', 'Is': 'Isaías', 'Hc': 'Habacuque', 'Ml': 'Malaquias',
-    'Mt': 'Mateus', 'Lc': 'Lucas', 'Jo': 'João', 'At': 'Atos',
-    'Rm': 'Romanos', '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
-    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses', 'Cl': 'Colossenses',
-    'Hb': 'Hebreus', '1Pe': 'Primeira Pedro'
-  };
-  let t = String(texto || '');
-  // Ex.: Lv 27.28-34 -> Levítico, capítulo 27, versículos 28 a 34
-  t = t.replace(/\b(1Sm|1Co|2Co|1Pe|[A-ZÊ][a-z]{1,2})\s+(\d+)\.(\d+)[–-](\d+)\b/g,
-    (_, sig, cap, v1, v2) => `${livros[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
-  // Ex.: Ml 3.10 -> Malaquias, capítulo 3, versículo 10
-  t = t.replace(/\b(1Sm|1Co|2Co|1Pe|[A-ZÊ][a-z]{1,2})\s+(\d+)\.(\d+)\b/g,
-    (_, sig, cap, v) => `${livros[sig] || sig}, capítulo ${cap}, versículo ${v}`);
-  return t
-    .replace(/\ba\.C\./g, 'antes de Cristo')
-    .replace(/\bNT\b/g, 'Novo Testamento')
-    .replace(/\bAT\b/g, 'Antigo Testamento')
-    .replace(/\bp\.\s*(\d+)/g, 'página $1');
-}
+    let t = String(texto || '');
+    t = t.replace(RE_CAP_VERS_RANGE, (_, sig, cap, v1, v2) =>
+      `${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
+    t = t.replace(RE_CAP_VERS, (_, sig, cap, v) =>
+      `${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículo ${v}`);
+    t = t.replace(RE_CAP_RANGE, (_, sig, c1, c2) =>
+      `${LIVROS_TTS[sig] || sig}, capítulos ${c1} a ${c2}`);
+    return t
+      .replace(/\ba\.C\./gi, 'antes de Cristo')
+      .replace(/\bd\.C\./gi, 'depois de Cristo')
+      .replace(/\bNT\b/g, 'Novo Testamento')
+      .replace(/\bAT\b/g, 'Antigo Testamento')
+      .replace(/\bARC\b/g, 'Almeida Revista e Corrigida')
+      .replace(/\bACF\b/g, 'Almeida Corrigida Fiel')
+      .replace(/\bpp?\.\s*(\d+)(?:[–-](\d+))?/gi, (_, p1, p2) =>
+        p2 ? `páginas ${p1} a ${p2}` : `página ${p1}`)
+      .replace(/\bvv?\.\s*(\d+)/gi, 'versículo $1')
+      .replace(/\bcf\.\s*/gi, 'confira ');
+  }
 
   function formatTextForTts(text) {
-    return String(text || '')
+    return normalizarParaTTS(text)
       .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
       .replace(/\bLeuitikón\b/gi, 'Leuiticôn')
       .replace(/\bOlah\b/gi, 'Olhá')
@@ -59,6 +71,18 @@
       .replace(/\bCOUADEPE\b/g, 'Couadépe');
   }
 
+  function formatVoiceLabel(v) {
+    const normLang = normalizeLang(v.lang);
+    const langLabel = normLang === 'pt-br' ? 'pt-BR' : String(v.lang || '').replace(/_/g, '-');
+    let name = String(v.name || 'Voz')
+      .trim()
+      .replace(/^Google\s+/i, '')
+      .replace(/\s*\(Brasil\)\s*/i, ' ')
+      .replace(/\s*-\s*Brasil$/i, '')
+      .trim();
+    if (name.length > 26) name = name.slice(0, 25).trimEnd() + '…';
+    return `${name} (${langLabel})`;
+  }
 
   function loadVoices() {
     if (!('speechSynthesis' in window)) return [];
@@ -76,10 +100,7 @@
     const sel = U.$('#ttsVoiceSelect');
     if (sel && voices.length) {
       sel.innerHTML = voices
-        .map((v) => {
-          const langLabel = normalizeLang(v.lang) === 'pt-br' ? 'pt-BR' : v.lang.replace(/_/g, '-');
-          return `<option value="${U.escapeHtml(v.name)}"${v.name === currentVoiceName ? ' selected' : ''}>${U.escapeHtml(v.name)} (${U.escapeHtml(langLabel)})</option>`;
-        })
+        .map((v) => `<option value="${U.escapeHtml(v.name)}"${v.name === currentVoiceName ? ' selected' : ''}>${U.escapeHtml(formatVoiceLabel(v))}</option>`)
         .join('');
     }
     return voices;
@@ -92,42 +113,98 @@
     }
   }
 
-  function stopTts(statusMsg = 'Parado.') {
-    clearRestartTimer();
-    isSpeaking = false;
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
-    }
-    const st = U.$('#ttsStatus');
-    if (st) st.textContent = statusMsg;
+  function clearHighlight() {
+    U.$$('.verse-row.verse-active', U.$('#studyModalBody') || document).forEach((el) => {
+      el.classList.remove('verse-active');
+    });
   }
 
   function highlightBlock(idx) {
     U.$$('.verse-row', U.$('#studyModalBody') || document).forEach((el, i) => {
-      el.classList.toggle('verse-active', i === idx);
-      if (i === idx) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const isCur = i === idx;
+      el.classList.toggle('verse-active', isCur);
+      if (isCur) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
+  }
+
+  function updateTtsControls() {
+    const supported = 'speechSynthesis' in window;
+    const playBtn = U.$('#ttsPlayBtn');
+    const prevBtn = U.$('#ttsPrevBtn');
+    const nextBtn = U.$('#ttsNextBtn');
+    const stopBtn = U.$('#ttsStopBtn');
+    if (playBtn) {
+      playBtn.disabled = !supported || !activeBlocks.length;
+      if (isSpeaking) {
+        playBtn.textContent = '⏸ Pausar';
+        playBtn.classList.remove('btn-primary');
+        playBtn.classList.add('btn-teal');
+      } else if (isPaused) {
+        playBtn.textContent = '▶ Retomar';
+        playBtn.classList.add('btn-primary');
+        playBtn.classList.remove('btn-teal');
+      } else {
+        playBtn.textContent = '▶ Ouvir';
+        playBtn.classList.add('btn-primary');
+        playBtn.classList.remove('btn-teal');
+      }
+    }
+    if (prevBtn) prevBtn.disabled = !supported || activeIdx <= 0;
+    if (nextBtn) nextBtn.disabled = !supported || activeIdx >= activeBlocks.length - 1;
+    if (stopBtn) stopBtn.disabled = !supported || (!isSpeaking && !isPaused);
+  }
+
+  function stopTts(statusMsg = 'Parado.', resetPos = false) {
+    clearRestartTimer();
+    isSpeaking = false;
+    isPaused = false;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
+    }
+    if (resetPos) {
+      activeIdx = 0;
+      clearHighlight();
+    }
+    const st = U.$('#ttsStatus');
+    if (st) st.textContent = statusMsg;
+    updateTtsControls();
+  }
+
+  function pauseTts() {
+    if (!isSpeaking) return;
+    clearRestartTimer();
+    isSpeaking = false;
+    isPaused = true;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
+    }
+    const st = U.$('#ttsStatus');
+    if (st) st.textContent = `Pausado no parágrafo ${activeIdx + 1} de ${activeBlocks.length}.`;
+    updateTtsControls();
   }
 
   function speakFrom(idx, reason = '') {
     if (!('speechSynthesis' in window)) {
-      U.toast('Este navegador não suporta leitura por voz (TTS).');
+      U.toast('Sem suporte a TTS neste navegador.');
       return;
     }
     if (!activeBlocks.length) return;
-    stopTts();
+    clearRestartTimer();
+    try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
     loadVoices();
     activeIdx = Math.max(0, Math.min(activeBlocks.length - 1, idx));
     isSpeaking = true;
+    isPaused = false;
+    updateTtsControls();
 
     const playStep = () => {
-      if (!isSpeaking || activeIdx >= activeBlocks.length) {
-        isSpeaking = false;
-        const st = U.$('#ttsStatus');
-        if (st) st.textContent = 'Leitura concluída.';
+      if (!isSpeaking) return;
+      if (activeIdx >= activeBlocks.length) {
+        stopTts('Leitura concluída.', true);
         return;
       }
       highlightBlock(activeIdx);
+      updateTtsControls();
       const st = U.$('#ttsStatus');
       if (st) {
         st.textContent = reason
@@ -154,7 +231,9 @@
       utter.onerror = (ev) => {
         if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
         isSpeaking = false;
+        isPaused = false;
         if (st) st.textContent = 'Não foi possível reproduzir este trecho.';
+        updateTtsControls();
       };
       window.speechSynthesis.speak(utter);
     };
@@ -177,7 +256,7 @@
   function openStudyReader(item) {
     activeBlocks = Array.isArray(item.blocos) ? item.blocos : [];
     activeIdx = 0;
-    stopTts();
+    stopTts('', true);
 
     const refEl = U.$('#studyModalRef');
     const titleEl = U.$('#studyModalTitle');
@@ -204,9 +283,9 @@
             <option value="1.2"${currentRate === 1.2 ? ' selected' : ''}>1.2×</option>
             <option value="1.4"${currentRate === 1.4 ? ' selected' : ''}>1.4×</option>
           </select>
-          <select id="ttsVoiceSelect" class="tts-select" aria-label="Voz em português (pt-BR / pt)"></select>
+          <select id="ttsVoiceSelect" class="tts-select tts-voice-select" aria-label="Voz em português (pt-BR / pt)"></select>
         </div>
-        <p class="tts-status" id="ttsStatus">${ttsSupported ? 'Toque em qualquer parágrafo ou em “Ouvir”. (Mudar voz/velocidade reinicia o parágrafo atual.)' : 'Seu navegador não suporta síntese de voz (TTS).'}</p>
+        <p class="tts-status" id="ttsStatus">${ttsSupported ? 'Toque em qualquer parágrafo ou em “Ouvir”.' : 'Seu navegador não suporta leitura por voz (TTS).'}</p>
       </div>
       <div class="study-block">
         <h4>Resumo</h4>
@@ -220,10 +299,15 @@
     `;
 
     loadVoices();
-    U.$('#ttsPlayBtn')?.addEventListener('click', () => speakFrom(activeIdx));
+    updateTtsControls();
+
+    U.$('#ttsPlayBtn')?.addEventListener('click', () => {
+      if (isSpeaking) pauseTts();
+      else speakFrom(activeIdx, isPaused ? 'Retomando' : '');
+    });
     U.$('#ttsPrevBtn')?.addEventListener('click', () => speakFrom(Math.max(0, activeIdx - 1)));
     U.$('#ttsNextBtn')?.addEventListener('click', () => speakFrom(Math.min(activeBlocks.length - 1, activeIdx + 1)));
-    U.$('#ttsStopBtn')?.addEventListener('click', () => stopTts());
+    U.$('#ttsStopBtn')?.addEventListener('click', () => stopTts('Parado.', true));
     U.$('#ttsRateSelect')?.addEventListener('change', (e) => {
       currentRate = Number(e.target.value) || 1;
       scheduleRestart(`Velocidade ${currentRate}×`);
@@ -308,12 +392,12 @@
     U.$('#mediaBookFilter')?.addEventListener('change', renderLibrary);
     U.$('#mediaSearchInput')?.addEventListener('input', U.debounce(renderLibrary, 150));
     U.$('#btnCloseStudyModal')?.addEventListener('click', () => {
-      stopTts();
+      stopTts('Parado.', true);
       U.closeModal('#modalStudyText');
     });
     U.$('#modalStudyText')?.addEventListener('click', (e) => {
       if (e.target.id === 'modalStudyText') {
-        stopTts();
+        stopTts('Parado.', true);
         U.closeModal('#modalStudyText');
       }
     });
@@ -326,6 +410,6 @@
     renderLibrary();
   }
 
-  window.ALTAR_MIDIA = { init, renderLibrary, stopTts };
+  window.ALTAR_MIDIA = { init, renderLibrary, stopTts: () => stopTts('Parado.', true) };
   document.addEventListener('DOMContentLoaded', init);
 })();
