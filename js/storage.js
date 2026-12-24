@@ -1,13 +1,39 @@
-/* Arena do Altar v1.1 — Persistência local isolada (arena_do_altar_v1) */
+/* Arena do Altar v1.2 — Persistência local isolada (arena_do_altar_v1) */
 (function () {
   'use strict';
 
   const KEY = 'arena_do_altar_v1';
   const U = window.ALTAR_UTILS;
 
+  const LEVEL_THRESHOLDS = [
+    0,      // Nível 1: Iniciante do Altar
+    250,    // Nível 2: Ouvinte Fiel
+    650,    // Nível 3: Estudante da Lei
+    1250,   // Nível 4: Levita em Treino
+    2100,   // Nível 5: Escriba Fiel
+    3200,   // Nível 6: Guardião da Aliança
+    4600,   // Nível 7: Mestre das Ofertas
+    6400,   // Nível 8: Doutor da Palavra
+    8600,   // Nível 9: Sacerdote do Estudo
+    11500   // Nível 10: Campeão do Altar
+  ];
+
+  const RANKS = [
+    'Iniciante do Altar',
+    'Ouvinte Fiel',
+    'Estudante da Lei',
+    'Levita em Treino',
+    'Escriba Fiel',
+    'Guardião da Aliança',
+    'Mestre das Ofertas',
+    'Doutor da Palavra',
+    'Sacerdote do Estudo',
+    'Campeão do Altar'
+  ];
+
   function defaultState() {
     return {
-      version: 1,
+      version: 2,
       xp: 0,
       streak: 0,
       bestStreak: 0,
@@ -23,6 +49,15 @@
       examHistory: [],    // [{ date, total, correct, grade, seconds }]
       savedExam: null,    // active exam state
       pairBest: {},       // { roundIdx: seconds }
+      claimed: {          // trava contra XP infinito
+        lessons: [],      // lições que já deram XP
+        schedule: [],     // etapas do plano que já deram XP
+        quizFirst: [],    // questões acertadas ao menos 1 vez
+        dailyDate: U.todayKey(),
+        pairRounds: [],   // rodadas de pares pagas hoje
+        chronoRounds: [], // rodadas de cronologia pagas hoje
+        shortPaid: []     // respostas curtas pagas hoje
+      },
       prefs: {
         theme: 'dark',
         font: 'sans',
@@ -36,8 +71,32 @@
     };
   }
 
+  function mergeClaimed(rawClaimed, today) {
+    const base = {
+      lessons: [],
+      schedule: [],
+      quizFirst: [],
+      dailyDate: today,
+      pairRounds: [],
+      chronoRounds: [],
+      shortPaid: []
+    };
+    if (!rawClaimed || typeof rawClaimed !== 'object') return base;
+    const sameDay = rawClaimed.dailyDate === today;
+    return {
+      lessons: Array.isArray(rawClaimed.lessons) ? rawClaimed.lessons : [],
+      schedule: Array.isArray(rawClaimed.schedule) ? rawClaimed.schedule : [],
+      quizFirst: Array.isArray(rawClaimed.quizFirst) ? rawClaimed.quizFirst : [],
+      dailyDate: today,
+      pairRounds: sameDay && Array.isArray(rawClaimed.pairRounds) ? rawClaimed.pairRounds : [],
+      chronoRounds: sameDay && Array.isArray(rawClaimed.chronoRounds) ? rawClaimed.chronoRounds : [],
+      shortPaid: sameDay && Array.isArray(rawClaimed.shortPaid) ? rawClaimed.shortPaid : []
+    };
+  }
+
   function mergeState(raw) {
     const base = defaultState();
+    const today = U.todayKey();
     if (!raw || typeof raw !== 'object') return base;
     return {
       ...base,
@@ -49,6 +108,7 @@
       errors: raw.errors && typeof raw.errors === 'object' ? raw.errors : {},
       srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
       pairBest: raw.pairBest && typeof raw.pairBest === 'object' ? raw.pairBest : {},
+      claimed: mergeClaimed(raw.claimed, today),
       prefs: { ...base.prefs, ...(raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {}) }
     };
   }
@@ -104,15 +164,20 @@
     return fresh;
   }
 
-  function getLevelInfo(xp) {
-    const val = Math.max(0, Number(xp) || 0);
-    const perLevel = 150;
-    const level = Math.floor(val / perLevel) + 1;
-    const into = val % perLevel;
-    const pct = Math.min(100, Math.round((into / perLevel) * 100));
-    const ranks = ['Aspirante', 'Observador', 'Aprendiz do Altar', 'Levita Dedicado', 'Escriba Fiel', 'Sentinela da Palavra', 'Mestre do Vestibular'];
-    const rank = ranks[Math.min(ranks.length - 1, level - 1)];
-    return { level, into, nextIn: perLevel - into, pct, rank };
+  function getLevelInfo(totalXp) {
+    const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    let level = 1;
+    for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+      if (xp >= LEVEL_THRESHOLDS[i]) level = i + 1;
+    }
+    const currentFloor = LEVEL_THRESHOLDS[level - 1] || 0;
+    const nextCeil = LEVEL_THRESHOLDS[level] || (currentFloor + 3500);
+    const span = Math.max(1, nextCeil - currentFloor);
+    const into = Math.max(0, xp - currentFloor);
+    const nextIn = Math.max(0, nextCeil - xp);
+    const pct = Math.min(100, Math.round((into / span) * 100));
+    const rank = RANKS[Math.min(RANKS.length - 1, level - 1)];
+    return { level, xp, currentFloor, nextCeil, into, nextIn, missing: nextIn, pct, rank };
   }
 
   function getReadiness(state, totalLessons = 4, totalSchedule = 8) {
@@ -134,50 +199,32 @@
   }
 
   function updateSrs(state, cardId, outcome) {
-    const cur = state.srs[cardId] || { box: 1, due: U.todayKey() };
+    const today = U.todayKey();
+    const cur = state.srs[cardId] || { box: 1, due: today };
+    const wasDue = cur.due <= today;
     const intervals = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
+    let xpEarned = 0;
+
     if (outcome === 'fail') {
       cur.box = 1;
-      cur.due = U.todayKey();
+      cur.due = today;
     } else if (outcome === 'hard') {
       cur.box = Math.max(1, cur.box);
       cur.due = addDaysToToday(1);
     } else {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
-      state.xp += 5;
+      if (wasDue) {
+        xpEarned = 5;
+        state.xp += xpEarned;
+      }
     }
     state.srs[cardId] = cur;
+    return xpEarned;
   }
-
-  // Curva progressiva de níveis (muito mais difícil de upar rápido)
-const LEVEL_THRESHOLDS = [
-  0,      // Nível 1: Iniciante do Altar
-  250,    // Nível 2: Ouvinte Fiel
-  650,    // Nível 3: Estudante da Lei
-  1250,   // Nível 4: Levita em Treino
-  2100,   // Nível 5: Escriba Fiel
-  3200,   // Nível 6: Guardião da Aliança
-  4600,   // Nível 7: Mestre das Ofertas
-  6400,   // Nível 8: Doutor da Palavra
-  8600,   // Nível 9: Sacerdote do Estudo
-  11500   // Nível 10: Campeão do Altar
-];
-
-function getLevelInfo(totalXp) {
-  const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
-  let level = 1;
-  for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
-    if (xp >= LEVEL_THRESHOLDS[i]) level = i + 1;
-  }
-  const currentFloor = LEVEL_THRESHOLDS[level - 1] || 0;
-  const nextCeil = LEVEL_THRESHOLDS[level] || (currentFloor + 3500);
-  const pct = Math.min(100, Math.round(((xp - currentFloor) / (nextCeil - currentFloor)) * 100));
-  return { level, xp, currentFloor, nextCeil, missing: Math.max(0, nextCeil - xp), pct };
-}
 
   window.ALTAR_STORAGE = {
-    KEY, defaultState, load, save, sizeKB, exportJSON, parseBackup,
-    resetAll, getLevelInfo, getReadiness, updateSrs
+    KEY, LEVEL_THRESHOLDS, defaultState, load, save, sizeKB, exportJSON,
+    parseBackup, resetAll, getLevelInfo, getReadiness, updateSrs
   };
 })();
