@@ -1020,3 +1020,49 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   header, nav, .toast, #updateBar, footer, .btn, .subrail, .modal-backdrop { display: none !important; }
   .card, .gabarito-item { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
 }
+
+/* === PATCH v2.2 — Flashcards, Bolinhas, Pares & Tabelas Mobile === */
+
+/* 1. Flashcards: altura dinâmica (cresce conforme o maior lado, sem cortar o topo) */
+.fc-card {
+  display: grid;
+  min-height: 0;
+}
+.fc-face {
+  grid-area: 1 / 1;
+  position: relative;
+  inset: auto;
+  min-height: 230px;
+  overflow-y: visible;
+  justify-content: center;
+}
+.fc-card.tall .fc-face { min-height: 290px; }
+#fcFrontText, #fcBackText { overflow-wrap: break-word; word-break: break-word; }
+#fcFrontText.has-opts {
+  white-space: pre-line;
+  text-align: left;
+  font-size: clamp(0.92rem, 2.6vw, 1.03rem);
+  line-height: 1.5;
+}
+
+/* 2. Grade do simulado: 5×2 (10q), 5×4 (20q), 5×6 (30q) sem bolinhas órfãs */
+.q-dots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 640px) {
+  .q-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+
+/* 3. Respiro extra para o ✓ no jogo de Pares */
+.tile.matched { padding-right: 30px; }
+.tile.matched::after { right: 10px; }
+
+/* 4. Rótulos claros nos cards das tabelas mobile */
+@media (max-width: 639px) {
+  .table-wrap td[data-label]:not(:first-child)::before {
+    content: attr(data-label) ": ";
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+}
