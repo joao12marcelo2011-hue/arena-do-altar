@@ -1357,3 +1357,61 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   header, nav, .toast, #updateBar, footer, .btn, .subrail, .modal-backdrop { display: none !important; }
   .card, .gabarito-item { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
 }
+
+/* === CORREÇÕES v1.3.1: Toast na base + Tabelas em Cards no Mobile === */
+.toast {
+  top: auto;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+  transform: translate(-50%, 14px);
+}
+.toast.show {
+  transform: translate(-50%, 0);
+}
+@media (min-width: 920px) {
+  .toast {
+    bottom: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .table-wrap {
+    border: none;
+    overflow-x: visible;
+    background: transparent;
+  }
+  .table-wrap table,
+  .table-wrap thead,
+  .table-wrap tbody,
+  .table-wrap tr,
+  .table-wrap td {
+    display: block;
+    width: 100%;
+  }
+  .table-wrap thead {
+    display: none;
+  }
+  .table-wrap tr {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .table-wrap tr:nth-child(even) td {
+    background: transparent;
+  }
+  .table-wrap td {
+    padding: 4px 0;
+    border-bottom: none;
+    font-size: 0.87rem;
+    line-height: 1.45;
+  }
+  .table-wrap td:first-child {
+    color: var(--gold-bright);
+    font-size: 0.96rem;
+    font-weight: 800;
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed var(--border);
+  }
+}
