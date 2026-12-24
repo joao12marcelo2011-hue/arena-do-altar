@@ -1,11 +1,11 @@
 /* =====================================================================
- * Arena do Altar v2.2 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.3 — Controlador Principal (100% Offline-First)
  *  - Tema unificado (dark, light, emerald, oled) via window.ALTAR_THEME
+ *  - Ponte window.ALTAR_APP p/ extras-v23.js (Sessão 5m, Card, Pegadinhas)
  *  - Modal de confirmação próprio (substitui window.confirm)
- *  - Flashcards: reset instantâneo sem piscar, sem "Verdadeiro — Verdadeiro!"
- *    e rótulos curtos (Errei / Difícil / Lembrei +5)
- *  - Busca global ocultada automaticamente ao trocar de módulo/aba
- *  - Tabelas mobile com data-label em Altar & Ofertas e Autores & Refs
+ *  - Resposta curta sem spoiler no 1º erro + Revelar consistente
+ *  - Botão de lição lida sincronizado sem resetar scroll do modal
+ *  - Grade 2×2 simétrica nos botões do Tabernáculo
  * ===================================================================== */
 (function () {
   'use strict';
@@ -52,6 +52,7 @@
   let shortIdx = 0;
   let shortAnsweredSet = new Set();
   let shortRevealedSet = new Set();
+  let shortAttempts = {};
 
   // Flashcards state
   let fcSource = 'fast';
@@ -98,7 +99,6 @@
   }
 
   function syncInitialTheme() {
-    // Protege caso storage.js sanitize emerald/oled para dark ao carregar
     let saved = null;
     try { saved = localStorage.getItem(THEME_KEY); } catch (_) { /* noop */ }
     if (saved && THEMES.some((t) => t.id === saved)) {
@@ -248,6 +248,14 @@
     safeSave();
     renderHeaderKPIs();
     updateDiagnostics();
+  }
+
+  function getLessonReadLabel(id) {
+    ensureToday();
+    const isRead = state.readLessons.includes(id);
+    const alreadyClaimed = state.claimed.lessons.includes(id);
+    if (isRead) return '✓ Já concluída';
+    return alreadyClaimed ? 'Marcar como lida' : 'Marcar como lida (+25 XP)';
   }
 
   function normalizeRefKey(raw) {
@@ -520,6 +528,15 @@
     });
   }
 
+  function syncModalReadButton(id) {
+    const btn = U.$('#modalMarkReadBtn');
+    if (!btn || btn.dataset.markRead !== id) return;
+    const isRead = state.readLessons.includes(id);
+    btn.classList.toggle('btn-ok', isRead);
+    btn.classList.toggle('btn-primary', !isRead);
+    btn.textContent = getLessonReadLabel(id);
+  }
+
   function toggleLessonRead(id) {
     ensureToday();
     const idx = state.readLessons.indexOf(id);
@@ -539,6 +556,14 @@
     }
     persist();
     renderLessons();
+    syncModalReadButton(id);
+    document.dispatchEvent(new CustomEvent('altar:lesson-state', {
+      detail: {
+        id,
+        isRead: state.readLessons.includes(id),
+        label: getLessonReadLabel(id)
+      }
+    }));
   }
 
   function openLessonModal(id) {
@@ -548,7 +573,7 @@
     if (U.$('#modalLessonKicker')) U.$('#modalLessonKicker').textContent = `Lição ${l.numero} • ${l.livro} • ${l.referencia}`;
     if (U.$('#modalLessonTitle')) U.$('#modalLessonTitle').textContent = l.titulo;
     const isRead = state.readLessons.includes(l.id);
-    const alreadyClaimed = state.claimed.lessons.includes(l.id);
+    const label = getLessonReadLabel(l.id);
     const body = U.$('#modalLessonBody');
     if (body) {
       body.innerHTML = `
@@ -561,8 +586,8 @@
         <div class="btn-row" style="margin-bottom:12px;">
           ${l.refs.map((r) => `<button type="button" class="ref-chip" data-open-ref="${U.escapeHtml(r)}">${U.escapeHtml(r)}</button>`).join('')}
         </div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary btn-sm" id="modalMarkReadBtn">${isRead ? '✓ Já concluída' : (alreadyClaimed ? 'Marcar como lida' : 'Marcar como lida (+25 XP)')}</button>
+        <div class="btn-row" id="modalLessonActions">
+          <button type="button" class="btn ${isRead ? 'btn-ok' : 'btn-primary'} btn-sm btn-mark-read" id="modalMarkReadBtn" data-mark-read="${U.escapeHtml(l.id)}">${U.escapeHtml(label)}</button>
           <button type="button" class="btn btn-teal btn-sm" id="modalGoQuizBtn">Treinar Quiz desta lição</button>
         </div>
       `;
@@ -571,7 +596,6 @@
       });
       U.$('#modalMarkReadBtn')?.addEventListener('click', () => {
         toggleLessonRead(l.id);
-        openLessonModal(l.id);
       });
       U.$('#modalGoQuizBtn')?.addEventListener('click', () => {
         U.closeModal('#modalLesson');
@@ -585,6 +609,9 @@
       });
     }
     U.openModal('#modalLesson');
+    document.dispatchEvent(new CustomEvent('altar:lesson-state', {
+      detail: { id: l.id, isRead, label }
+    }));
   }
 
   function lookupByNormalizedKey(map, ref) {
@@ -629,12 +656,17 @@
     if (!Array.isArray(D.ALTAR_PLACES) || !D.ALTAR_PLACES.length) return;
     const place = D.ALTAR_PLACES.find((p) => p.id === activeId) || D.ALTAR_PLACES[0];
     U.$$('.altar-pin').forEach((pin) => {
-      pin.classList.toggle('active', pin.dataset.place === place.id);
+      const isActive = pin.dataset.place === place.id;
+      pin.classList.toggle('active', isActive);
+      pin.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
     const list = U.$('#altarPinList');
     if (list) {
+      list.style.display = 'grid';
+      list.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+      list.style.gap = '8px';
       list.innerHTML = D.ALTAR_PLACES.map((p) => `
-        <button type="button" class="seg-btn${p.id === place.id ? ' active' : ''}" data-pin-btn="${U.escapeHtml(p.id)}" style="min-height:34px;font-size:0.78rem;padding:5px 10px;">
+        <button type="button" class="seg-btn${p.id === place.id ? ' active' : ''}" data-pin-btn="${U.escapeHtml(p.id)}" style="width:100%;min-height:40px;font-size:0.79rem;padding:6px 10px;white-space:normal;line-height:1.25;">
           ${U.escapeHtml(p.nome.split('&')[0].trim())}
         </button>
       `).join('');
@@ -868,6 +900,7 @@
     const isMc = mode === 'mc';
     U.$('#typeFilter')?.classList.toggle('hidden', !isMc);
     U.$('#chkShuffleOptsWrap')?.classList.toggle('hidden', !isMc);
+    U.$('#exTrapBtn')?.classList.toggle('hidden', !isMc);
 
     if (mode === 'short') renderShort();
     if (mode === 'flash') {
@@ -1154,13 +1187,26 @@
       xpMsg = ' (1ª tentativa já salva)';
     }
 
+    if (!ok) {
+      shortAttempts[sid] = (shortAttempts[sid] || 0) + 1;
+    }
+
     if (fb) {
       fb.classList.remove('hidden', 'ok', 'bad');
       fb.classList.add(ok ? 'ok' : 'bad');
-      const heading = ok
-        ? (alreadySession && !wasRevealed ? `✓ Agora correto!${xpMsg}` : `✓ Excelente!${xpMsg}`)
-        : '✕ Ainda não.';
-      fb.innerHTML = `<strong>${heading}</strong> ${U.escapeHtml(s.exp)}`;
+      if (ok) {
+        const heading = alreadySession && !wasRevealed
+          ? `✓ Agora correto!${xpMsg}`
+          : `✓ Excelente!${xpMsg}`;
+        fb.innerHTML = `<strong>${heading}</strong> ${U.escapeHtml(s.exp)}`;
+      } else if (wasRevealed) {
+        fb.innerHTML = `<strong>✕ Ainda não.</strong> ${U.escapeHtml(s.exp)}`;
+      } else {
+        const hintLine = s.hint
+          ? `<br><span class="muted" style="font-size:0.84rem;"><strong>Dica:</strong> ${U.escapeHtml(s.hint)}</span>`
+          : '';
+        fb.innerHTML = `<strong>✕ Ainda não.</strong> Tente novamente ou toque em <em>Revelar resposta</em>.${hintLine}`;
+      }
     }
   }
 
@@ -1276,6 +1322,40 @@
     fcIdx = (fcIdx + 1) % fcQueue.length;
     renderFlash();
   }
+
+  // ==================== PONTE PÚBLICA P/ EXTRAS v2.3 ====================
+  window.ALTAR_APP = {
+    recordQuickAnswer: (qObj, isOk) => {
+      if (!qObj || !qObj.id) return { xpEarned: 0, comboBonus: false };
+      return recordAnswer(qObj, Boolean(isOk));
+    },
+    recordQuickFlash: (cardId, outcome) => {
+      if (!cardId) return 0;
+      ensureToday();
+      const earned = S.updateSrs(state, cardId, outcome);
+      persist();
+      return earned;
+    },
+    getLastExamGrade: () => {
+      const hist = state.examHistory || [];
+      if (hist.length && Number.isFinite(Number(hist[0].grade))) {
+        return Number(hist[0].grade).toFixed(1).replace('.', ',');
+      }
+      return '—';
+    },
+    getQuizMode: () => currentQuizMode,
+    getLessonReadState: (id) => ({
+      isRead: state.readLessons.includes(id),
+      label: getLessonReadLabel(id)
+    }),
+    toggleLessonRead,
+    refreshState: () => {
+      state = S.load();
+      ensureToday();
+      renderHeaderKPIs();
+      updateDiagnostics();
+    }
+  };
 
   // ==================== JOGOS: PARES & CRONOLOGIA ====================
   function pausePairsTimer() {
@@ -1831,6 +1911,7 @@
     mcPendingMS.clear();
     shortAnsweredSet.clear();
     shortRevealedSet.clear();
+    shortAttempts = {};
     practiceErrorsOnly = false;
     state.prefs.theme = getValidTheme(state.prefs.theme);
     try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
@@ -2075,7 +2156,8 @@
       if (!s || !fb) return;
       const sid = getShortId(s);
       if (shortAnsweredSet.has(sid)) {
-        U.toast(`Resposta: ${s.exp}`);
+        fb.classList.remove('hidden', 'ok', 'bad');
+        fb.innerHTML = `<strong>Resposta:</strong> ${U.escapeHtml(s.exp)}`;
         return;
       }
       shortRevealedSet.add(sid);
