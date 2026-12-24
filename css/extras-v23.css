@@ -144,26 +144,6 @@
 }
 
 /* ---------- Preview Card Compartilhável ---------- */
-.ex-share-canvas {
-  width: 100%;
-  max-width: 360px;
-  height: auto;
-  border-radius: 16px;
-  display: block;
-  margin: 0 auto 12px;
-  border: 1px solid var(--border-strong, rgba(212,166,74,.4));
-}
-
-/* ---------- Sessão Rápida Modal ---------- */
-.ex-sess-step {
-  font-size: .76rem;
-  color: var(--muted, var(--text-soft));
-  margin-bottom: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 #exShareModal .modal-sheet {
   width: min(100%, 420px);
   max-width: 100%;
@@ -179,4 +159,14 @@
   box-sizing: border-box;
   border-radius: 16px;
   border: 1px solid var(--border-strong, rgba(212,166,74,.4));
+}
+
+/* ---------- Sessão Rápida Modal ---------- */
+.ex-sess-step {
+  font-size: .76rem;
+  color: var(--muted, var(--text-soft));
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
