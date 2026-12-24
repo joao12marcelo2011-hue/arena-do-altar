@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar — Tela "Hoje" + Navegação 5 abas + Bottom Sheet
+   Arena do Altar v1.4 — Tela "Hoje" + Navegação 5 abas + Correções UX
    Arquivo: ./js/hoje-nav.js (100% offline-first, sem inline scripts)
    ===================================================================== */
 (function () {
@@ -113,6 +113,22 @@
     return days;
   }
 
+  // Calcula ofensiva real de DIAS seguidos estudando
+  function getDayStreak(days) {
+    let streak = 0;
+    const now = new Date();
+    const todayKey = dateKeyFromDate(now);
+    const startOffset = (days[todayKey] || 0) > 0 ? 0 : 1;
+
+    for (let i = startOffset; i < 36; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const key = dateKeyFromDate(d);
+      if ((days[key] || 0) > 0) streak += 1;
+      else break;
+    }
+    return streak;
+  }
+
   function getLast7Days() {
     const list = [];
     const now = new Date();
@@ -162,7 +178,7 @@
     if (tabId === 'estudo') return 'estudar';
     if (tabId === 'quiz') return 'quiz';
     if (tabId === 'prova') return 'prova';
-    return 'mais'; // jogo, erros, plano
+    return 'mais';
   }
 
   function openOriginalTab(tabId) {
@@ -187,7 +203,6 @@
     closeSheet();
     ignoringObserver = true;
 
-    // Aciona #tab-estudo por 1 frame síncrono p/ o app.js pausar timer de jogos se ativo
     const safeBtn = U.$('#nav-dock .nav-btn[data-tab="estudo"]');
     if (safeBtn) safeBtn.click();
 
@@ -322,10 +337,30 @@
     sheetBackdrop.setAttribute('aria-hidden', 'true');
   }
 
+  // Formata alternativas nos Flashcards "Do Quiz" com quebra de linha
+  function formatFlashcardOptions() {
+    const el = U.$('#fcFrontText');
+    if (!el) return;
+    const txt = el.textContent || '';
+    if (/\sB\)\s/.test(txt) && !txt.includes('\nB)')) {
+      el.textContent = txt
+        .replace(/\s+(?=[A-D]\)\s)/g, '\n');
+    }
+  }
+
+  // Atualiza rótulos de versão para v1.4
+  function syncVersionLabels() {
+    const diag = U.$('#diagVersion');
+    if (diag) diag.textContent = 'v1.4 Polido';
+    const footerStrong = U.$('.site-footer strong');
+    if (footerStrong) footerStrong.textContent = 'Arena do Altar v1.4';
+  }
+
   function renderHoje() {
     if (!homeSection) return;
     const state = S.load();
     const days = syncDaysWithState(state);
+    const dayStreak = getDayStreak(days);
     const week = getLast7Days();
     const lessons = D.LESSONS || [];
     const sched = D.SCHEDULE_ITEMS || [];
@@ -367,7 +402,7 @@
             <button type="button" class="hn-pill is-btn${cd.configured ? '' : ' is-gold'}" id="hnCountdownBtn">
               ${U.escapeHtml(cd.text)}
             </button>
-            <span class="hn-pill is-gold">Sequência: ${state.streak || 0}</span>
+            <span class="hn-pill is-gold">Ofensiva: ${dayStreak} ${dayStreak === 1 ? 'dia' : 'dias'}</span>
           </div>
 
           <div class="hn-main-goal">
@@ -465,16 +500,25 @@
               const isRead = (state.readLessons || []).includes(l.id);
               const st = (state.chapterStats || {})[l.id] || { answered: 0, correct: 0 };
               const acc = st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : (isRead ? 100 : 0);
-              const metaTxt = st.answered > 0 ? `${acc}% acertos` : (isRead ? '✓ Lida' : 'Não lida');
+              let metaTxt = 'Não treinada';
+              let statusCls = '';
+              if (st.answered > 0) {
+                metaTxt = `${acc}% acertos`;
+                if (acc >= 75) statusCls = ' is-done';
+                else if (acc < 50) statusCls = ' is-low';
+              } else if (isRead) {
+                metaTxt = '✓ Lida';
+                statusCls = ' is-done';
+              }
               return `
                 <button type="button" class="hn-lesson-row" data-hn-lesson="${U.escapeHtml(l.id)}">
                   <span class="hn-lesson-main">
                     <span class="hn-lesson-top">
                       <span class="hn-lesson-name">L${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.titulo)}</span>
-                      <span class="hn-lesson-meta${isRead && acc >= 75 ? ' is-done' : ''}">${U.escapeHtml(metaTxt)}</span>
+                      <span class="hn-lesson-meta${statusCls}">${U.escapeHtml(metaTxt)}</span>
                     </span>
                     <span class="hn-mini-track">
-                      <span class="hn-mini-fill${isRead && st.answered === 0 ? ' is-done' : acc >= 75 ? ' is-done' : ''}" style="width:${acc}%;"></span>
+                      <span class="hn-mini-fill${statusCls}" style="width:${acc}%;"></span>
                     </span>
                   </span>
                   <span class="hn-sheet-arrow" aria-hidden="true">›</span>
@@ -526,6 +570,8 @@
     const legacyNav = U.$('#nav-dock');
     if (!main || !legacyNav) return;
 
+    syncVersionLabels();
+
     // Cria #tab-hoje no topo do <main>
     homeSection = document.createElement('section');
     homeSection.id = 'tab-hoje';
@@ -533,10 +579,10 @@
     homeSection.setAttribute('aria-label', 'Resumo de hoje');
     main.insertBefore(homeSection, main.firstChild);
 
-    // Esconde barra antiga (mantida no DOM p/ compatibilidade c/ app.js)
+    // Esconde barra antiga
     legacyNav.classList.add('hn-hidden-legacy');
 
-    // Cria nova barra inferior fixa de 5 abas logo após #nav-dock
+    // Cria nova barra inferior fixa de 5 abas
     bottomNav = document.createElement('nav');
     bottomNav.id = 'hnBottomNav';
     bottomNav.className = 'hn-bottom-nav';
@@ -607,7 +653,16 @@
       }
     }, true);
 
-    // Observa quando o app.js troca de aba internamente (ex.: "Quiz 01", "Treinar erros")
+    // Scroll automático para o início da questão ao navegar no Quiz
+    ['#btnNextQ', '#btnPrevQ'].forEach((sel) => {
+      U.$(sel)?.addEventListener('click', () => {
+        setTimeout(() => {
+          U.$('#quizMode-mc')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 40);
+      });
+    });
+
+    // Observa trocas de aba disparadas pelo app.js
     const tabObserver = new MutationObserver(() => {
       if (ignoringObserver) return;
       const visible = ORIGINAL_TABS.find((name) => {
@@ -626,7 +681,15 @@
       if (el) tabObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
 
-    // Observa atualizações de KPIs disparadas por app.js p/ manter Hoje sincronizado
+    // Observa texto dos Flashcards "Do Quiz" para quebrar linhas nas alternativas
+    const fcFront = U.$('#fcFrontText');
+    if (fcFront) {
+      const fcObserver = new MutationObserver(formatFlashcardOptions);
+      fcObserver.observe(fcFront, { childList: true, characterData: true, subtree: true });
+      formatFlashcardOptions();
+    }
+
+    // Observa atualizações de KPIs p/ manter Hoje sincronizado
     const kpiObserver = new MutationObserver(scheduleRender);
     ['#kpiGoal', '#xpLabel', '#errBadge', '#readCountChip', '#countdownPill'].forEach((sel) => {
       const el = U.$(sel);
