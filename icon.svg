@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Arena do Altar">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#1A2C50"/>
+      <stop offset="65%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#070C18"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6DC84"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#A67F1B"/>
+    </linearGradient>
+    <linearGradient id="flameGrad" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#D4AF37"/>
+      <stop offset="55%" stop-color="#F0C95A"/>
+      <stop offset="100%" stop-color="#FFF2B8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#bgGlow)"/>
+  <rect x="24" y="24" width="464" height="464" rx="84" fill="none" stroke="url(#goldGrad)" stroke-width="6" opacity="0.38"/>
+  <!-- Chama sagrada do altar -->
+  <path d="M256 96 C236 144 198 176 206 226 C212 260 234 278 256 278 C278 278 300 260 306 226 C314 176 276 144 256 96 Z" fill="url(#flameGrad)"/>
+  <path d="M256 154 C244 186 226 204 232 236 C236 254 246 264 256 264 C266 264 276 254 280 236 C286 204 268 186 256 154 Z" fill="#FFF7D6" opacity="0.72"/>
+  <!-- Altar com pontas (chifres) -->
+  <path d="M138 292 L156 274 L174 292 L338 292 L356 274 L374 292 L374 316 L138 316 Z" fill="url(#goldGrad)"/>
+  <rect x="158" y="324" width="196" height="52" rx="6" fill="none" stroke="url(#goldGrad)" stroke-width="10"/>
+  <line x1="158" y1="350" x2="354" y2="350" stroke="url(#goldGrad)" stroke-width="4" opacity="0.6"/>
+  <rect x="128" y="384" width="256" height="22" rx="8" fill="url(#goldGrad)"/>
+</svg>
