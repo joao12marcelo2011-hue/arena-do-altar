@@ -66,7 +66,8 @@
         examDate: '',
         sound: true,
         vibrate: true,
-        shuffleOpts: false
+        shuffleOpts: true
+
       }
     };
   }
