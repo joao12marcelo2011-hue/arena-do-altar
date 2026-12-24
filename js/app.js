@@ -1,17 +1,10 @@
 /* =====================================================================
- * Arena do Altar v1.2 — Controlador Principal (100% Offline-First)
- * Correções v1.2 (revisão completa):
- *  - Anti-exploit em lições, plano, pares, cronologia, resposta curta e flashcards
- *  - Bloqueio de XP ao usar "Revelar resposta" na Resposta Curta
- *  - Tolerância Levenshtein desativada em respostas puramente numéricas (ex.: 1440, 56)
- *  - Flashcards "Do Quiz" com alternativas A–D na frente e reset 3D sem flash (.no-anim)
- *  - Filtros exclusivos de Quiz (tipo / embaralhar A–D) ocultos fora do modo MC
- *  - Botão Embaralhar funciona no modo ativo (Quiz, Curta ou Flashcards)
- *  - Treinar erros limpa travas anteriores da sessão nas questões erradas
- *  - Countdown compara datas locais sem erro de fuso/horário no dia da prova
- *  - Simulado salva flags, remove erros dominados e preserva numeração no Gabarito
- *  - Backup/Reset sincronizam todas as abas e timers ativos
- *  - Modal de referências normaliza traços/espaços + Escape fecha só o topo
+ * Arena do Altar v1.3 — Controlador Principal (100% Offline-First)
+ * Atualizações v1.3 (auditoria do vídeo + alinhamento com as apostilas):
+ *  - Múltipla seleção (MS) distingue claramente: ✓ marcada, + faltou marcar, ✕ errada
+ *  - Cabeçalho 6×4 Adoração exibe corretamente Lição 02 × Lição 04
+ *  - Integrado ao banco extra (questoes-extras.js carregado via data.js)
+ *  - Mantém todas as travas anti-exploit e correções da v1.2
  * ===================================================================== */
 (function () {
   'use strict';
@@ -147,7 +140,6 @@
       const aNorm = normalizeShortInput(acc);
       if (!aNorm) return false;
       if (norm === aNorm) return true;
-      // Números puros exigem correspondência exata (evita 55 ≈ 56 ou 1441 ≈ 1440)
       if (/^\d+$/.test(aNorm)) return false;
       if (aNorm.length >= 4 && /[a-z]/.test(aNorm)) {
         return U.levenshtein(norm, aNorm) <= 1;
@@ -452,7 +444,7 @@
     } else {
       const text =
         lookupByNormalizedKey(D.BIBLICAL_REFS, ref) ||
-        'Referência citada na apostila oficial — confira na sua Bíblia de estudo.';
+        'Referência citada na apostila oficial — confira na sua Bíblia de estudo (ARC).';
       body.innerHTML = `<div class="study-block" style="margin-bottom:0;"><p>${U.escapeHtml(text)}</p></div>`;
     }
     U.openModal('#modalRef');
@@ -516,8 +508,8 @@
     const mGrid = U.$('#manjaresGrid');
     if (mGrid) {
       mGrid.innerHTML = D.MANJARES_ELEMENTS.map((m) => `
-        <div class="study-block" style="margin-bottom:0;border-color:${m.tipo === 'PROIBIDOS' ? 'var(--bad-border)' : 'var(--border)'};">
-          <span class="chip ${m.tipo === 'PROIBIDOS' ? 'bad' : 'ok'}" style="margin-bottom:6px;">${U.escapeHtml(m.tipo)}</span>
+        <div class="study-block" style="margin-bottom:0;border-color:${m.tipo.includes('PROIBIDO') ? 'var(--bad-border)' : 'var(--border)'};">
+          <span class="chip ${m.tipo.includes('PROIBIDO') ? 'bad' : 'ok'}" style="margin-bottom:6px;">${U.escapeHtml(m.tipo)}</span>
           <h4 style="color:var(--text);text-transform:none;letter-spacing:0;font-size:0.92rem;">${U.escapeHtml(m.elem)}</h4>
           <p style="font-size:0.83rem;">${U.escapeHtml(m.desc)}</p>
         </div>
@@ -531,20 +523,20 @@
     const w = D.WORSHIP_COMPARE;
     grid.innerHTML = `
       <div class="lesson-card">
-        <span class="chip gold">Antigo Testamento • 6 Princípios</span>
-        <h3>Como Deus ordenou o culto</h3>
+        <span class="chip gold">Lição 02 • 6 Princípios no AT</span>
+        <h3>Princípios da adoração no AT</h3>
         <div class="study-block" style="margin-bottom:0;">
           <ul>${w.principiosAT.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
         </div>
       </div>
       <div class="lesson-card">
-        <span class="chip teal">Malaquias • 4 Características</span>
+        <span class="chip teal">Lição 04 • 4 Características</span>
         <h3>Marcas da verdadeira adoração</h3>
         <div class="study-block" style="margin-bottom:8px;">
           <ul>${w.marcasMalaquias.map((m) => `<li>${U.escapeHtml(m)}</li>`).join('')}</ul>
         </div>
         <div class="alert-banner">
-          <strong>2 Verdades Centrais:</strong> ${U.escapeHtml(w.duasVerdades.join(' '))}
+          <strong>2 Verdades (Lopes, 2026):</strong> ${U.escapeHtml(w.duasVerdades.join(' '))}
         </div>
       </div>
     `;
@@ -699,7 +691,6 @@
     U.$$('[data-qmode]').forEach((b) => b.classList.toggle('active', b.dataset.qmode === mode));
     ['mc', 'short', 'flash'].forEach((m) => U.$(`#quizMode-${m}`)?.classList.toggle('hidden', m !== mode));
 
-    // Oculta filtros exclusivos do modo Múltipla Escolha fora do Quiz MC
     const isMc = mode === 'mc';
     U.$('#typeFilter')?.classList.toggle('hidden', !isMc);
     U.$('#chkShuffleOptsWrap')?.classList.toggle('hidden', !isMc);
@@ -824,16 +815,37 @@
       optsEl.innerHTML = order.map((origIdx, dispIdx) => {
         const cls = ['opt-btn'];
         const isCorrectOrig = q.ans.includes(origIdx);
+        const wasPicked = ansState ? ansState.selected.includes(origIdx) : false;
+        let inlineStyle = '';
+        let tagHtml = '';
+
         if (ansState) {
-          if (isCorrectOrig) cls.push('correct');
-          else if (ansState.selected.includes(origIdx)) cls.push('wrong');
+          if (q.type === 'MS') {
+            if (isCorrectOrig && wasPicked) {
+              cls.push('correct');
+              tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-border);white-space:nowrap;">✓ marcada</span>';
+            } else if (isCorrectOrig && !wasPicked) {
+              // Distinção visual clara para omissão (corrige confusão vista no vídeo!)
+              cls.push('selected');
+              inlineStyle = 'border-style:dashed;border-color:var(--warn-border);background:var(--warn-bg);';
+              tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-border);white-space:nowrap;">+ faltou</span>';
+            } else if (wasPicked) {
+              cls.push('wrong');
+              tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad-border);white-space:nowrap;">✕ errada</span>';
+            }
+          } else {
+            if (isCorrectOrig) cls.push('correct');
+            else if (wasPicked) cls.push('wrong');
+          }
         } else if (q.type === 'MS' && mcPendingMS.has(origIdx)) {
           cls.push('selected');
         }
+
         return `
-          <button type="button" class="${cls.join(' ')}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
+          <button type="button" class="${cls.join(' ')}" style="${inlineStyle}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
             <span class="opt-key">${letters[dispIdx]}</span>
-            <span>${U.escapeHtml(q.opts[origIdx])}</span>
+            <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
+            ${tagHtml}
           </button>
         `;
       }).join('');
@@ -863,7 +875,14 @@
         const xpTxt = ansState.comboBonus
           ? `+${ansState.xpEarned} XP (inclui bônus de combo!)`
           : `+${ansState.xpEarned || 0} XP`;
-        fb.innerHTML = `<strong>${ansState.ok ? `✓ Resposta correta! (${xpTxt})` : '✕ Incorreta — foi para o Caderno de Erros'}</strong><br>${U.escapeHtml(q.exp)}`;
+        let msSummary = '';
+        if (q.type === 'MS') {
+          const dispOf = (origIdx) => letters[order.indexOf(origIdx)] || '?';
+          const pickedLetters = ansState.selected.map(dispOf).sort().join(', ') || 'nenhuma';
+          const correctLetters = q.ans.map(dispOf).sort().join(', ');
+          msSummary = `<div style="font-size:0.84rem;margin:4px 0 6px;opacity:0.95;"><strong>Você marcou:</strong> ${pickedLetters} &nbsp;•&nbsp; <strong>Corretas:</strong> ${correctLetters}</div>`;
+        }
+        fb.innerHTML = `<strong>${ansState.ok ? `✓ Resposta correta! (${xpTxt})` : '✕ Incorreta — foi para o Caderno de Erros'}</strong><br>${msSummary}${U.escapeHtml(q.exp)}`;
       } else {
         fb.classList.add('hidden');
       }
@@ -1996,7 +2015,6 @@
     U.$('#btnPracticeErrors')?.addEventListener('click', () => {
       const errIds = Object.keys(state.errors);
       if (!errIds.length) { U.toast('Sem erros ativos no momento!'); return; }
-      // Limpa travas da sessão para permitir tentar novamente as questões erradas
       errIds.forEach((id) => delete mcAnsweredMap[id]);
       practiceErrorsOnly = true;
       if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
@@ -2083,7 +2101,7 @@
       }
     });
 
-    // Escape fecha apenas o modal do topo (preservando Lição abaixo de Referência)
+    // Escape fecha apenas o modal do topo
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const openModals = U.$$('.modal-backdrop:not(.hidden)');
