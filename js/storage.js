@@ -4,6 +4,7 @@
 
   const KEY = 'arena_do_altar_v1';
   const U = window.ALTAR_UTILS;
+  const VALID_THEMES = ['dark', 'light', 'emerald', 'oled'];
 
   const LEVEL_THRESHOLDS = [
     0,      // Nível 1: Iniciante do Altar
@@ -74,7 +75,7 @@
         examDate: '',
         sound: true,
         vibrate: true,
-        shuffleOpts: false
+        shuffleOpts: true
       }
     };
   }
@@ -144,14 +145,14 @@
       savedExam: validSavedExam,
       claimed: mergeClaimed(raw.claimed, today),
       prefs: {
-        theme: rawPrefs.theme === 'light' ? 'light' : 'dark',
+        theme: VALID_THEMES.includes(rawPrefs.theme) ? rawPrefs.theme : 'dark',
         font: rawPrefs.font === 'serif' ? 'serif' : 'sans',
         fontScale,
         dailyGoal,
         examDate: typeof rawPrefs.examDate === 'string' ? rawPrefs.examDate : '',
         sound: rawPrefs.sound !== undefined ? Boolean(rawPrefs.sound) : true,
         vibrate: rawPrefs.vibrate !== undefined ? Boolean(rawPrefs.vibrate) : true,
-        shuffleOpts: Boolean(rawPrefs.shuffleOpts)
+        shuffleOpts: rawPrefs.shuffleOpts !== undefined ? Boolean(rawPrefs.shuffleOpts) : true
       }
     };
   }
