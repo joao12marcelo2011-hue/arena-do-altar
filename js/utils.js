@@ -1,9 +1,11 @@
-/* Arena do Altar v1.1 — Utilitários puros */
+/* =====================================================================
+ * Arena do Altar v2.3.3 — Utilitários Gerais
+ * ===================================================================== */
 (function () {
   'use strict';
 
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const $ = (sel, root = document) => (root ? root.querySelector(sel) : null);
+  const $$ = (sel, root = document) => (root ? Array.from(root.querySelectorAll(sel)) : []);
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -25,38 +27,35 @@
   }
 
   function levenshtein(a, b) {
-    const s = normalizeText(a);
-    const t = normalizeText(b);
-    if (s === t) return 0;
-    if (!s.length) return t.length;
-    if (!t.length) return s.length;
-    const prev = new Array(t.length + 1);
-    const curr = new Array(t.length + 1);
-    for (let j = 0; j <= t.length; j++) prev[j] = j;
-    for (let i = 1; i <= s.length; i++) {
-      curr[0] = i;
-      for (let j = 1; j <= t.length; j++) {
+    const s = String(a || '');
+    const t = String(b || '');
+    const m = s.length;
+    const n = t.length;
+    if (!m) return n;
+    if (!n) return m;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
         const cost = s[i - 1] === t[j - 1] ? 0 : 1;
-        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
       }
-      for (let j = 0; j <= t.length; j++) prev[j] = curr[j];
     }
-    return prev[t.length];
+    return dp[m][n];
   }
 
   function shuffle(arr) {
-    const out = arr.slice();
-    for (let i = out.length - 1; i > 0; i--) {
+    const copy = Array.isArray(arr) ? arr.slice() : [];
+    for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      const tmp = out[i];
-      out[i] = out[j];
-      out[j] = tmp;
+      [copy[i], copy[j]] = [copy[j], copy[i]];
     }
-    return out;
+    return copy;
   }
 
   function formatTime(sec) {
-    const s = Math.max(0, Math.floor(sec || 0));
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
     const mm = String(Math.floor(s / 60)).padStart(2, '0');
     const ss = String(s % 60).padStart(2, '0');
     return `${mm}:${ss}`;
@@ -74,28 +73,36 @@
     if (!iso) return '—';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return d.toLocaleDateString('pt-BR');
   }
 
-  function debounce(fn, ms = 180) {
-    let t = null;
-    return function (...args) {
-      clearTimeout(t);
-      t = setTimeout(() => fn.apply(this, args), ms);
+  function debounce(fn, wait = 160) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
     };
   }
 
   let toastTimer = null;
-  function toast(msg, ms = 2600) {
+  function toast(msg, ms = 2400) {
     const el = $('#toast');
     if (!el) return;
-    el.textContent = String(msg);
+    el.textContent = String(msg ?? '');
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+    }, ms);
   }
 
-  function haptic(pattern = 18, enabled = true) {
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    $('#toast')?.classList.remove('show');
+  }
+
+  function haptic(pattern = 15, enabled = true) {
     if (!enabled) return;
     try {
       if (navigator.vibrate) navigator.vibrate(pattern);
@@ -105,9 +112,9 @@
   function beep(enabled = true) {
     if (!enabled) return;
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -116,32 +123,30 @@
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
-      setTimeout(() => {
-        osc.stop();
-        ctx.close().catch(() => {});
-      }, 280);
+      osc.stop(ctx.currentTime + 0.16);
+      setTimeout(() => ctx.close().catch(() => {}), 260);
     } catch (_) { /* noop */ }
   }
 
-  function openModal(id) {
-    const el = typeof id === 'string' ? $(id) : id;
+  function openModal(sel) {
+    const el = typeof sel === 'string' ? $(sel) : sel;
     if (!el) return;
     el.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open');
   }
 
-  function closeModal(id) {
-    const el = typeof id === 'string' ? $(id) : id;
+  function closeModal(sel) {
+    const el = typeof sel === 'string' ? $(sel) : sel;
     if (!el) return;
     el.classList.add('hidden');
-    if ($$('.modal-backdrop:not(.hidden)').length === 0) {
-      document.body.style.overflow = '';
+    if (!$$('.modal-backdrop:not(.hidden)').length) {
+      document.body.classList.remove('modal-open');
     }
   }
 
   window.ALTAR_UTILS = {
     $, $$, escapeHtml, normalizeText, levenshtein, shuffle,
-    formatTime, todayKey, formatDateBR, debounce, toast,
+    formatTime, todayKey, formatDateBR, debounce, toast, hideToast,
     haptic, beep, openModal, closeModal
   };
 })();
