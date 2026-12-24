@@ -31,32 +31,40 @@
     'Campeão do Altar'
   ];
 
+  function toNonNegInt(val, fallback = 0) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(0, Math.floor(n));
+  }
+
   function defaultState() {
+    const today = U.todayKey();
     return {
-      version: 2,
+      version: 3,
       xp: 0,
       streak: 0,
       bestStreak: 0,
       totalAnswered: 0,
       totalCorrect: 0,
-      goalDate: U.todayKey(),
+      goalDate: today,
       goalDone: 0,
       readLessons: [],
-      chapterStats: {},   // { L1: { answered: 0, correct: 0 }, ... }
-      errors: {},         // { qId: { note: '', count: 1, last: ISO } }
-      srs: {},            // { cardId: { box: 1..5, due: 'YYYY-MM-DD' } }
-      scheduleDone: [],   // [id, ...]
-      examHistory: [],    // [{ date, total, correct, grade, seconds }]
-      savedExam: null,    // active exam state
-      pairBest: {},       // { roundIdx: seconds }
-      claimed: {          // trava contra XP infinito
-        lessons: [],      // lições que já deram XP
-        schedule: [],     // etapas do plano que já deram XP
-        quizFirst: [],    // questões acertadas ao menos 1 vez
-        dailyDate: U.todayKey(),
-        pairRounds: [],   // rodadas de pares pagas hoje
-        chronoRounds: [], // rodadas de cronologia pagas hoje
-        shortPaid: []     // respostas curtas pagas hoje
+      chapterStats: {},
+      errors: {},
+      srs: {},
+      scheduleDone: [],
+      examHistory: [],
+      savedExam: null,
+      pairBest: {},
+      claimed: {
+        lessons: [],
+        schedule: [],
+        quizFirst: [],
+        dailyDate: today,
+        pairRounds: [],
+        chronoRounds: [],
+        shortPaid: [],
+        flashPaid: []
       },
       prefs: {
         theme: 'dark',
@@ -66,8 +74,7 @@
         examDate: '',
         sound: true,
         vibrate: true,
-        shuffleOpts: true
-
+        shuffleOpts: false
       }
     };
   }
@@ -80,7 +87,8 @@
       dailyDate: today,
       pairRounds: [],
       chronoRounds: [],
-      shortPaid: []
+      shortPaid: [],
+      flashPaid: []
     };
     if (!rawClaimed || typeof rawClaimed !== 'object') return base;
     const sameDay = rawClaimed.dailyDate === today;
@@ -91,7 +99,8 @@
       dailyDate: today,
       pairRounds: sameDay && Array.isArray(rawClaimed.pairRounds) ? rawClaimed.pairRounds : [],
       chronoRounds: sameDay && Array.isArray(rawClaimed.chronoRounds) ? rawClaimed.chronoRounds : [],
-      shortPaid: sameDay && Array.isArray(rawClaimed.shortPaid) ? rawClaimed.shortPaid : []
+      shortPaid: sameDay && Array.isArray(rawClaimed.shortPaid) ? rawClaimed.shortPaid : [],
+      flashPaid: sameDay && Array.isArray(rawClaimed.flashPaid) ? rawClaimed.flashPaid : []
     };
   }
 
@@ -99,9 +108,32 @@
     const base = defaultState();
     const today = U.todayKey();
     if (!raw || typeof raw !== 'object') return base;
+
+    const rawPrefs = raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {};
+    const scaleNum = Number(rawPrefs.fontScale);
+    const fontScale = Number.isFinite(scaleNum) ? Math.min(1.25, Math.max(0.85, scaleNum)) : 1;
+    const dailyGoal = Math.max(1, toNonNegInt(rawPrefs.dailyGoal, 10));
+
+    const validSavedExam =
+      raw.savedExam &&
+      typeof raw.savedExam === 'object' &&
+      Array.isArray(raw.savedExam.questions) &&
+      raw.savedExam.questions.length > 0
+        ? raw.savedExam
+        : null;
+
+    const isSameGoalDay = raw.goalDate === today;
+
     return {
       ...base,
-      ...raw,
+      version: 3,
+      xp: toNonNegInt(raw.xp, 0),
+      streak: toNonNegInt(raw.streak, 0),
+      bestStreak: toNonNegInt(raw.bestStreak, 0),
+      totalAnswered: toNonNegInt(raw.totalAnswered, 0),
+      totalCorrect: toNonNegInt(raw.totalCorrect, 0),
+      goalDate: today,
+      goalDone: isSameGoalDay ? toNonNegInt(raw.goalDone, 0) : 0,
       readLessons: Array.isArray(raw.readLessons) ? raw.readLessons : [],
       scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone : [],
       examHistory: Array.isArray(raw.examHistory) ? raw.examHistory.slice(0, 30) : [],
@@ -109,8 +141,18 @@
       errors: raw.errors && typeof raw.errors === 'object' ? raw.errors : {},
       srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
       pairBest: raw.pairBest && typeof raw.pairBest === 'object' ? raw.pairBest : {},
+      savedExam: validSavedExam,
       claimed: mergeClaimed(raw.claimed, today),
-      prefs: { ...base.prefs, ...(raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {}) }
+      prefs: {
+        theme: rawPrefs.theme === 'light' ? 'light' : 'dark',
+        font: rawPrefs.font === 'serif' ? 'serif' : 'sans',
+        fontScale,
+        dailyGoal,
+        examDate: typeof rawPrefs.examDate === 'string' ? rawPrefs.examDate : '',
+        sound: rawPrefs.sound !== undefined ? Boolean(rawPrefs.sound) : true,
+        vibrate: rawPrefs.vibrate !== undefined ? Boolean(rawPrefs.vibrate) : true,
+        shuffleOpts: Boolean(rawPrefs.shuffleOpts)
+      }
     };
   }
 
@@ -118,13 +160,7 @@
     try {
       const str = localStorage.getItem(KEY);
       if (!str) return defaultState();
-      const s = mergeState(JSON.parse(str));
-      const today = U.todayKey();
-      if (s.goalDate !== today) {
-        s.goalDate = today;
-        s.goalDone = 0;
-      }
-      return s;
+      return mergeState(JSON.parse(str));
     } catch (_) {
       return defaultState();
     }
@@ -149,7 +185,11 @@
   }
 
   function exportJSON(state) {
-    return JSON.stringify({ app: 'arena_do_altar_v1', exportedAt: new Date().toISOString(), state }, null, 2);
+    return JSON.stringify(
+      { app: 'arena_do_altar_v1', exportedAt: new Date().toISOString(), state },
+      null,
+      2
+    );
   }
 
   function parseBackup(text) {
@@ -166,19 +206,20 @@
   }
 
   function getLevelInfo(totalXp) {
-    const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    const xp = toNonNegInt(totalXp, 0);
     let level = 1;
     for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
       if (xp >= LEVEL_THRESHOLDS[i]) level = i + 1;
     }
+    const isMax = level >= LEVEL_THRESHOLDS.length;
     const currentFloor = LEVEL_THRESHOLDS[level - 1] || 0;
-    const nextCeil = LEVEL_THRESHOLDS[level] || (currentFloor + 3500);
+    const nextCeil = isMax ? currentFloor : (LEVEL_THRESHOLDS[level] || currentFloor);
     const span = Math.max(1, nextCeil - currentFloor);
     const into = Math.max(0, xp - currentFloor);
-    const nextIn = Math.max(0, nextCeil - xp);
-    const pct = Math.min(100, Math.round((into / span) * 100));
+    const nextIn = isMax ? 0 : Math.max(0, nextCeil - xp);
+    const pct = isMax ? 100 : Math.min(100, Math.round((into / span) * 100));
     const rank = RANKS[Math.min(RANKS.length - 1, level - 1)];
-    return { level, xp, currentFloor, nextCeil, into, nextIn, missing: nextIn, pct, rank };
+    return { level, xp, currentFloor, nextCeil, into, nextIn, missing: nextIn, pct, rank, isMax };
   }
 
   function getReadiness(state, totalLessons = 4, totalSchedule = 8) {
@@ -199,9 +240,38 @@
     return `${y}-${m}-${day}`;
   }
 
-  function updateSrs(state, cardId, outcome) {
+  function ensureFlashClaimed(state) {
     const today = U.todayKey();
-    const cur = state.srs[cardId] || { box: 1, due: today };
+    if (!state.claimed || typeof state.claimed !== 'object') {
+      state.claimed = mergeClaimed(null, today);
+      return today;
+    }
+    if (state.claimed.dailyDate !== today) {
+      state.claimed.dailyDate = today;
+      state.claimed.pairRounds = [];
+      state.claimed.chronoRounds = [];
+      state.claimed.shortPaid = [];
+      state.claimed.flashPaid = [];
+    } else if (!Array.isArray(state.claimed.flashPaid)) {
+      state.claimed.flashPaid = [];
+    }
+    return today;
+  }
+
+  function isFlashXpEligible(state, cardId) {
+    const today = ensureFlashClaimed(state);
+    const cur = state.srs[cardId];
+    const isDue = !cur || !cur.due || cur.due <= today;
+    return isDue && !state.claimed.flashPaid.includes(cardId);
+  }
+
+  function updateSrs(state, cardId, outcome) {
+    const today = ensureFlashClaimed(state);
+    const raw = state.srs[cardId];
+    const cur = {
+      box: raw && Number.isFinite(Number(raw.box)) ? Math.min(5, Math.max(1, Math.floor(Number(raw.box)))) : 1,
+      due: raw && typeof raw.due === 'string' && raw.due ? raw.due : today
+    };
     const wasDue = cur.due <= today;
     const intervals = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
     let xpEarned = 0;
@@ -215,7 +285,9 @@
     } else {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
-      if (wasDue) {
+      // Trava anti-exploit diária: impede Errei → Lembrei no mesmo card
+      if (wasDue && !state.claimed.flashPaid.includes(cardId)) {
+        state.claimed.flashPaid.push(cardId);
         xpEarned = 5;
         state.xp += xpEarned;
       }
@@ -225,7 +297,18 @@
   }
 
   window.ALTAR_STORAGE = {
-    KEY, LEVEL_THRESHOLDS, defaultState, load, save, sizeKB, exportJSON,
-    parseBackup, resetAll, getLevelInfo, getReadiness, updateSrs
+    KEY,
+    LEVEL_THRESHOLDS,
+    defaultState,
+    load,
+    save,
+    sizeKB,
+    exportJSON,
+    parseBackup,
+    resetAll,
+    getLevelInfo,
+    getReadiness,
+    isFlashXpEligible,
+    updateSrs
   };
 })();
