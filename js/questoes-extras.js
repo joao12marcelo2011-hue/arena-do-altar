@@ -1,4 +1,4 @@
-/* Arena do Altar v1.2 — Banco Extra (Nível Prova / Pegadinhas de Banca) */
+/* Arena do Altar v1.3 — Banco Extra (Estilo Banca 2025 / Pegadinhas da Apostila) */
 (function () {
   'use strict';
 
@@ -6,208 +6,193 @@
     // ==================== LIÇÃO 01 (4 extras) ====================
     {
       id: 'QX101', ch: 'L1', type: 'ME',
-      q: 'Sobre a estrutura e a origem do livro de Levítico, assinale a alternativa INCORRETA:',
+      q: 'É INCORRETO afirmar sobre Levítico (Lição 01):',
       opts: [
-        'Em hebraico, o livro recebe o título Wayyiqra, baseado em suas palavras iniciais.',
-        'A tradução grega Septuaginta (LXX) originou o título Leuitikón.',
-        'A palavra "santo" e suas derivadas aparecem mais vezes do que a expressão "Disse o Senhor a Moisés".',
-        'Os capítulos 1–7 tratam da consagração de Arão e do episódio de Nadabe e Abiú.'
+        '“santo” ocorre 73 vezes em Levítico.',
+        'O livro foi escrito por volta de 1440 a.C.',
+        'O capítulo 16 é chamado de “Sermão do Monte” do AT.',
+        'Levítico é citado cerca de quarenta vezes no NT.'
       ],
-      ans: [3],
-      exp: 'Incorreta! Os caps. 1–7 tratam das leis das cinco ofertas; a consagração sacerdotal e Nadabe/Abiú estão nos caps. 8–10.'
+      ans: [2],
+      exp: 'Incorreta! O capítulo 19 (não o 16) é chamado de “Sermão do Monte” do AT (Elissen, 1993, p. 41).'
     },
     {
       id: 'QX102', ch: 'L1', type: 'ME',
-      q: 'Qual das opções relaciona CORRETAMENTE a contagem aproximada de Levítico apresentada na apostila?',
+      q: 'Qual das opções relaciona CORRETAMENTE as contagens da Lição 01?',
       opts: [
-        '40× "Disse o Senhor a Moisés" • 56× "santo" • 73× citações no NT',
-        '56× "Disse o Senhor a Moisés" • 73× "santo" • ~40× citações/alusões no NT',
-        '73× "Disse o Senhor a Moisés" • ~40× "santo" • 56× citações no NT',
-        '56× "Disse o Senhor a Moisés" • ~40× "santo" • 73× citações no NT'
+        '40× “Disse o Senhor a Moisés” • 56× “santo” • 73× citações no NT',
+        '56× “Disse o Senhor a Moisés” • 73× “santo” • ≈40 citações no NT',
+        '73× “Disse o Senhor a Moisés” • ≈40 citações no NT • 56× “santo”',
+        '56× “Disse o Senhor a Moisés” • ≈40 “santo” • 73 citações no NT'
       ],
       ans: [1],
-      exp: 'Memorize a tríade: 56× "Disse o Senhor a Moisés", 73× "santo" (e derivadas) e ~40× citações ou alusões no NT.'
+      exp: 'Tríade da L01: 56× “Disse o Senhor a Moisés”, 73× “santo”, ≈40 citações no NT.'
     },
     {
       id: 'QX103', ch: 'L1', type: 'ME',
-      q: 'Qual bloco de capítulos de Levítico contém o chamado Código de Santidade, festas solenes e votos?',
-      opts: ['Caps. 1–7', 'Caps. 8–10', 'Caps. 17–27', 'Caps. 11–16'],
-      ans: [2],
-      exp: 'Caps. 17–27 formam o bloco final de Levítico (Código de Santidade, festas e votos).'
+      q: 'Complete: “A verdadeira adoração a Deus é evidenciada mediante o serviço ______, santo e ______ ao Reino.”',
+      opts: ['voluntário; amoroso', 'obrigatório; formal', 'frequente; secreto', 'sacerdotal; antigo'],
+      ans: [0],
+      exp: 'Reflexão exata da Lição 01: “serviço voluntário, santo e amoroso ao Reino”.'
     },
     {
-      id: 'QX104', ch: 'L1', type: 'MS',
-      q: 'Marque TODAS as afirmações corretas sobre a tribo de Levi e o sacerdócio:',
-      opts: [
-        'Gérson, Coate e Merari eram os três filhos de Levi.',
-        'Todos os filhos de Merari podiam entrar no Santo dos Santos anualmente.',
-        'O sacerdócio era exercido exclusivamente pela família de Arão (coatitas).',
-        'Os demais levitas atuavam no transporte, guarda e serviço do Tabernáculo.'
-      ],
-      ans: [0, 2, 3],
-      exp: 'Somente a linhagem de Arão (dos coatitas) exercia o sacerdócio; os outros levitas cuidavam do serviço auxiliar.'
+      id: 'QX104', ch: 'L1', type: 'VF',
+      q: 'Verdadeiro ou Falso: A Lição 01 desenvolve detalhadamente a canonicidade e o gênero literário de Levítico, cumprindo todos os objetivos listados.',
+      opts: ['Verdadeiro', 'Falso'],
+      ans: [1],
+      exp: 'Falso! Os objetivos citam canonicidade e gênero literário, mas o texto não desenvolve nenhum dos dois (alerta editorial).'
     },
 
     // ==================== LIÇÃO 02 (4 extras) ====================
     {
       id: 'QX201', ch: 'L2', type: 'ME',
-      q: 'Na Oferta de Manjares (Lv 2), todos os elementos abaixo eram permitidos, EXCETO:',
-      opts: ['Sal', 'Azeite', 'Mel', 'Incenso'],
+      q: 'Complete (L02, item 2.2): “A ausência de ______ aponta para o compromisso de Cristo com a ______.”',
+      opts: ['sal; aliança', 'azeite; unção', 'fermento; verdade', 'incenso; santidade'],
       ans: [2],
-      exp: 'O mel (doçura natural transitória) e o fermento (pecado/corrupção) eram expressamente proibidos em Lv 2.'
+      exp: 'Ausência de fermento → compromisso com a verdade (Jo 14.6).'
     },
     {
       id: 'QX202', ch: 'L2', type: 'ME',
-      q: 'Qual associação tipológica da Oferta de Manjares (Lv 2) está CORRETA?',
+      q: 'Assinale a afirmação INCORRETA sobre a Lição 02:',
       opts: [
-        'Fogo → ação do Espírito Santo; Azeite → juízo e provação',
-        'Incenso → oração e adoração agradável; Sal → aliança incorruptível',
-        'Mel → aliança eterna; Flor de farinha → corrupção humana',
-        'Fermento → pureza de Cristo; Sal → doçura transitória'
+        'A queima fora do arraial simboliza a morte de Cristo fora da cidade.',
+        'O sumo sacerdote sacrificava primeiro por si mesmo e depois pela nação.',
+        'Sem o sangue do holocausto ninguém chegaria ao altar do incenso.',
+        'Caim adorou por fé, enquanto Abel praticou apenas atos religiosos.'
       ],
-      ans: [1],
-      exp: 'Incenso = oração/adoração agradável; sal = aliança incorruptível. (Fogo = juízo; azeite = Espírito Santo).'
+      ans: [3],
+      exp: 'Incorreta! Abel adorou por fé; Caim apenas com atos religiosos.'
     },
     {
       id: 'QX203', ch: 'L2', type: 'ME',
-      q: 'Um ofertante sem recursos financeiros tinha acesso ao altar em Lv 5.7 por meio de qual oferta animal?',
-      opts: ['Novilho sem defeito', 'Bode da expiação', 'Aves (rolas ou pombinhas)', 'Carneiro de restituição'],
-      ans: [2],
-      exp: 'Aves (pombinhas ou rolas) representavam a acessibilidade aos pobres — Cristo que se fez pobre por nós.'
+      q: 'Qual divergência textual existe na própria Lição 02 da apostila?',
+      opts: [
+        'Chama a oferta pelo pecado de “de restituição” e a pela culpa de “de substituição” na lista inicial.',
+        'Atribui a autoria de Levítico a Malaquias.',
+        'Cita 3 capítulos para Levítico na Bíblia Hebraica.',
+        'Diz que havia 4 princípios da adoração no AT.'
+      ],
+      ans: [0],
+      exp: 'Atenção! Na lista inicial troca “restituição” (Lv 4) e “substituição” (Lv 5), invertendo a L01 e o próprio item 2.4.'
     },
     {
       id: 'QX204', ch: 'L2', type: 'MS',
-      q: 'Marque TODAS as afirmações corretas comparando as ofertas de Levítico 1–5:',
+      q: 'Marque TODAS as afirmações corretas sobre a tipologia na Lição 02:',
       opts: [
-        'A oferta pelo pecado (Lv 4) foca purificação e expiação de erros.',
-        'A oferta pela culpa (Lv 5) enfatiza reparação de danos e restituição.',
-        'A oferta pacífica (Lv 3) envolve paz e comunhão em refeição compartilhada.',
-        'A oferta de manjares (Lv 2) exigia derramamento obrigatório de sangue.'
+        'Novilho → servo paciente e sofredor.',
+        'Aves → inocência e pobreza (Lv 5.7; 2Co 8.9).',
+        'O holocausto (Olah) era queimado apenas em parte.',
+        'Cristo é a própria paz do cristão (Ef 2.14).'
       ],
-      ans: [0, 1, 2],
-      exp: 'A oferta de manjares (Lv 2) era vegetal e sem sangue.'
+      ans: [0, 1, 3],
+      exp: 'O holocausto era inteiramente queimado no altar (não apenas em parte).'
     },
 
     // ==================== LIÇÃO 03 (4 extras) ====================
     {
       id: 'QX301', ch: 'L3', type: 'ME',
-      q: 'Assinale a sequência cronológica CORRETA do período pós-exílico apresentada na apostila:',
-      opts: [
-        '516 (Templo) → 537 (Ciro) → 444 (Neemias) → 457 (Esdras)',
-        '537 (Ciro) → 457 (Esdras) → 516 (Templo) → 433–425 (Malaquias)',
-        '537 (Ciro) → 516 (Templo) → 457 (Esdras) → 444 (Neemias) → 433–425 (Malaquias)',
-        '444 (Neemias) → 457 (Esdras) → 516 (Templo) → 537 (Ciro)'
-      ],
+      q: 'Complete Mt 19.6 (L03, item 3.3): “Portanto, o que Deus ______ não o ______ o homem.”',
+      opts: ['uniu; separe', 'ajuntou; aparte', 'ajuntou; separe', 'ligou; divida'],
       ans: [2],
-      exp: 'Ordem exata: 537 a.C. (Ciro), 516 a.C. (Templo), 457 a.C. (Esdras), 444 a.C. (Neemias) e 433–425 a.C. (Malaquias).'
+      exp: 'Pegadinha de troca de palavra (estilo prova 2025): “ajuntou; separe”!'
     },
     {
       id: 'QX302', ch: 'L3', type: 'ME',
-      q: 'Sobre a divisão de capítulos de Malaquias no texto hebraico, é correto afirmar que:',
+      q: 'Assinale a alternativa INCORRETA sobre Malaquias (Lição 03):',
       opts: [
-        'Possui 4 capítulos, exatamente como nas Bíblias em português.',
-        'Possui 6 capítulos, um para cada disputa profética.',
-        'Possui 3 capítulos, sendo Ml 3.19–24 correspondente a Ml 4.1–6 em português.',
-        'Possui apenas 2 capítulos, fundindo juízo e restauração.'
+        'Segundo a tradição, Malaquias nasceu em Judá e era sacerdote da casa de Arão.',
+        'Malaquias encerra o AT e a coleção dos profetas menores.',
+        'Na Bíblia Hebraica o livro tem três capítulos.',
+        'A idolatria de Judá foi erradicada no exílio.'
       ],
-      ans: [2],
-      exp: 'No hebraico original são 3 capítulos; os versículos 3.19–24 equivalem ao capítulo 4 em português.'
+      ans: [0],
+      exp: 'Incorreta! Segundo a tradição (Moody, sd, p. 26), era um levita nascido em Sufa de Zebulom (não Judá).'
     },
     {
       id: 'QX303', ch: 'L3', type: 'ME',
-      q: 'Ao comparar passagens de Malaquias, qual par está CORRETAMENTE identificado?',
+      q: 'Qual divergência de datas sobre Neemias aparece entre os itens 1.3 e 2.1 da Lição 03?',
       opts: [
-        'Ml 1.6–14 = dízimos no alfoli • Ml 3.10–11 = ofertas defeituosas',
-        'Ml 1.6–14 = ofertas defeituosas • Ml 3.10–11 = dízimos e ofertas',
-        'Ml 2.4–7 = Sol da Justiça • Ml 4.2 = aliança com Levi',
-        'Ml 1.1 = amor eletivo • Ml 1.2–5 = sentença "massa"'
+        '432 a.C. (volta à Pérsia, 2.1) × 433–425 a.C. (ausência, 1.3)',
+        '537 a.C. × 516 a.C.',
+        '457 a.C. × 444 a.C.',
+        '1440 a.C. × 465 a.C.'
       ],
-      ans: [1],
-      exp: 'Não troque na prova: Ml 1.6–14 denuncia ofertas defeituosas; Ml 3.10–11 trata dos dízimos.'
+      ans: [0],
+      exp: 'Fique ligado: item 2.1 cita 432 a.C.; item 1.3 cita 433–425 a.C.'
     },
     {
       id: 'QX304', ch: 'L3', type: 'VF',
-      q: 'Verdadeiro ou Falso: Malaquias profetizou durante a reconstrução inicial do Templo, antes de Esdras chegar a Jerusalém.',
+      q: 'Verdadeiro ou Falso: A palavra “massa” também ocorre em Hc 1.1 e Zc 9.1; 12.1.',
       opts: ['Verdadeiro', 'Falso'],
-      ans: [1],
-      exp: 'Falso! Quando Malaquias ministrou (433–425 a.C.), o Templo (516) e os muros (444) já estavam reconstruídos.'
+      ans: [0],
+      exp: 'Verdadeiro! Referências exatas do item 3.1 da Lição 03.'
     },
 
     // ==================== LIÇÃO 04 (4 extras) ====================
     {
       id: 'QX401', ch: 'L4', type: 'ME',
-      q: 'Identifique o par que NÃO apresenta erro de referência bíblica segundo os Alertas de Banca:',
+      q: 'Qual dos itens apresenta uma referência bíblica CORRIGIDA (fora da apostila) em relação ao texto da Lição 04?',
       opts: [
-        '“Fazer tudo em nome do Senhor” → Fp 3.17',
-        'Cornélio prostrando-se diante de Pedro → At 10.45',
-        '“Fazer tudo em nome do Senhor” → Cl 3.17',
-        '“Culto racional” → Ml 3.10'
+        'Colossenses 3.17 em vez de Filipenses 3.17 (fazer tudo em nome de Cristo).',
+        'Malaquias 3.10 para “culto racional”.',
+        'Atos 10.45 para Cornélio se prostrando diante de Pedro.',
+        'Amós 4.15 para exclusividade da adoração.'
       ],
-      ans: [2],
-      exp: 'Correto é Cl 3.17 (não Fp 3.17), At 10.25 (não At 10.45) e Rm 12.1 para “culto racional”.'
+      ans: [0],
+      exp: 'Cl 3.17 (não Fp 3.17) e At 10.25 (não At 10.45); “culto racional” é Rm 12.1; Am 4.15 não existe.'
     },
     {
       id: 'QX402', ch: 'L4', type: 'ME',
-      q: 'Qual das opções abaixo NÃO faz parte das quatro características da verdadeira adoração em Malaquias?',
-      opts: [
-        'Reverente (Ml 1.6)',
-        'Íntegra e pura, sem defeitos (Ml 1.8, 14)',
-        'Fiel nas alianças (Ml 2.10–16)',
-        'Limitada a rituais mecânicos externos'
-      ],
-      ans: [3],
-      exp: 'As quatro marcas em Malaquias são: reverente, íntegra/pura, fiel nas alianças e generosa nos dízimos.'
+      q: 'Qual das opções NÃO pertence às quatro características da verdadeira adoração da Lição 04?',
+      opts: ['Sincera', 'Teocêntrica', 'Antropocêntrica', 'Ultracircunstancial'],
+      ans: [2],
+      exp: 'Antropocêntrica (homem no centro) é o ERRO combatido; as 4 são Sincera, Teocêntrica, Cristocêntrica e Ultracircunstancial.'
     },
     {
       id: 'QX403', ch: 'L4', type: 'ME',
-      q: 'No contexto de Malaquias 4.1–6, qual afirmação descreve corretamente o contraste do Dia do Senhor?',
-      opts: [
-        'Os soberbos serão julgados como palha; aos tementes nascerá o Sol da Justiça com cura.',
-        'Tanto soberbos quanto tementes serão tratados como fermento proibido.',
-        'O profeta promete a chegada de Moisés como precursor do Messias.',
-        'As ofertas vegetais substituirão definitivamente a fé.'
-      ],
+      q: 'Em Ml 1.6-7 (L04, 1.1), qual erro consistia em “ser tão mesquinho quanto possível”?',
+      opts: ['Conveniência', 'Negligência', 'Completa desobediência', 'Cansaço espiritual'],
       ans: [0],
-      exp: 'Ml 4.1–6 contrasta o juízo dos soberbos (como palha) com a promessa do Sol da Justiça aos tementes, e anuncia Elias (João Batista).'
+      exp: 'Conveniência = mesquinhos; negligência = não atentavam ao modo; completa desobediência = à própria maneira.'
     },
     {
       id: 'QX404', ch: 'L4', type: 'MS',
-      q: 'Marque TODAS as afirmações verdadeiras sobre a ponte entre Levítico, Malaquias e o Novo Testamento:',
+      q: 'Julgue e marque TODAS as verdadeiras sobre a Lição 04:',
       opts: [
-        'Rm 12.1 resume o culto como sacrifício vivo, santo e agradável (“culto racional”).',
-        'A adoração bíblica exige coerência entre o altar e a vida diária.',
-        'No NT, João Batista cumpre a figura de Elias que prepara o caminho (Ml 3.1; 4.5).',
-        'O termo grego porneia significa oferta voluntária de gratidão.'
+        'A verdadeira adoração é cristocêntrica.',
+        'Os sacerdotes ofereciam pão imundo na Casa de Deus.',
+        'Ageu e Zacarias motivaram a reconstrução do templo.',
+        'Deus examina apenas o gesto exterior de louvor.'
       ],
       ans: [0, 1, 2],
-      exp: 'Porneia significa imoralidade sexual, lembrada no alerta de santidade familiar (Ml 2.10–16).'
+      exp: 'A Conclusão (1Sm 16.7) ensina que Deus examina também a motivação do coração — não apenas o gesto exterior.'
     }
   ];
 
   const SHORT_ANSWERS = [
-    { id: 'SX101', ch: 'L1', q: 'Qual família levítica exercia exclusivamente o sacerdócio em Israel?', accepted: ['arao', 'familia de arao', 'coatitas'], hint: 'Irmão de Moisés.', exp: 'A família de Arão (dos coatitas).' },
-    { id: 'SX201', ch: 'L2', q: 'Qual o segundo item proibido na Oferta de Manjares (além do fermento)?', accepted: ['mel'], hint: 'Doçura natural transitória.', exp: 'Mel (Lv 2).' },
-    { id: 'SX301', ch: 'L3', q: 'Em que ano (a.C.) Esdras chegou para reforçar o ensino da Lei?', accepted: ['457', '457 ac', '457 a c'], hint: 'Entre 516 e 444 a.C.', exp: '457 a.C.' },
-    { id: 'SX401', ch: 'L4', q: 'Termo teológico para adoração direcionada exclusivamente a Deus:', accepted: ['teocentrica', 'teocentrico'], hint: 'Começa com "teo" (Deus).', exp: 'Teocêntrica.' }
+    { id: 'SX101', ch: 'L1', q: 'Qual é o livro da Bíblia citado em Hb 7.11 como “sacerdócio ______”?', accepted: ['levitico'], hint: 'Nome do próprio livro estudado.', exp: '“Sacerdócio levítico” (Hb 7.11).' },
+    { id: 'SX201', ch: 'L2', q: 'Que profeta citado por engano na L02 não possui o versículo 4.15?', accepted: ['amos', 'am'], hint: 'Vai apenas até o capítulo 4, versículo 13.', exp: 'Amós (Am 4.15 não existe).' },
+    { id: 'SX301', ch: 'L3', q: 'Em que ano (a.C.) Neemias volta à Pérsia segundo o item 2.1 da L03?', accepted: ['432', '432 ac', '432 a c'], hint: 'Um ano antes de 433.', exp: '432 a.C. (em 1.3 a ausência é datada em 433–425 a.C.).' },
+    { id: 'SX401', ch: 'L4', q: 'Qual é o número da PÁGINA de F. F. Bruce (2010) citado na Lição 04?', accepted: ['2026'], hint: 'Parece um ano recente!', exp: 'Página 2026 (2010 é o ano da obra).' }
   ];
 
   const FLASHCARDS = [
-    { id: 'FX101', ch: 'L1', front: 'Gérson, Coate e Merari × Arão', back: 'Os 3 filhos de Levi serviam no Tabernáculo; só a família de Arão exercia o sacerdócio.' },
-    { id: 'FX201', ch: 'L2', front: 'Por que fermento e mel eram proibidos (Lv 2)?', back: 'Fermento = pecado/corrupção • Mel = doçura natural transitória.' },
-    { id: 'FX301', ch: 'L3', front: '4 marcos pós-exílicos antes de Malaquias', back: '537 (Ciro) → 516 (Templo) → 457 (Esdras) → 444 (Neemias).' },
-    { id: 'FX401', ch: 'L4', front: 'Ml 4.1–6 (Soberbos × Tementes)', back: 'Soberbos = palha • Tementes = Sol da Justiça com cura sob suas asas.' }
+    { id: 'FX101', ch: 'L1', front: 'Lv 19.18 × Lc 10.27 (alerta)', back: 'A apostila diz que Jesus citou Lv 19.18; fora da apostila, em Lc 10.27 quem fala é um doutor da lei.' },
+    { id: 'FX201', ch: 'L2', front: 'Erros de ref. na L02 🔎', back: 'Am 4.15 não existe (vai ao v. 13) • Jo 1.1-32 provavelmente queria indicar Jo 1.32.' },
+    { id: 'FX301', ch: 'L3', front: 'Tradição sobre Malaquias (Moody)', back: 'Integrava a Grande Sinagoga e era levita de Sufa de Zebulom (não está no texto bíblico).' },
+    { id: 'FX401', ch: 'L4', front: '3 erros de Ml 1.6-7', back: 'Conveniência (mesquinhez) • Negligência (modo) • Completa desobediência (própria maneira).' }
   ];
 
   const PAIR_ROUNDS = [
     {
-      title: 'Pegadinhas de Banca & Tipologia',
+      title: 'Alertas & Pegadinhas da Banca',
       pairs: [
-        ['Caps. 1–7 (Lv)', 'Leis das cinco ofertas'],
-        ['Caps. 8–10 (Lv)', 'Sacerdotes e Nadabe/Abiú'],
-        ['Lv 4 (Pecado)', 'Purificação e expiação'],
-        ['Lv 5 (Culpa)', 'Reparação e restituição'],
-        ['At 10.25', 'Cornélio diante de Pedro'],
-        ['F. F. Bruce (apostila)', 'Gralha editorial “p. 2026”']
+        ['Cap. 19 de Levítico', '“Sermão do Monte” do AT'],
+        ['Hebreus', '“Comentário de Levítico”'],
+        ['Levítico (L02)', '“Evangelho do AT”'],
+        ['Ageu e Zacarias', 'Motivaram a reconstrução do templo'],
+        ['Cl 3.17 (não Fp 3.17)', 'Tudo em nome de Cristo'],
+        ['Bruce, 2010, p. 2026', '2026 é a página (não o ano!)']
       ]
     }
   ];
