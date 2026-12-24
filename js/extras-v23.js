@@ -104,6 +104,8 @@
           lastTickSec = sec;
           SFX.tick();
         }
+      } else {
+        lastTickSec = null;
       }
       const titleEl = U.$('#hnBlitzTitle');
       if (titleEl && /Novo Recorde/i.test(titleEl.textContent) && !titleEl.dataset.sfxPlayed) {
@@ -171,10 +173,9 @@
       sessBackdrop.addEventListener('click', (e) => { if (e.target === sessBackdrop) sessBackdrop.classList.add('hidden'); });
     }
     const titleEl = U.$('#exSessTitle', sessBackdrop);
-if (titleEl) titleEl.textContent = 'Combo de Revisão';
-sessBackdrop.classList.remove('hidden');
-renderQuickSession();
-     
+    if (titleEl) titleEl.textContent = 'Combo de Revisão';
+    sessBackdrop.classList.remove('hidden');
+    renderQuickSession();
   }
 
   function renderQuickSession() {
@@ -202,7 +203,7 @@ renderQuickSession();
     }
 
     const item = sessState.items[sessState.idx];
-    const pct = Math.round(((sessState.idx) / sessState.total) * 100);
+    const pct = Math.round((sessState.idx / sessState.total) * 100);
     const header = `
       <div class="ex-sess-step">
         <span>Passo ${sessState.idx + 1} de ${sessState.total}</span>
@@ -457,6 +458,7 @@ renderQuickSession();
         SFX.bad();
         U.$('#btnFcFail')?.click();
       }
+      dx = 0;
       card.style.transform = '';
     };
     card.addEventListener('pointerup', finish);
@@ -561,6 +563,9 @@ renderQuickSession();
       const g = Number(h.grade ?? h.nota ?? h.score ?? 0);
       return Math.max(0, Math.min(10, g > 10 ? g / 10 : g));
     });
+    const sig = vals.map((v) => v.toFixed(2)).join('|');
+    if (wrap && wrap.dataset.sig === sig) return;
+
     const w = 320, h = 110, pad = 16;
     const pts = vals.map((v, i) => {
       const x = pad + (i / Math.max(1, vals.length - 1)) * (w - pad * 2);
@@ -577,6 +582,7 @@ renderQuickSession();
       wrap.className = 'ex-chart-wrap';
       host.parentNode?.insertBefore(wrap, host);
     }
+    wrap.dataset.sig = sig;
     wrap.innerHTML = `
       <svg class="ex-chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução das notas nos simulados">
         <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="currentColor" opacity="0.18"/>
@@ -607,7 +613,7 @@ renderQuickSession();
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.innerHTML = `
-        <div class="modal-sheet">
+        <div class="modal-sheet" style="width:min(100%, 420px);max-width:100%;box-sizing:border-box;overflow-x:hidden;">
           <div class="card-head">
             <div>
               <span class="kicker">Compartilhar Conquista</span>
@@ -615,7 +621,7 @@ renderQuickSession();
             </div>
             <button type="button" class="icon-btn" id="exShareClose" aria-label="Fechar">✕</button>
           </div>
-          <canvas id="exShareCanvas" class="ex-share-canvas" width="720" height="720"></canvas>
+          <canvas id="exShareCanvas" class="ex-share-canvas" width="720" height="720" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto 12px;box-sizing:border-box;"></canvas>
           <div class="btn-row" style="justify-content:center;">
             <button type="button" class="btn btn-primary" id="exShareSend">Compartilhar imagem</button>
             <button type="button" class="btn" id="exShareDl">Baixar PNG</button>
@@ -628,6 +634,7 @@ renderQuickSession();
     }
 
     const canvas = U.$('#exShareCanvas', modal);
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const bg = ctx.createLinearGradient(0, 0, 720, 720);
     bg.addColorStop(0, '#0B1324');
@@ -642,15 +649,15 @@ renderQuickSession();
     ctx.fillStyle = '#F0C96C';
     ctx.font = '700 22px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VESTIBULAR BÍBLICO 2027 • IEADPE', 360, 108);
+    ctx.fillText('VESTIBULAR BÍBLICO 2027 • IEADPE', 360, 108, 610);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 54px Inter, sans-serif';
-    ctx.fillText('Arena do Altar', 360, 180);
+    ctx.fillText('Arena do Altar', 360, 180, 610);
 
     ctx.fillStyle = '#7CE0D8';
     ctx.font = '600 24px Inter, sans-serif';
-    ctx.fillText(`Nível ${lvl.level} • ${lvl.rank}`, 360, 226);
+    ctx.fillText(`Nível ${lvl.level} • ${lvl.rank}`, 360, 226, 610);
 
     const drawBox = (x, y, lbl, val, color) => {
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
@@ -660,10 +667,10 @@ renderQuickSession();
       ctx.strokeRect(x, y, 290, 145);
       ctx.fillStyle = color;
       ctx.font = '800 50px Inter, sans-serif';
-      ctx.fillText(val, x + 145, y + 78);
+      ctx.fillText(val, x + 145, y + 78, 260);
       ctx.fillStyle = '#C7D2E5';
       ctx.font = '600 20px Inter, sans-serif';
-      ctx.fillText(lbl, x + 145, y + 116);
+      ctx.fillText(lbl, x + 145, y + 116, 260);
     };
 
     drawBox(56, 286, 'XP TOTAL', String(lvl.xp), '#F0C96C');
@@ -673,7 +680,7 @@ renderQuickSession();
 
     ctx.fillStyle = '#9FB0CC';
     ctx.font = '500 20px Inter, sans-serif';
-    ctx.fillText('Levítico & Malaquias • Lições 01–04', 360, 650);
+    ctx.fillText('Levítico & Malaquias • Lições 01–04', 360, 650, 610);
 
     modal.classList.remove('hidden');
 
