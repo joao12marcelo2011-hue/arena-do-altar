@@ -1,201 +1,200 @@
-/* Arena do Altar v1.2 — Sínteses Originais dos Textos Bíblicos (Offline-First)
- * Nota: contém resumos, esboços e comentários de estudo originais (sem texto literal de traduções com copyright).
- */
+/* Arena do Altar v1.3 — Sínteses Originais dos Textos Bíblicos (Alinhadas à Apostila Oficial) */
 (function () {
   'use strict';
 
   const STUDY_TEXTS = {
-    'Lv 1.1': {
-      titulo: 'Levítico 1 — O Holocausto (Olah)',
-      contexto: 'Início do livro no Monte Sinai, logo após a glória de Deus encher o Tabernáculo em Êxodo 40.',
-      resumo: 'O Senhor chama Moisés da tenda da congregação e estabelece as instruções do holocausto — uma oferta inteiramente queimada no altar como expressão de entrega total. O texto detalha opções conforme a condição do ofertante: novilho, rebanho (ovelha/cabra) ou aves.',
+    'Lv 27.28-34': {
+      titulo: 'Levítico 27.28-34 — Texto Base da Lição 01',
+      contexto: 'Encerramento do livro de Levítico: consagração e dízimos pertencentes ao Senhor.',
+      resumo: 'Texto base oficial da Lição 01 (“Levítico, adoração e serviço ao Senhor”), conectando adoração ao serviço voluntário, santo e amoroso ao Reino.',
       pontos: [
-        'Significado de Olah: "aquilo que sobe" ao altar como cheiro agradável.',
-        'Imposição de mãos: simbolizava identificação do ofertante com o sacrifício.',
-        'Tipologia: aponta para a entrega voluntária e integral de Cristo ao Pai (Ef 5.2; Hb 9.14).'
+        'Decore a associação: Lição 01 → Lv 27.28-34 (formato cobrado na prova de 2025!).'
+      ]
+    },
+    'Lv 9.15.24': {
+      titulo: 'Levítico 9.15.24 — Texto Base da Lição 02',
+      contexto: 'Grafia literal da apostila oficial (parece faltar um hífen para Lv 9.15-24).',
+      resumo: 'Apresenta a ministração do culto sacerdotal inaugurado por Arão, culminando na glória do Senhor e no fogo que consumiu a oferta.',
+      pontos: [
+        'Decore a associação: Lição 02 → Lv 9.15.24 (“A beleza e a glória do culto levítico”).'
+      ]
+    },
+    'Lv 1.1': {
+      titulo: 'Levítico 1.1 — Wayyiqra (“E chamou […]”)',
+      contexto: 'Abertura do 3º livro do Pentateuco, escrito por Moisés por volta de 1440 a.C. (Elissen, 1984, p. 25).',
+      resumo: 'Origem do nome hebraico de Levítico, seguindo o costume judeu de nomear livros do AT pelas primeiras palavras (Gn 1.1; Êx 1.1).',
+      pontos: [
+        '56× “Disse o Senhor a Moisés” e 73× “santo” em todo o livro.',
+        'Segundo a apostila, “Levítico” veio da Vulgata Latina, que o tomou da Septuaginta.'
+      ]
+    },
+    'Lv 19.18': {
+      titulo: 'Levítico 19.18 — Amor ao Próximo',
+      contexto: 'No capítulo 19, chamado de “Sermão do Monte” do AT (Elissen, 1993, p. 41).',
+      resumo: '“Amarás o teu próximo como a ti mesmo” — 2º mandamento que resume a Lei (Mc 12.31; Lc 10.27; Rm 13.9; Gl 5.14).',
+      pontos: [
+        'Fora da apostila: em Lc 10.27 quem cita o mandamento é um doutor da lei, não Jesus.'
+      ]
+    },
+    'Lv 17.11': {
+      titulo: 'Levítico 17.11 — Sangue Expiador',
+      contexto: 'Lição 01, item 2.2 (O livro da santidade).',
+      resumo: 'O pecado afasta o ser humano de Deus, Ele requer santidade, e somente o sangue aspergido sobre o altar pode expiar a culpa.',
+      pontos: [
+        'Levítico une santidade e graça (Hoff, 1995, p. 77).'
+      ]
+    },
+    'Lv 16': {
+      titulo: 'Levítico 16 — Dia da Expiação',
+      contexto: 'Lição 02, item 1.3 (A adoração deve ser sacrificial).',
+      resumo: 'Momento mais importante da adoração nacional: o sumo sacerdote entrava no Santo dos Santos, sacrificava primeiro por si mesmo e depois, junto ao propiciatório, pela nação.',
+      pontos: [
+        'Sem o sangue do holocausto ninguém chegaria ao altar do incenso (Hb 10.22).'
+      ]
+    },
+    'Lv 23': {
+      titulo: 'Levítico 23 — Santas Convocações',
+      contexto: 'Lição 02, item 1.6 (“A adoração deve ser respeitada”).',
+      resumo: 'O povo devia atender às santas convocações para adorar coletivamente no Tabernáculo ou Templo.',
+      pontos: [
+        'A adoração individual era importante, mas não substituía a coletiva.'
       ]
     },
     'Lv 2': {
-      titulo: 'Levítico 2 — A Oferta de Manjares',
-      contexto: 'Oferta vegetal de gratidão e serviço, a única das cinco sem derramamento de sangue.',
-      resumo: 'Apresentava-se com flor de farinha de trigo, azeite e incenso, além do sal da aliança. Parte era queimada como memorial e o restante servia de sustento aos sacerdotes.',
+      titulo: 'Levítico 2 — Oferta de Manjares (Oblação)',
+      contexto: 'Lição 01 (2.1) e Lição 02 (2.2): oferta vegetal sem sangue.',
+      resumo: 'Tipifica o sofrimento perfeito de Cristo: trigo esmagado (cruz), fogo (provação), incenso (fragrância), ausência de fermento (verdade), azeite (Espírito Santo) e sal (santidade e aliança eterna).',
       pontos: [
-        'Elementos permitidos: flor de farinha (pureza), azeite (Espírito Santo), incenso (oração), fogo (juízo) e sal (aliança incorruptível).',
-        'Itens proibidos: fermento (pecado/corrupção) e mel (doçura natural transitória).',
-        'Dica de prova: lembrar sempre que não envolve sangue.'
+        'A apostila não cita o mel nessa seção.',
+        'Fora da apostila: “Jo 1.1-32” na apostila provavelmente queria indicar Jo 1.32.'
       ]
     },
-    'Lv 3': {
-      titulo: 'Levítico 3 — A Oferta Pacífica (Shalom)',
-      contexto: 'Celebração de paz e comunhão entre Deus e o adorador.',
-      resumo: 'Diferente do holocausto, parte da oferta era queimada para o Senhor e parte compartilhada em refeição, simbolizando harmonia restaurada após a expiação.',
+    'Hb 7.11': {
+      titulo: 'Hebreus 7.11 — “Sacerdócio Levítico”',
+      contexto: 'Lição 01, item 1.3 (Moody, sd).',
+      resumo: 'Confirma que o assunto de Levítico gira em torno do ofício sacerdotal ou “levítico”.',
       pontos: [
-        'Termo hebraico: shelami / shalom (paz e comunhão).',
-        'Cumprimento no NT: Cristo é a nossa paz, que reconcilia Deus e o ser humano (Ef 2.14; Cl 1.20).'
+        'Hebreus é considerado por alguns um comentário de Levítico no NT (Champlin, 2001, p. 479).'
       ]
     },
-    'Lv 4': {
-      titulo: 'Levítico 4 — A Oferta pelo Pecado',
-      contexto: 'Voltada para pecados cometidos por ignorância ou erro não intencional.',
-      resumo: 'Prescrevia sacrifícios específicos de acordo com a responsabilidade de cada grupo: sumo sacerdote, toda a congregação, líder/príncipe e pessoa comum do povo.',
+    'Hb 10.22': {
+      titulo: 'Hebreus 10.22 — Coração Verdadeiro e Lavado',
+      contexto: 'Citada na Lição 02 (1.3) e na Lição 03 (3.2).',
+      resumo: 'Deus aceita a adoração de quem já foi lavado: coração verdadeiro, certeza de fé, consciência purificada e corpo lavado com água limpa.',
       pontos: [
-        'Foco principal: purificação e expiação da culpa diante de Deus.',
-        'Cumprimento em Cristo: Jesus assumiu o lugar do pecador (2 Co 5.21).'
+        'Ponte direta entre o culto levítico e a adoração cristã.'
       ]
     },
-    'Lv 5': {
-      titulo: 'Levítico 5 — A Oferta pela Culpa',
-      contexto: 'Tratava de faltas que exigiam reparação, confissão e restituição.',
-      resumo: 'Além do sacrifício prescrito, o texto destaca a acessibilidade aos pobres (Lv 5.7, permitindo rolas ou pombinhas) e o dever de restituir quando houvesse dano às coisas sagradas ou ao próximo.',
+    '1Pe 1.16': {
+      titulo: '1 Pedro 1.16 — Chamado à Santidade',
+      contexto: 'Lição 01, item 1.6.',
+      resumo: 'Pedro remete a Levítico (Lv 11.44; 20.26) ao ensinar santidade aos cristãos — não confundir com dízimos!',
       pontos: [
-        'Diferença para Lv 4: aqui o foco recai sobre reparação e restituição da dívida.',
-        'Pegadinha clássica: Lv 5.7 (aves para os pobres) × Lv 5.14–19 (carneiro de restituição).'
-      ]
-    },
-    'Lv 19.2': {
-      titulo: 'Levítico 19.2 — O Chamado à Santidade',
-      contexto: 'Núcleo do Código de Santidade (Lv 17–27).',
-      resumo: 'Deus ordena que a comunidade de Israel seja santa porque o próprio Senhor é santo. A palavra "santo" e suas derivadas aparecem cerca de 73 vezes em todo o livro.',
-      pontos: [
-        'Santidade não era apenas ritual, mas ética e cotidiana (justiça, respeito aos pais, amor ao próximo).'
-      ]
-    },
-    'Êx 40': {
-      titulo: 'Êxodo 40 — A Ponte com Levítico',
-      contexto: 'Conclusão da construção do Tabernáculo no deserto.',
-      resumo: 'Moisés levanta o Tabernáculo e a nuvem da glória do Senhor o enche. Levítico 1.1 continua diretamente essa cena, agora ensinando como o povo pode se aproximar desse Deus santo.',
-      pontos: [
-        'Relação direta: Êxodo termina com a presença de Deus na tenda; Levítico começa com Deus falando de dentro dela.'
-      ]
-    },
-    'Ml 1.1': {
-      titulo: 'Malaquias 1.1 — A Sentença Profética (Massa)',
-      contexto: 'Pós-exílio (c. 433–425 a.C.), com Templo (516) e muros (444) já reconstruídos.',
-      resumo: 'O livro abre apresentando a mensagem como um "peso" ou "sentença" (massa) transmitida por intermédio de Malaquias ("meu mensageiro").',
-      pontos: [
-        'Estrutura do livro: 6 disputas em que Deus afirma, o povo questiona e o Senhor responde.',
-        'No texto hebraico original, Malaquias possui 3 capítulos (3.19–24 = 4.1–6 em português).'
-      ]
-    },
-    'Ml 1.6–14': {
-      titulo: 'Malaquias 1.6–14 — Denúncia das Ofertas Defeituosas',
-      contexto: 'Confronto direto aos sacerdotes e ao povo pela apatia no culto.',
-      resumo: 'Deus questiona a falta de honra quando o povo traz animais cegos, coxos ou doentes para o altar — presentes que não seriam oferecidos nem a um governador humano.',
-      pontos: [
-        'Não confundir com Ml 3.10–11: aqui o assunto é a qualidade das ofertas (desprezo ao culto), não os dízimos.'
-      ]
-    },
-    'Ml 2.10–16': {
-      titulo: 'Malaquias 2.10–16 — Fidelidade nas Alianças',
-      contexto: 'Culto conectado à vida familiar e social.',
-      resumo: 'O profeta denuncia a deslealdade com o próximo, os casamentos mistos proibidos e o divórcio injusto, mostrando que a quebra da aliança conjugal impedia Deus de aceitar a oferta.',
-      pontos: [
-        'Vocabulário de apoio: porneia (grego) refere-se à imoralidade sexual lembrada no NT.'
-      ]
-    },
-    'Ml 3.1': {
-      titulo: 'Malaquias 3.1 — O Mensageiro que Prepara o Caminho',
-      contexto: 'Promessa messiânica no encerramento do Antigo Testamento.',
-      resumo: 'Anuncia o envio de um mensageiro para preparar o caminho diante do Senhor. No Novo Testamento, essa função prepara a chegada de Jesus por meio de João Batista.',
-      pontos: [
-        'Relaciona-se diretamente com o significado da forma abreviada Maleachy ("meu mensageiro").'
-      ]
-    },
-    'Ml 3.10–11': {
-      titulo: 'Malaquias 3.10–11 — Dízimos e Fidelidade',
-      contexto: 'Fidelidade financeira ligada à adoração e ao sustento da casa de Deus.',
-      resumo: 'Exorta o povo a trazer integralmente os dízimos à casa do tesouro (alfoli), prometendo provisão e proteção contra o devorador aos que agem com obediência e generosidade.',
-      pontos: [
-        'Atenção de prova: Ml 3.8–11 trata dos dízimos; Ml 1.6–14 trata das ofertas defeituosas.',
-        'Promessas em Ml 3.10–12: multiplicação (v. 10), proteção (v. 11) e prosperidade (v. 12).'
-      ]
-    },
-    'Ml 4.2': {
-      titulo: 'Malaquias 4.2 — O Sol da Justiça',
-      contexto: 'Parte final do livro (Ml 3.20 no texto hebraico).',
-      resumo: 'Contrasta o juízo sobre os soberbos (comparados à palha) com a promessa de restauração para os que temem o Senhor, para quem nascerá o "Sol da Justiça" trazendo cura sob suas asas.',
-      pontos: [
-        'Título messiânico apontando para Jesus Cristo, seguido pelos ~400 anos de silêncio profético.'
-      ]
-    },
-    'Rm 12.1': {
-      titulo: 'Romanos 12.1 — O Culto Racional',
-      contexto: 'Síntese neotestamentária de Levítico e Malaquias.',
-      resumo: 'Paulo incentiva os cristãos a oferecerem suas próprias vidas como sacrifício vivo, santo e agradável a Deus — uma adoração consciente, coerente e diária.',
-      pontos: [
-        'Liga o altar do Antigo Testamento à prática cristã cotidiana.'
-      ]
-    },
-    'Cl 3.17': {
-      titulo: 'Colossenses 3.17 — Tudo em Nome do Senhor',
-      contexto: 'Referência frequentemente cobrada como pegadinha.',
-      resumo: 'Orienta que toda palavra e ação seja realizada em nome do Senhor Jesus, com gratidão ao Pai.',
-      pontos: [
-        'Alerta de banca: a referência correta é Cl 3.17, e não Fp 3.17.'
-      ]
-    },
-    'Cl 1.20': {
-      titulo: 'Colossenses 1.20 — Paz pelo Sangue da Cruz',
-      contexto: 'Cumprimento neotestamentário da Oferta Pacífica (Lv 3).',
-      resumo: 'Destaca que Deus reconciliou todas as coisas por meio de Cristo, estabelecendo a paz pelo sangue da cruz.',
-      pontos: [
-        'Conecta-se a Ef 2.14 e ao termo hebraico shelami / shalom.'
-      ]
-    },
-    'At 10.25': {
-      titulo: 'Atos 10.25 — Cornélio diante de Pedro',
-      contexto: 'Referência correta de prostração/reverência no encontro de Cornélio com Pedro.',
-      resumo: 'Quando Pedro chega à casa de Cornélio, este se prostra aos seus pés, sendo advertido por Pedro a não adorar um ser humano.',
-      pontos: [
-        'Alerta de banca: não confundir com At 10.45 (que trata do derramamento do Espírito Santo sobre os gentios).'
-      ]
-    },
-    'Hb 9.14': {
-      titulo: 'Hebreus 9.14 — Sacrifício Perfeito de Cristo',
-      contexto: 'Cumprimento do sistema levítico.',
-      resumo: 'Contrasta os rituais exteriores do AT com a entrega pura de Cristo, que purifica a consciência para servir ao Deus vivo.',
-      pontos: [
-        'Relaciona-se ao Holocausto (Lv 1) como entrega total.'
-      ]
-    },
-    'Hb 9.22': {
-      titulo: 'Hebreus 9.22 — Princípio da Expiação',
-      contexto: 'Explicação do papel do sangue no santuário.',
-      resumo: 'Resume que, sob a lei, quase tudo era purificado com sangue e sem derramamento de sangue não havia perdão, apontando para a obra definitiva da cruz.',
-      pontos: [
-        'Mostra por que os sacrifícios de animais eram sombras temporárias (Hb 10.1–10).'
-      ]
-    },
-    'Hb 10.1–10': {
-      titulo: 'Hebreus 10.1–10 — A Sombra e o Corpo em Cristo',
-      contexto: 'Encerramento da comparação entre o culto levítico e a nova aliança.',
-      resumo: 'Explica que a Lei trazia apenas a sombra dos bens futuros e que o sacrifício de Jesus, realizado uma vez por todas, cumpre plenamente a vontade do Pai.',
-      pontos: [
-        'Base para entender por que Hebreus é chamado por comentaristas de "comentário de Levítico".'
-      ]
-    },
-    'Ef 5.2': {
-      titulo: 'Efésios 5.2 — Aroma Agradável',
-      contexto: 'Aplicação tipológica do Holocausto (Olah).',
-      resumo: 'Apresenta a entrega amorosa de Cristo como oferta e sacrifício de aroma suave a Deus, chamando os cristãos a andarem em amor.',
-      pontos: [
-        'Elo direto com Levítico 1.'
+        'Paulo cita Lv 19.18 (amor ao próximo); Pedro cita santidade.'
       ]
     },
     'Ef 2.14': {
-      titulo: 'Efésios 2.14 — Cristo, Nossa Paz',
-      contexto: 'Aplicação tipológica da Oferta Pacífica (Lv 3).',
-      resumo: 'Destaca que Jesus é a nossa paz, derrubando a separação e promovendo reconciliação.',
+      titulo: 'Efésios 2.14 — Cristo É a Nossa Paz',
+      contexto: 'Tipologia da Oferta Pacífica (shelami / shalom — L02, item 2.3).',
+      resumo: 'Cristo trouxe a paz (Cl 1.20), anunciou a paz (Ef 2.17) e é a própria paz do cristão (Ef 2.14).',
       pontos: [
-        'Elo direto com shelami / shalom em Levítico 3.'
+        'Shelami relaciona-se ao verbo shalom (“ser completo, estar em paz, fazer paz”).'
       ]
     },
-    '2 Co 5.21': {
-      titulo: '2 Coríntios 5.21 — Substituição',
-      contexto: 'Aplicação tipológica da Oferta pelo Pecado (Lv 4).',
-      resumo: 'Afirma que Cristo, mesmo sem pecado, assumiu a condição de sacrifício em nosso lugar para que fôssemos feitos justiça de Deus.',
+    'Ml 1.1': {
+      titulo: 'Malaquias 1.1 — Massa (“Peso / Sentença”)',
+      contexto: 'Texto base da Lição 03 (junto a Ml 2.10-16).',
+      resumo: 'Abre a profecia com a palavra hebraica massa (“peso, sentença pesada, oráculo, pronunciamento, profecia”), também usada em Hc 1.1 e Zc 9.1; 12.1.',
       pontos: [
-        'Elo direto com Levítico 4 e Isaías 53.'
+        'O livro não identifica pais, cidade natal nem época do ministério.'
+      ]
+    },
+    'Ml 1.6-14': {
+      titulo: 'Malaquias 1.6-14 — A Adoração Vazia',
+      contexto: 'Foco principal do texto da Lição 04.',
+      resumo: 'Confronta conveniência, negligência e desobediência (v. 6-7), a falta de prazer de Deus na oferta (v. 10) e o cansaço espiritual “Que canseira!” (v. 12-13).',
+      pontos: [
+        'Não confundir com Ml 3.10-11 (texto base da L04, sobre dízimos).'
+      ]
+    },
+    'Ml 1.10': {
+      titulo: 'Malaquias 1.10 — “Não Tenho Prazer em Vós”',
+      contexto: 'Lição 04, item 1.3 (Lopes, 2026).',
+      resumo: '“Eu não tenho prazer em vós, diz o Senhor dos Exércitos, nem aceitarei da vossa mão a vossa oferta.”',
+      pontos: [
+        '1ª verdade: a vida do adorador precisa vir antes da oferta.'
+      ]
+    },
+    'Ml 2.10-16': {
+      titulo: 'Malaquias 2.10-16 — Sacralidade da Família',
+      contexto: 'Texto base da Lição 03 (não explicado versículo a versículo na apostila — leia na ARC!).',
+      resumo: 'Condena casamentos mistos, deslealdade e divórcios injustos. Perdão e restauração são possíveis e são a preferência de Deus (Ml 2.16).',
+      pontos: [
+        'Exceção citada por Jesus: porneia (Mt 5.32; 19.9).'
+      ]
+    },
+    'Ml 3.10-11': {
+      titulo: 'Malaquias 3.10-11 — Texto Base da Lição 04',
+      contexto: 'Na L03, compõe as 3 promessas aos dizimistas junto a Ml 3.12.',
+      resumo: 'Multiplicação (Ml 3.10), proteção (Ml 3.11) e prosperidade material (Ml 3.12).',
+      pontos: [
+        'Pegadinha clássica: texto base da L04 é Ml 3.10-11, mesmo com o texto focando em Ml 1!'
+      ]
+    },
+    'Ml 3.10-12': {
+      titulo: 'Malaquias 3.10-12 — As 3 Promessas aos Dizimistas',
+      contexto: 'Lição 03, item 3.4.',
+      resumo: 'Deus promete aos que dizimam: (a) multiplicação (3.10); (b) proteção (3.11); e (c) prosperidade material (3.12).',
+      pontos: [
+        'Troca comum de banca: não coloque proteção em 3.10!'
+      ]
+    },
+    'Ml 4.2': {
+      titulo: 'Malaquias 4.2 — “Sol da Justiça”',
+      contexto: 'Lição 03, item 1.2 (capítulo 3 na Bíblia Hebraica).',
+      resumo: 'Renova a esperança messiânica ao anunciar o “Sol da Justiça”, precedido pela vinda de Elias (Ml 4.5,6), identificada pelo NT com João Batista.',
+      pontos: [
+        'Na Bíblia Hebraica os 6 versículos do cap. 4 foram deslocados para o fim do cap. 3.'
+      ]
+    },
+    'Rm 9.13': {
+      titulo: 'Romanos 9.13 — Jacó e Esaú',
+      contexto: 'Lição 03, item 1.2 (Soares, 2003, p. 221).',
+      resumo: 'Retoma a declaração “amei a Jacó e aborreci Esaú” de Malaquias 1.2,3.',
+      pontos: [
+        'Fácil de confundir com Rm 12.1 (“culto racional”) — atenção!'
+      ]
+    },
+    'Rm 12.1': {
+      titulo: 'Romanos 12.1 — “Culto Racional”',
+      contexto: 'Lição 03 (item 3.2) e Reflexão da Lição 04.',
+      resumo: 'Apresentar os corpos em sacrifício vivo, santo e agradável a Deus — somos tanto sacerdotes quanto oferta.',
+      pontos: [
+        'Memorize: Rm 12.1 (culto racional) × Rm 9.13 (Jacó e Esaú).'
+      ]
+    },
+    'Jo 4.23,24': {
+      titulo: 'João 4.23,24 — Espírito e Verdade',
+      contexto: 'Introdução e Reflexão da Lição 04.',
+      resumo: 'Deus busca adoradores que o adorem em espírito e em verdade — sem sinceridade, o culto é ritual sem valor.',
+      pontos: [
+        'Conecta diretamente à 1ª característica (sincera) e à 2ª verdade de Lopes (2026).'
+      ]
+    },
+    'Cl 3.17': {
+      titulo: 'Colossenses 3.17 — Tudo em Nome de Cristo',
+      contexto: 'Alerta de Banca da Lição 04 (item 2.3).',
+      resumo: 'A apostila atribuiu a “Filipenses 3.17” o ensino de fazer tudo em ação ou palavras em nome de Cristo. Fora da apostila, o texto correspondente é Colossenses 3.17.',
+      pontos: [
+        'Saiba os dois lados: a citação da apostila (Fp 3.17) e o versículo bíblico correto (Cl 3.17).'
+      ]
+    },
+    '1Sm 16.7': {
+      titulo: '1 Samuel 16.7 — Motivação do Coração',
+      contexto: 'Conclusão da Lição 04.',
+      resumo: 'Deus não se agrada apenas do gesto exterior de louvor: examina também a motivação do coração. Conclui com a oração de Davi (Sl 139.1,2).',
+      pontos: [
+        'Reforça a coerência entre interior e exterior.'
       ]
     }
   };
