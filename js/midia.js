@@ -1,102 +1,288 @@
-{
-  "meta": {
-    "titulo": "Arena do Altar — Textos de Estudo (Vestibular Bíblico 2027)",
-    "congresso": "25º Congresso de Adolescentes • IEADPE · COUADEPE",
-    "escopo": "Levítico & Malaquias — Lições 01 a 04",
-    "versao": "1.2",
-    "nota": "Síntese editorial fiel à apostila oficial para leitura no aplicativo e escuta por voz (TTS pt-BR), sem reprodução integral de texto protegido."
-  },
-  "licoes": [
-    {
-      "id": "L1",
-      "numero": "01",
-      "livro": "Levítico",
-      "referencia": "Lv 1–5; Hb 9–10",
-      "titulo": "Conhecendo o Livro de Levítico e a Adoração",
-      "resumo": "Introdução ao terceiro livro do Pentateuco (Wayyiqra), sua relação com Êxodo, propósito de santidade, estrutura temática, relação com o Novo Testamento e os cinco sacrifícios que apontam para Cristo.",
-      "blocos": [
-        "Nome e origem: Em hebraico o livro chama-se Wayyiqra (\"e chamou\"), primeiras palavras do texto (Lv 1.1). A tradução grega Septuaginta (LXX) deu o título Leuitikón (\"referente aos levitas\"), de onde veio \"Levítico\".",
-        "Autoria, data e continuidade: Atribuído a Moisés, escrito por volta de 1440 a.C., ainda no contexto pós-Êxodo junto ao Monte Sinai. O versículo inicial continua diretamente a conclusão de Êxodo 40, quando a glória do Senhor encheu o Tabernáculo.",
-        "Propósito central: Ensinar o povo redimido a viver em santidade e aproximar-se de um Deus santo. A expressão \"Disse o Senhor a Moisés\" aparece cerca de 56 vezes e a palavra \"santo\" (e derivadas), cerca de 73 vezes (Lv 19.2).",
-        "Tribo de Levi: Levi teve três filhos — Gérson, Coate e Merari. Apenas a família de Arão (coatitas) exercia o sacerdócio; os demais levitas cuidavam do transporte, guarda e serviço do Tabernáculo.",
-        "Divisão do livro: Caps. 1–7 (leis das ofertas), Caps. 8–10 (consagração dos sacerdotes e Nadabe/Abiú), Caps. 11–16 (pureza ritual e Dia da Expiação), Caps. 17–27 (Código de Santidade, festas e votos).",
-        "Ligação com o Novo Testamento: Levítico é citado ou aludido cerca de 40 vezes no NT, especialmente em Hebreus (sacerdócio, sangue e acesso ao santuário), fundamentando o sacrifício perfeito de Cristo.",
-        "As cinco ofertas: Holocausto (Lv 1, Olah, consagração total), Manjares (Lv 2, oferta vegetal de gratidão e serviço), Pacífica (Lv 3, shelami/shalom, comunhão e paz), Pelo Pecado (Lv 4, purificação e expiação) e Pela Culpa (Lv 5, reparação e restituição)."
-      ],
-      "pontosChave": [
-        "Wayyiqra = \"e chamou\" (Lv 1.1).",
-        "56 vezes \"Disse o Senhor a Moisés\" e 73 vezes \"santo\".",
-        "1440 a.C. (datação clássica apresentada na apostila).",
-        "Três filhos de Levi: Gérson, Coate e Merari."
-      ]
-    },
-    {
-      "id": "L2",
-      "numero": "02",
-      "livro": "Levítico",
-      "referencia": "Lv 1–9; 16; Hb 10",
-      "titulo": "Tipologia dos Sacrifícios em Cristo",
-      "resumo": "Como cada oferta levítica, seus animais e elementos da oferta de manjares prefiguram a pessoa, o caráter sem pecado, a entrega voluntária e a obra expiatória de Jesus Cristo.",
-      "blocos": [
-        "O que é tipologia: Estudo das figuras, pessoas, objetos e rituais do Antigo Testamento que apontam para realidades espirituais cumpridas no Novo Testamento, sobretudo em Jesus Cristo.",
-        "Holocausto (Olah — Lv 1): \"Aquilo que sobe\"; o animal era inteiramente queimado no altar como oferta de aroma agradável. Tipifica a entrega total e voluntária de Cristo ao Pai (Ef 5.2; Hb 9.14).",
-        "Oferta de Manjares (Lv 2): Não envolvia sangue, mas flor de farinha de trigo (pureza e humanidade perfeita de Cristo), fogo (juízo e provação), incenso (oração e adoração agradável), azeite (ação do Espírito Santo) e sal (aliança incorruptível). Eram proibidos fermento (pecado/corrupção) e mel (doçura natural transitória).",
-        "Oferta Pacífica (Shelami / Shalom — Lv 3): Celebrava paz e comunhão entre Deus e o adorador; parte era compartilhada em refeição. Aponta para Cristo, a nossa paz (Ef 2.14; Cl 1.20).",
-        "Oferta pelo Pecado (Lv 4) e pela Culpa (Lv 5): Tratavam da expiação de pecados cometidos por ignorância/erro e da reparação por danos e faltas, apontando para Cristo que levou nossos pecados e quitou nossa dívida (2 Co 5.21; Is 53).",
-        "Tipos de animais (Lv 1–5): Novilho (força e serviço — Cristo servo), ovelha/cordeiro (mansidão e submissão — Cordeiro de Deus), bode (substituição — pecado carregado) e aves (pombinhas/rolas, acessibilidade aos pobres — Cristo que se fez pobre).",
-        "Princípio de Hb 9.22 e 10.1–10: O sangue dos animais apenas cobria temporariamente; Jesus ofereceu a si mesmo uma vez por todas, abrindo caminho ao Santo dos Santos."
-      ],
-      "pontosChave": [
-        "Sem fermento (pecado) e sem mel; com sal (aliança), azeite (Espírito) e incenso (adoração).",
-        "Olah = subir (consagração total); Shalom = paz (comunhão).",
-        "Aves garantiam acesso também aos pobres no altar.",
-        "Alerta: diferenciar oferta pelo pecado (Lv 4) e pela culpa (Lv 5, restituição)."
-      ]
-    },
-    {
-      "id": "L3",
-      "numero": "03",
-      "livro": "Malaquias",
-      "referencia": "Ml 1–4; Ne 13",
-      "titulo": "Contexto Histórico e Visão Geral de Malaquias",
-      "resumo": "O último profeta do Antigo Testamento, a cronologia pós-exílica, o significado de seu nome, a estrutura de seis disputas, o alerta contra a apatia espiritual e a promessa dos 400 anos até o Messias.",
-      "blocos": [
-        "Nome e significado: Malaquias (Malakhyah / Maleachy) significa \"meu mensageiro\" (Ml 3.1). É conhecido como o \"selo dos profetas\" por encerrar a revelação profética do Antigo Testamento antes dos cerca de 400 anos de silêncio profético.",
-        "Contexto pós-exílico: 537 a.C. (decreto de Ciro e retorno), 516 a.C. (reconstrução do Templo com Zorobabel, Ageu e Zacarias), 457 a.C. (Esdras), 444 a.C. (Neemias reconstrói os muros) e ministério de Malaquias entre cerca de 433–425 a.C. (apostila também cita 432 a.C. ao referir-se ao período de Neemias).",
-        "Cenário espiritual: Os muros e o Templo estavam prontos, mas o povo caiu em cinismo, tédio religioso, ofertas defeituosas, casamentos mistos, divórcio injusto e infidelidade nos dízimos.",
-        "Estilo e estrutura: Escrito em forma de \"sentença\" ou \"peso\" (hebraico massa), estruturado em seis disputas/diálogos nos quais Deus afirma uma verdade, o povo questiona (\"Em que...?\") e o Senhor responde com provas.",
-        "As três bênçãos mencionadas na lição e os três erros corrigidos: o amor eletivo de Deus (Ml 1.2–5), a aliança com Levi (Ml 2.4–7) e a promessa de restauração e \"Sol da Justiça\" (Ml 4.2), confrontados com culto profanado, infidelidade conjugal/social e roubo de dízimos.",
-        "Atenção textual importante: no hebraico Malaquias tem apenas 3 capítulos (Ml 3.19–24 corresponde a Ml 4.1–6 nas Bíblias em português). Além disso, alerta para diferenciar passagens como Ml 1.6–14 (ofertas defeituosas) de Ml 3.10–11 (dízimos)."
-      ],
-      "pontosChave": [
-        "Maleachy = \"meu mensageiro\"; Malakhyah = \"mensageiro de Jeová\".",
-        "Cronologia: 537 → 516 → 457 → 444 → 433–425 a.C.",
-        "Massa = peso / sentença profética.",
-        "3 capítulos no hebraico = 4 capítulos no português."
-      ]
-    },
-    {
-      "id": "L4",
-      "numero": "04",
-      "livro": "Malaquias",
-      "referencia": "Ml 1–4; Rm 12.1",
-      "titulo": "A Verdadeira Adoração em Malaquias e no NT",
-      "resumo": "Comparação entre os seis princípios do culto no Antigo Testamento e as quatro marcas da verdadeira adoração em Malaquias, ligando ao culto racional, à integridade familiar e ao temor do Senhor.",
-      "blocos": [
-        "Duas verdades centrais sobre adoração: Deus busca adoradores que o honrem de coração (não meros rituais mecânicos) e a verdadeira adoração exige coerência entre o altar e a vida diária.",
-        "Os seis princípios da adoração no Antigo Testamento: 1) Direcionada exclusivamente a Deus (teocêntrica); 2) Baseada na revelação bíblica; 3) Com reverência e santidade; 4) Por meio do sacrifício prescrito (apontando para Cristo — cristocêntrica); 5) Com o melhor de si (primícias, sem defeito); 6) Expressa em obediência prática.",
-        "As quatro características em Malaquias: 1) Adoração reverente (honra ao Pai e ao Senhor — Ml 1.6); 2) Adoração íntegra/pura (sem ofertas mancas, cegas ou doentes — Ml 1.8,14); 3) Adoração fiel nas alianças (casamento e justiça social — Ml 2.10–16); 4) Adoração generosa e obediente (dízimos e ofertas no alfoli — Ml 3.8–10).",
-        "O problema das ofertas defeituosas (Ml 1.6–14): Oferecer a Deus o que não se daria nem ao governador revelava desprezo ao nome do Senhor. O altar recusa \"restos\" e exige o melhor.",
-        "Família e santidade (Ml 2.10–16): A infidelidade conjugal (porneia é lembrada no NT para imoralidade sexual) e o trato desleal com o próximo feriam a aliança e impediam que Deus aceitasse a oferta.",
-        "O dia do Senhor e o Sol da Justiça (Ml 4.1–6): Enquanto os soberbos serão julgados como palha, para os que temem o nome do Senhor nascerá o \"Sol da Justiça\", trazendo cura sob suas asas. João Batista cumpre a figura de Elias que prepara o caminho (Ml 3.1; 4.5).",
-        "Ponte com o Novo Testamento: Em Romanos 12.1, Paulo resume a essência de Levítico e Malaquias como \"culto racional\" — oferecer o próprio corpo como sacrifício vivo, santo e agradável a Deus (e fazer tudo em nome do Senhor, Cl 3.17)."
-      ],
-      "pontosChave": [
-        "Teocêntrica + Cristocêntrica + Culto racional (Rm 12.1).",
-        "6 princípios do AT × 4 marcas em Malaquias.",
-        "Cuidado com pegadinha de referência: Cl 3.17 (não Fp 3.17) e At 10.25 (não At 10.45) em citações comparativas.",
-        "Sol da Justiça (Ml 4.2) aponta para Jesus Cristo."
-      ]
+/* Arena do Altar v1.3.2 — Módulo Textos de Estudo & Leitura Guiada TTS (pt-BR) */
+(function () {
+  'use strict';
+
+  const U = window.ALTAR_UTILS;
+  const D = window.ALTAR_DATA;
+
+  let library = [];
+  let loaded = false;
+  let activeBlocks = [];
+  let activeIdx = 0;
+  let isSpeaking = false;
+  let speakToken = 0;
+  let currentRate = 1;
+  let currentVoiceName = '';
+  let voices = [];
+
+  function normalizeLang(lang) {
+    return String(lang || '').replace(/_/g, '-').toLowerCase();
+  }
+
+  function formatTextForTts(text) {
+    return String(text || '')
+      .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
+      .replace(/\bLeuitikón\b/gi, 'Leuiticôn')
+      .replace(/\bOlah\b/gi, 'Olhá')
+      .replace(/\bshelami\b/gi, 'shelamí')
+      .replace(/\bShelamim\b/gi, 'Shelamim')
+      .replace(/\bMalakhyah\b/gi, 'Malaquiá')
+      .replace(/\bMaleachy\b/gi, 'Malaquí')
+      .replace(/\bMal['’]?akhi\b/gi, 'Malaquí')
+      .replace(/\bporneia\b/gi, 'pornéia');
+  }
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    const all = window.speechSynthesis.getVoices() || [];
+    const ptBR = all.filter((v) => /^pt-br\b/.test(normalizeLang(v.lang)));
+    const ptOther = all.filter((v) => /^pt\b/.test(normalizeLang(v.lang)) && !/^pt-br\b/.test(normalizeLang(v.lang)));
+    voices = [...ptBR, ...ptOther];
+    if (!voices.length) voices = all;
+
+    const currentValid = voices.some((v) => v.name === currentVoiceName);
+    if (!currentValid && voices[0]) {
+      currentVoiceName = voices[0].name;
     }
-  ]
-}
+
+    const sel = U.$('#ttsVoiceSelect');
+    if (sel) {
+      if (voices.length) {
+        sel.innerHTML = voices
+          .map((v) => `<option value="${U.escapeHtml(v.name)}"${v.name === currentVoiceName ? ' selected' : ''}>${U.escapeHtml(v.name)} (${U.escapeHtml(v.lang)})</option>`)
+          .join('');
+      } else {
+        sel.innerHTML = '<option value="">Voz padrão do aparelho</option>';
+      }
+    }
+    return voices;
+  }
+
+  function stopTts() {
+    speakToken += 1;
+    isSpeaking = false;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
+    }
+    const st = U.$('#ttsStatus');
+    if (st) st.textContent = 'Parado.';
+  }
+
+  function highlightBlock(idx) {
+    U.$$('.verse-row', U.$('#studyModalBody') || document).forEach((el, i) => {
+      el.classList.toggle('verse-active', i === idx);
+      if (i === idx) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+
+  function speakFrom(idx) {
+    if (!('speechSynthesis' in window)) {
+      U.toast('Este navegador não suporta leitura por voz (TTS).');
+      return;
+    }
+    if (!activeBlocks.length) return;
+    stopTts();
+    loadVoices();
+
+    const myToken = speakToken;
+    activeIdx = Math.max(0, Math.min(activeBlocks.length - 1, idx));
+    isSpeaking = true;
+
+    const playStep = () => {
+      if (!isSpeaking || myToken !== speakToken || activeIdx >= activeBlocks.length) {
+        if (myToken === speakToken && activeIdx >= activeBlocks.length) {
+          isSpeaking = false;
+          const stDone = U.$('#ttsStatus');
+          if (stDone) stDone.textContent = 'Leitura concluída.';
+        }
+        return;
+      }
+
+      highlightBlock(activeIdx);
+      const st = U.$('#ttsStatus');
+      if (st) st.textContent = `Lendo parágrafo ${activeIdx + 1} de ${activeBlocks.length}…`;
+
+      const utter = new SpeechSynthesisUtterance(formatTextForTts(activeBlocks[activeIdx]));
+      const v = voices.find((item) => item.name === currentVoiceName);
+      if (v) {
+        utter.voice = v;
+        utter.lang = normalizeLang(v.lang) === 'pt-br' ? 'pt-BR' : v.lang.replace(/_/g, '-');
+      } else {
+        utter.lang = 'pt-BR';
+      }
+      utter.rate = currentRate;
+
+      utter.onend = () => {
+        if (!isSpeaking || myToken !== speakToken) return;
+        activeIdx += 1;
+        playStep();
+      };
+      utter.onerror = (ev) => {
+        if (myToken !== speakToken) return;
+        if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) return;
+        isSpeaking = false;
+        if (st) st.textContent = 'Não foi possível reproduzir este trecho.';
+      };
+      window.speechSynthesis.speak(utter);
+    };
+
+    playStep();
+  }
+
+  function openStudyReader(item) {
+    activeBlocks = Array.isArray(item.blocos) ? item.blocos : [];
+    activeIdx = 0;
+    stopTts();
+
+    const refEl = U.$('#studyModalRef');
+    const titleEl = U.$('#studyModalTitle');
+    const bodyEl = U.$('#studyModalBody');
+    if (refEl) refEl.textContent = `Lição ${item.numero} • ${item.referencia}`;
+    if (titleEl) titleEl.textContent = item.titulo;
+    if (!bodyEl) return;
+
+    const ttsSupported = 'speechSynthesis' in window;
+    const pontos = Array.isArray(item.pontosChave) && item.pontosChave.length
+      ? `<div class="study-block"><h4>Pontos-Chave</h4><ul class="study-keylist">${item.pontosChave.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul></div>`
+      : '';
+
+    bodyEl.innerHTML = `
+      <div class="tts-panel" style="margin-bottom:12px;">
+        <div class="tts-controls">
+          <button type="button" class="btn btn-primary btn-sm" id="ttsPlayBtn"${ttsSupported ? '' : ' disabled'}>▶ Ouvir</button>
+          <button type="button" class="btn btn-sm" id="ttsPrevBtn"${ttsSupported ? '' : ' disabled'}>◀ Ant.</button>
+          <button type="button" class="btn btn-sm" id="ttsNextBtn"${ttsSupported ? '' : ' disabled'}>Próx. ▶</button>
+          <button type="button" class="btn btn-danger btn-sm" id="ttsStopBtn"${ttsSupported ? '' : ' disabled'}>■ Parar</button>
+          <select id="ttsRateSelect" class="tts-select" aria-label="Velocidade da voz">
+            <option value="0.85"${currentRate === 0.85 ? ' selected' : ''}>0.85×</option>
+            <option value="1"${currentRate === 1 ? ' selected' : ''}>1.0×</option>
+            <option value="1.2"${currentRate === 1.2 ? ' selected' : ''}>1.2×</option>
+            <option value="1.4"${currentRate === 1.4 ? ' selected' : ''}>1.4×</option>
+          </select>
+          <select id="ttsVoiceSelect" class="tts-select" aria-label="Voz pt-BR"></select>
+        </div>
+        <p class="tts-status" id="ttsStatus">${ttsSupported ? 'Toque em qualquer parágrafo ou em “Ouvir”.' : 'Seu navegador não suporta síntese de voz (TTS).'}</p>
+      </div>
+      <div class="study-block">
+        <h4>Resumo</h4>
+        <p class="study-paragraph">${U.escapeHtml(item.resumo)}</p>
+      </div>
+      <div class="study-block">
+        <h4>Texto de Estudo (toque p/ ouvir o trecho)</h4>
+        ${activeBlocks.map((b, idx) => `<p class="verse-row" tabindex="0" data-bidx="${idx}"><span class="verse-num">${idx + 1}.</span>${U.escapeHtml(b)}</p>`).join('')}
+      </div>
+      ${pontos}
+    `;
+
+    loadVoices();
+    U.$('#ttsPlayBtn')?.addEventListener('click', () => speakFrom(activeIdx));
+    U.$('#ttsPrevBtn')?.addEventListener('click', () => speakFrom(Math.max(0, activeIdx - 1)));
+    U.$('#ttsNextBtn')?.addEventListener('click', () => speakFrom(Math.min(activeBlocks.length - 1, activeIdx + 1)));
+    U.$('#ttsStopBtn')?.addEventListener('click', stopTts);
+    U.$('#ttsRateSelect')?.addEventListener('change', (e) => {
+      currentRate = Number(e.target.value) || 1;
+      if (isSpeaking) speakFrom(activeIdx);
+    });
+    U.$('#ttsVoiceSelect')?.addEventListener('change', (e) => {
+      currentVoiceName = e.target.value;
+      if (isSpeaking) speakFrom(activeIdx);
+    });
+    U.$$('.verse-row', bodyEl).forEach((row) => {
+      row.addEventListener('click', () => speakFrom(Number(row.dataset.bidx) || 0));
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          speakFrom(Number(row.dataset.bidx) || 0);
+        }
+      });
+    });
+
+    U.openModal('#modalStudyText');
+  }
+
+  function renderLibrary() {
+    const grid = U.$('#mediaLibraryGrid');
+    const chip = U.$('#mediaCountChip');
+    const filter = U.$('#mediaBookFilter')?.value || 'all';
+    const q = U.normalizeText(U.$('#mediaSearchInput')?.value || '');
+    if (!grid) return;
+
+    const list = library.filter((item) => {
+      if (filter !== 'all' && item.id !== filter) return false;
+      if (!q) return true;
+      const hay = U.normalizeText([item.titulo, item.resumo, item.referencia, ...(item.blocos || []), ...(item.pontosChave || [])].join(' '));
+      return hay.includes(q);
+    });
+
+    if (chip) chip.textContent = `${list.length} texto${list.length === 1 ? '' : 's'}`;
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="media-card media-empty"><p class="muted">Nenhum texto encontrado para este filtro.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((item) => `
+      <article class="media-card">
+        <div class="quiz-head">
+          <span class="lesson-num">Lição ${U.escapeHtml(item.numero)} • ${U.escapeHtml(item.livro)}</span>
+          <span class="chip teal">${U.escapeHtml(item.referencia)}</span>
+        </div>
+        <h3>${U.escapeHtml(item.titulo)}</h3>
+        <p class="muted" style="font-size:0.86rem;">${U.escapeHtml(item.resumo)}</p>
+        <div class="btn-row" style="margin-top:auto;padding-top:6px;">
+          <button type="button" class="btn btn-primary btn-sm" data-open-media="${U.escapeHtml(item.id)}">Ler &amp; Ouvir (TTS)</button>
+        </div>
+      </article>
+    `).join('');
+
+    U.$$('[data-open-media]', grid).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = library.find((x) => x.id === btn.dataset.openMedia);
+        if (item) openStudyReader(item);
+      });
+    });
+  }
+
+  async function init() {
+    if (loaded) return;
+    loaded = true;
+    try {
+      const resp = await fetch('./data/midia-altar.json', { cache: 'no-cache' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      library = Array.isArray(data.licoes) ? data.licoes : [];
+    } catch (_) {
+      library = Array.isArray(D.LESSONS) ? D.LESSONS : [];
+    }
+
+    const mount = U.$('#midia-app');
+    if (mount) mount.innerHTML = '';
+
+    U.$('#mediaBookFilter')?.addEventListener('change', renderLibrary);
+    U.$('#mediaSearchInput')?.addEventListener('input', U.debounce(renderLibrary, 150));
+    U.$('#btnCloseStudyModal')?.addEventListener('click', () => {
+      stopTts();
+      U.closeModal('#modalStudyText');
+    });
+    U.$('#modalStudyText')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modalStudyText') {
+        stopTts();
+        U.closeModal('#modalStudyText');
+      }
+    });
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      loadVoices();
+    }
+
+    renderLibrary();
+  }
+
+  window.ALTAR_MIDIA = { init, renderLibrary, stopTts };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
