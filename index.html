@@ -36,7 +36,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700;800&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&amp;display=swap">
   <link rel="stylesheet" href="./css/estilo.css">
   <link rel="stylesheet" href="./css/midia.css">
   <link rel="stylesheet" href="./css/hoje-nav.css">
@@ -411,9 +411,10 @@
               </div>
             </div>
             <div class="btn-row" style="justify-content:center;">
-              <button type="button" class="btn btn-danger btn-sm" id="btnFcFail">Errei (Caixa 1)</button>
-              <button type="button" class="btn btn-sm" id="btnFcHard">Difícil (Repetir)</button>
-              <button type="button" class="btn btn-ok btn-sm" id="btnFcOk">Lembrei (+5 XP)</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnFcFail" aria-label="Errei — voltar para Caixa 1">Errei</button>
+              <button type="button" class="btn btn-sm" id="btnFcHard" aria-label="Difícil — repetir em breve">Difícil</button>
+              <button type="button" class="btn btn-ok btn-sm" id="btnFcOk" aria-label="Lembrei — ganhar 5 XP">Lembrei +5</button>
+
             </div>
             <div class="btn-row" style="margin-top:12px;">
               <button type="button" class="btn" id="btnFcPrev">Anterior</button>
@@ -616,6 +617,8 @@
             <select id="themeSelect">
               <option value="dark">Safira &amp; Ouro (Escuro)</option>
               <option value="light">Pergaminho Claro</option>
+              <option value="emerald">Esmeralda &amp; Ouro (Escuro)</option>
+              <option value="oled">Ônix OLED (Preto puro)</option>
             </select>
           </div>
           <div class="pref-row">
