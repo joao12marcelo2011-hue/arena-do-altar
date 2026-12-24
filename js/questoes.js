@@ -236,7 +236,7 @@
     { id: 'SC8', label: 'Fazer pelo menos 2 simulados cronometrados com nota ≥ 8,0.' }
   ];
 
-  const MEDALS = [
+      const MEDALS = [
     { id: 'M1', icon: '📖', title: 'Primeiro Passo', desc: 'Leia sua primeira lição completa.', check: (s) => s.readLessons.length >= 1 },
     { id: 'M2', icon: '📚', title: 'Apostila Zerada', desc: 'Conclua a leitura das 4 lições oficiais.', check: (s) => s.readLessons.length >= 4 },
     { id: 'M3', icon: '🔥', title: 'Chama no Altar', desc: 'Alcance sequência de 5 acertos seguidos.', check: (s) => s.bestStreak >= 5 },
