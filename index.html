@@ -128,12 +128,10 @@
       letter-spacing: 0.08em;
       text-anchor: middle;
     }
-    /* Interior da Tenda permanece azul-escuro em todos os temas */
     .tabernacle-svg .tb-on-dark-main { fill: #FFF6DF; }
     .tabernacle-svg .tb-on-dark-sub { fill: #D5E0F2; }
     .tabernacle-svg .tb-on-dark-zone { fill: #F4CF74; }
 
-    /* Ajustes de contraste exclusivos do tema claro (Pergaminho) */
     [data-theme="light"] .tabernacle-stage {
       background:
         radial-gradient(circle at 31% 48%, rgba(166, 126, 22, 0.12), transparent 38%),
@@ -864,15 +862,24 @@
                 <button type="button" class="seg-btn" data-elen="20">20 questões (30 min)</button>
                 <button type="button" class="seg-btn" data-elen="30">30 questões (45 min)</button>
               </div>
+              <label class="check-item" style="margin-top:0;margin-bottom:12px;">
+                <input type="checkbox" id="chkRealExamMode">
+                <span><strong>Modo Prova Real (tela cheia sem distrações)</strong> — oculta a barra superior, XP e atalhos durante a prova; só libera o gabarito ao entregar ou no estouro do tempo.</span>
+              </label>
               <div class="btn-row">
                 <button type="button" class="btn btn-primary" id="btnStartExam">Iniciar Simulado</button>
                 <button type="button" class="btn btn-teal hidden" id="btnResumeExam">Retomar salvo</button>
+                <button type="button" class="btn btn-sm" id="btnCreateChallenge">Gerar Desafio (10q)</button>
+                <button type="button" class="btn btn-sm" id="btnJoinChallenge">Entrar com Código</button>
               </div>
             </div>
             <div id="examActive" class="hidden">
               <div class="quiz-head">
                 <span class="timer-display" id="examTimer" style="font-size:clamp(1.6rem,6vw,2.2rem);">15:00</span>
-                <button type="button" class="btn btn-sm" id="btnExamFlag">Marcar p/ revisar</button>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm hidden" id="btnExitRealExam">Sair da Tela Cheia</button>
+                  <button type="button" class="btn btn-sm" id="btnExamFlag">Marcar p/ revisar</button>
+                </div>
               </div>
               <div class="q-dots" id="examDots"></div>
               <p id="examQText" class="readable"></p>
@@ -936,6 +943,16 @@
           <h3>Desempenho por lição</h3>
           <p class="section-lead" id="weakAdvice" style="margin-bottom:10px;">Responda questões para mapear seus pontos fortes e lições prioritárias.</p>
           <div id="chapterStats"></div>
+        </div>
+        <div class="card" id="timeAnalysisCard">
+          <div class="card-head">
+            <div>
+              <h3>Análise de Tempo vs. Acerto</h3>
+              <p class="section-lead">Detecta possíveis <strong>chutes</strong> (acerto em menos de 5s) e <strong>travas</strong> (erro gastando mais de 90s).</p>
+            </div>
+            <span class="chip teal" id="timeAnalysisChip">0 registros</span>
+          </div>
+          <div id="timeAnalysisBody"></div>
         </div>
         <div class="card">
           <div class="card-head">
@@ -1051,6 +1068,7 @@
             <div class="diag-box"><span class="kpi-lbl">Cache Offline</span><strong id="diagSw">Verificando…</strong></div>
           </div>
           <div class="btn-row">
+            <button type="button" class="btn btn-teal btn-sm" id="btnPrintCheatSheet">Imprimir Cola de Revisão (PDF)</button>
             <button type="button" class="btn btn-primary btn-sm hidden" id="btnInstall">Instalar app</button>
             <button type="button" class="btn btn-sm" id="btnForceUpdate">Forçar atualização</button>
             <button type="button" class="btn btn-sm" id="btnShareApp2">Compartilhar site</button>
@@ -1114,7 +1132,20 @@
       <div id="accountBody"></div>
     </div>
   </div>
+  <div id="modalChallenge" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="challengeTitle">
+    <div class="modal-sheet" style="max-width:520px;">
+      <div class="card-head">
+        <div>
+          <span class="kicker">Desafio 100% Offline</span>
+          <h3 id="challengeTitle">Mini-Simulado com Código</h3>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseChallenge" aria-label="Fechar">✕</button>
+      </div>
+      <div id="challengeBody"></div>
+    </div>
+  </div>
 
+  <section id="printCheatSheet" class="print-cheat-sheet" aria-hidden="true"></section>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts modulares (ordem obrigatória — 15 arquivos) -->
