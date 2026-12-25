@@ -2,17 +2,6 @@
    Arena do Altar v2.4 — Extras & Recursos Consolidado
    ===================================================================== */
 
-/* Toast SEMPRE acima da barra inferior (nunca cobre abas no topo) */
-#toast,
-.toast {
-  top: auto !important;
-  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 14px) !important;
-  z-index: 980 !important;
-}
-body.ex-tts-visible #toast,
-body.ex-tts-visible .toast {
-  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 78px) !important;
-}
 
 /* Barra Treinos Rápidos (oculta fora de Lições) */
 .ex-hub-bar {
@@ -39,19 +28,11 @@ body.atlas-non-licoes #exHubBar,
 body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 
 /* Só Pegadinhas */
-.ex-trap-suppressed { display: none !important; }
 .ex-trap-btn.is-active {
   background: var(--warn-bg);
   border-color: var(--warn-border);
   color: var(--warn);
   font-weight: 700;
-}
-.ex-trap-panel {
-  margin-top: 8px;
-  padding: 14px;
-  border-radius: var(--radius-md, 14px);
-  background: var(--surface-2);
-  border: 1px solid var(--warn-border);
 }
 
 /* Recursos v2.4: riscar alternativa, timer por questão, IA, trilha */
@@ -186,12 +167,6 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 }
 
 /* Swipe nos flashcards: badges fora do eixo 3D + transições de fly-out */
-.fc-stage {
-  position: relative;
-  overflow-x: clip;
-  overflow-y: visible;
-  padding: 6px 2px;
-}
 #fcCard {
   touch-action: pan-y;
   will-change: transform;
@@ -214,10 +189,6 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   transition: transform 0.18s ease-in, opacity 0.18s ease-in;
   transform: translateX(-115%) rotate(-14deg) !important;
   opacity: 0 !important;
-}
-.fc-face {
-  overflow-wrap: anywhere;
-  word-break: break-word;
 }
 .ex-swipe-badge {
   position: absolute;
@@ -326,3 +297,4 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-md);
 }
+
