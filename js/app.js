@@ -35,50 +35,6 @@
     }
   ];
 
-  // Injeta estilos dos novos recursos (riscar alternativa, timer por questão, IA, trilha)
-  function injectFeatureStyles() {
-    if (document.getElementById('altarV24Styles')) return;
-    const style = document.createElement('style');
-    style.id = 'altarV24Styles';
-    style.textContent = `
-      .opt-row { display:flex; align-items:stretch; gap:8px; width:100%; }
-      .opt-row .opt-btn { flex:1; min-width:0; }
-      .opt-btn.is-eliminated { opacity:0.45; }
-      .opt-btn.is-eliminated .opt-text { text-decoration:line-through; text-decoration-thickness:2px; }
-      .opt-elim-btn {
-        flex:0 0 40px; min-height:44px; border-radius:12px;
-        border:1px solid var(--border, rgba(255,255,255,.16));
-        background:var(--surface, rgba(255,255,255,.04));
-        color:var(--text-soft, #94a3b8); cursor:pointer;
-        font-size:0.95rem; font-weight:700; transition:all .15s ease;
-        display:flex; align-items:center; justify-content:center;
-      }
-      .opt-elim-btn:hover { border-color:var(--warn-border, #f59e0b); color:var(--text, #fff); }
-      .opt-elim-btn.is-active { background:var(--bad-bg, rgba(239,68,68,.15)); border-color:var(--bad-border, rgba(239,68,68,.5)); color:var(--bad, #f87171); }
-      .opt-elim-btn:disabled { opacity:.35; cursor:default; }
-      .q-timer-chip { font-variant-numeric:tabular-nums; }
-      .ai-help-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-      .hn-trail { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:10px; }
-      .hn-trail-step {
-        padding:8px 4px; border-radius:10px; text-align:center;
-        border:1px solid var(--border, rgba(255,255,255,.12));
-        background:var(--surface, rgba(255,255,255,.03));
-        font-size:0.68rem; line-height:1.2; color:var(--text-soft, #94a3b8);
-      }
-      .hn-trail-step strong { display:block; font-size:0.74rem; color:var(--text, #fff); margin-bottom:2px; }
-      .hn-trail-step.is-done { border-color:var(--ok-border, rgba(34,197,94,.45)); background:var(--ok-bg, rgba(34,197,94,.12)); }
-      .hn-trail-step.is-current { border-color:var(--gold-bright, #f59e0b); background:rgba(245,158,11,.14); }
-      .hn-recovered-bar {
-        display:flex; align-items:center; justify-content:space-between; gap:10px;
-        margin-top:10px; padding:10px 12px; border-radius:12px;
-        border:1px solid var(--ok-border, rgba(34,197,94,.35));
-        background:var(--ok-bg, rgba(34,197,94,.08));
-        font-size:0.82rem;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
   let state = S.load();
   let storageWarned = false;
 
@@ -91,6 +47,7 @@
   let mcPendingMS = new Set();
   let mcEliminated = {}; // { [qid]: Set<origIdx> }
   let practiceErrorsOnly = false;
+  let trapOnly = false;
 
   // Per-question timer state
   let qTimerId = null;
@@ -411,6 +368,52 @@
     });
   }
 
+  function isTrapQuestion(q) {
+    if (!q) return false;
+    if (q.trap === true || q.pegadinha === true) return true;
+    if (Array.isArray(q.tags) && q.tags.some((t) => /pegadinha|trap|alerta/i.test(String(t)))) return true;
+    if (q.type === 'MS') return true;
+    const text = U.normalizeText(`${q.q || ''} ${q.exp || ''}`);
+    return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund|divergen|gralha)\b/.test(text);
+  }
+
+  function syncTrapButton() {
+    const btn = U.$('#exTrapBtn');
+    if (!btn) return;
+    btn.classList.toggle('is-active', trapOnly);
+    btn.setAttribute('aria-pressed', trapOnly ? 'true' : 'false');
+  }
+
+  function setTrapMode(on, silent = false) {
+    trapOnly = Boolean(on);
+    if (trapOnly) practiceErrorsOnly = false;
+    syncTrapButton();
+    rebuildMcQueue(false);
+    if (!silent) {
+      if (trapOnly) {
+        U.toast(mcQueue.length
+          ? `Só Pegadinhas: ${mcQueue.length} questão${mcQueue.length === 1 ? '' : 'ões'}`
+          : 'Nenhuma pegadinha encontrada para este filtro.');
+      } else {
+        U.toast('Mostrando todas as questões.');
+      }
+    }
+  }
+
+  function resetCurrentMcQueue() {
+    if (!mcQueue.length) return;
+    mcQueue.forEach((item) => {
+      delete mcAnsweredMap[item.id];
+      delete mcEliminated[item.id];
+    });
+    mcPendingMS.clear();
+    qTimerQid = null;
+    qElapsedSec = 0;
+    mcIdx = 0;
+    renderMC();
+    U.toast(trapOnly ? 'Pegadinhas zeradas!' : 'Respostas zeradas!');
+  }
+
   function formatQuizFlashFront(q) {
     if (!q) return '';
     if ((q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length) {
@@ -632,6 +635,8 @@
     });
     U.$$('[data-quiz-lesson]', grid).forEach((btn) => {
       btn.addEventListener('click', () => {
+        trapOnly = false;
+        syncTrapButton();
         const ch = btn.dataset.quizLesson;
         practiceErrorsOnly = false;
         const cf = U.$('#chapterFilter');
@@ -717,6 +722,8 @@
       U.$('#modalGoQuizBtn')?.addEventListener('click', () => {
         U.closeModal('#modalLesson');
         practiceErrorsOnly = false;
+        trapOnly = false;
+        syncTrapButton();
         if (U.$('#chapterFilter')) U.$('#chapterFilter').value = l.id;
         rebuildMcQueue();
         rebuildShortQueue();
@@ -1042,12 +1049,15 @@
     let list = D.QUESTIONS.filter((q) => {
       if (practiceErrorsOnly && !state.errors[q.id]) return false;
       if (ch !== 'all' && q.ch !== ch) return false;
+      if (trapOnly && !isTrapQuestion(q)) return false;
       if (type !== 'all' && q.type !== type) return false;
       return true;
     });
     if (doShuffle) {
       list = U.shuffle(list.slice());
-      mcOptionOrder = {};
+      Object.keys(mcOptionOrder).forEach((qid) => {
+        if (!mcAnsweredMap[qid]) delete mcOptionOrder[qid];
+      });
     }
     mcQueue = list;
     mcIdx = 0;
@@ -1116,11 +1126,14 @@
       if (prog) prog.textContent = '0 / 0';
       if (qEl) qEl.textContent = practiceErrorsOnly
         ? 'Parabéns! Nenhum erro ativo neste filtro.'
-        : 'Nenhuma questão encontrada para este filtro.';
+        : trapOnly
+          ? 'Nenhuma pegadinha encontrada para este filtro.'
+          : 'Nenhuma questão encontrada para este filtro.';
       if (optsEl) optsEl.innerHTML = '';
       if (msHint) msHint.classList.add('hidden');
       if (btnMS) btnMS.classList.add('hidden');
       if (fb) fb.classList.add('hidden');
+      syncResetQueueButton();
       return;
     }
 
@@ -1141,6 +1154,7 @@
         <span class="chip">${U.escapeHtml(q.type === 'ME' ? 'Múltipla escolha' : q.type === 'VF' ? 'V / F' : 'Múltipla seleção')}</span>
         <span class="chip q-timer-chip" id="mcQTimer">⏱ ${displaySec}s</span>
         ${practiceErrorsOnly ? '<span class="chip bad">Treinando erros</span>' : ''}
+        ${trapOnly ? '<span class="chip warn">Só Pegadinhas</span>' : ''}
       `;
     }
     if (prog) prog.textContent = `${mcIdx + 1} / ${mcQueue.length}`;
@@ -1206,6 +1220,7 @@
             stopQuestionTimer();
             const ok = q.ans.includes(orig);
             const res = recordAnswer(q, ok);
+            window.ALTAR_SFX?.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
             mcAnsweredMap[q.id] = {
               selected: [orig],
               ok,
@@ -1226,6 +1241,7 @@
           if (!mcEliminated[q.id]) mcEliminated[q.id] = new Set();
           if (mcEliminated[q.id].has(orig)) mcEliminated[q.id].delete(orig);
           else mcEliminated[q.id].add(orig);
+          if (q.type === 'MS' && mcEliminated[q.id].has(orig)) mcPendingMS.delete(orig);
           renderMC();
         });
       });
@@ -1267,6 +1283,26 @@
         fb.classList.add('hidden');
       }
     }
+    function syncResetQueueButton() {
+      const nextBtn = U.$('#btnNextQ');
+      if (!nextBtn || !nextBtn.parentElement) return;
+      let btn = U.$('#btnResetMcQueue');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'btnResetMcQueue';
+        btn.className = 'btn btn-sm';
+        btn.style.marginLeft = 'auto';
+        btn.addEventListener('click', resetCurrentMcQueue);
+        nextBtn.parentElement.appendChild(btn);
+      }
+      const hasProgress = mcQueue.some((item) =>
+        Boolean(mcAnsweredMap[item.id]) || (mcEliminated[item.id] && mcEliminated[item.id].size > 0)
+      );
+      btn.textContent = trapOnly ? 'Zerar pegadinhas' : 'Zerar respostas';
+      btn.classList.toggle('hidden', !hasProgress);
+    }
+    syncResetQueueButton();
   }
 
   function confirmMS() {
@@ -1281,6 +1317,7 @@
     const tgt = q.ans.slice().sort((a, b) => a - b);
     const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
     const res = recordAnswer(q, ok);
+    window.ALTAR_SFX?.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
     mcAnsweredMap[q.id] = {
       selected: sel,
       ok,
@@ -1536,7 +1573,10 @@
       ensureToday();
       renderHeaderKPIs();
       updateDiagnostics();
-    }
+    },
+    setTrapMode,
+    isTrapMode: () => trapOnly,
+    isTrapQuestion
   };
 
   // ==================== JOGOS: PARES & CRONOLOGIA ====================
@@ -2132,6 +2172,8 @@
     shortRevealedSet.clear();
     shortAttempts = {};
     practiceErrorsOnly = false;
+    trapOnly = false;
+    syncTrapButton();
     state.prefs.theme = getValidTheme(state.prefs.theme);
     try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
     persist();
@@ -2337,6 +2379,7 @@
       practiceErrorsOnly = false;
       rebuildMcQueue();
     });
+    U.$('#exTrapBtn')?.addEventListener('click', () => setTrapMode(!trapOnly));
     U.$('#btnShuffle')?.addEventListener('click', () => {
       if (currentQuizMode === 'short') {
         rebuildShortQueue(true);
@@ -2527,6 +2570,8 @@
       if (!errIds.length) { U.toast('Sem erros ativos!'); return; }
       errIds.forEach((id) => delete mcAnsweredMap[id]);
       practiceErrorsOnly = true;
+      trapOnly = false;
+      syncTrapButton();
       if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
       if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
       rebuildMcQueue(true);
@@ -2639,7 +2684,6 @@
 
   // ==================== INICIALIZAÇÃO ====================
   function boot() {
-    injectFeatureStyles();
     ensureToday();
     syncInitialTheme();
     if (typeof state.prefs.shuffleOpts !== 'boolean') {
@@ -2658,6 +2702,7 @@
     renderGlossary();
     renderAuthors();
     renderAlerts();
+    syncTrapButton();
     rebuildMcQueue();
     rebuildShortQueue();
     rebuildFlashQueue();
@@ -2677,3 +2722,4 @@
     boot();
   }
 })();
+
