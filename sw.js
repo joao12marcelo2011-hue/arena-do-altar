@@ -2,7 +2,7 @@
  * Arena do Altar v2.5 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v2.5.1-20261225';
+const SW_VERSION = 'arena-do-altar-v2.5.2-20261225';
 
 const PRECACHE_ASSETS = [
   './',
@@ -49,7 +49,7 @@ self.addEventListener('install', (event) => {
           }
         })
       );
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
@@ -88,6 +88,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/');
   const isCodeOrData =
     url.pathname.endsWith('.json') ||
+    url.pathname.endsWith('.webmanifest') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.js');
 
@@ -101,7 +102,11 @@ self.addEventListener('fetch', (event) => {
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            caches.open(SW_VERSION).then((c) => c.put(req, copy));
+            event.waitUntil(
+              caches.open(SW_VERSION)
+                .then((c) => c.put(req, copy))
+                .catch(() => {})
+            );
           }
           return resp;
         })
@@ -126,7 +131,11 @@ self.addEventListener('fetch', (event) => {
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            caches.open(SW_VERSION).then((c) => c.put(req, copy));
+            event.waitUntil(
+              caches.open(SW_VERSION)
+                .then((c) => c.put(req, copy))
+                .catch(() => {})
+            );
           }
           return resp;
         })
