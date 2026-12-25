@@ -357,7 +357,7 @@
         'Falso'
       ],
       ans: [0],
-      exp: 'Verdadeiro! Hb 7.11 menciona a expressão “sacerdócio levítico” (no PDF aparece o erro tipográfico “p. О1” com letra O).'
+      exp: 'Verdadeiro! Hb 7.11 menciona a expressão “sacerdócio levítico” (no PDF aparece o erro tipográfico “p. o1” com letra “o”).'
     },
     {
       id: 'QX131', ch: 'L1', type: 'VF', trap: true,
@@ -423,12 +423,12 @@
       id: 'QX137', ch: 'L1', type: 'MS', trap: true,
       q: 'Marque TODAS as afirmações corretas sobre os três objetivos listados no Plano de Aula da Lição 01:',
       opts: [
+        'Detalhar os seis princípios da adoração no AT (Lv 1–23).',
         'Apontar a canonicidade, o gênero literário, autoria e data do livro de Levítico.',
         'Explicar a razão do livro de Levítico.',
-        'Compreender que o livro de Levítico era o manual do sacerdote.',
-        'Detalhar os seis princípios da adoração no AT (Lv 1–23).'
+        'Compreender que o livro de Levítico era o manual do sacerdote.'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: 'Os seis princípios da adoração no AT são conteúdo da Lição 02, não objetivo da Lição 01.'
     },
     {
@@ -436,11 +436,11 @@
       q: 'Marque TODAS as esferas explicitamente citadas como abrangidas pela santidade em Levítico (L01, item 2.2):',
       opts: [
         'O tabernáculo e seus móveis (Lv 8.10,11).',
+        'Os muros reconstruídos de Jerusalém (Ne 4).',
         'Os sacerdotes (Lv 8.12,13) e suas vestimentas (Lv 16.4,32).',
-        'As ofertas (Lv 22.12) e as festas (Lv 23.2,4).',
-        'Os muros reconstruídos de Jerusalém (Ne 4).'
+        'As ofertas (Lv 22.12) e as festas (Lv 23.2,4).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'Os muros de Jerusalém pertencem ao contexto histórico de Malaquias (Lição 03), não ao item 2.2 de Levítico.'
     },
     {
@@ -449,10 +449,10 @@
       opts: [
         'A expressão “Disse o Senhor a Moisés” repete-se 56 vezes em Levítico.',
         'Jesus orientou o leproso curado a apresentar a oferta determinada por Moisés (Mt 8.1-4; Lv 14.3,10).',
-        'O NT refere-se aos cinco primeiros livros como “a lei de Moisés” (At 13.39; 15.5; Hb 10.28).',
-        'Entre os livros do AT citados em 1.2 está o livro de Malaquias (Ml 4.4).'
+        'Entre os livros do AT citados em 1.2 está o livro de Malaquias (Ml 4.4).',
+        'O NT refere-se aos cinco primeiros livros como “a lei de Moisés” (At 13.39; 15.5; Hb 10.28).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'A lista de 1.2 inclui Josué, 1 e 2 Reis, Esdras, Neemias e Daniel — mas não menciona Malaquias.'
     },
     {
@@ -471,12 +471,12 @@
       id: 'QX141', ch: 'L1', type: 'MS',
       q: 'Sobre o Sacrifício Pacífico (Lv 3) e a Oferta de Manjares (Lv 2) na tabela da Lição 01 (2.1), marque TODAS as afirmações corretas:',
       opts: [
+        'A oferta de manjares expiava os pecados cometidos por ignorância.',
         'O sacrifício pacífico demonstrava agradecimento a Deus.',
         'O sacrifício pacífico representava a paz e a comunhão com Deus.',
-        'A oferta de manjares manifestava honra e respeito por Deus.',
-        'A oferta de manjares expiava os pecados cometidos por ignorância.'
+        'A oferta de manjares manifestava honra e respeito por Deus.'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: 'Expiar pecado cometido por ignorância, negligência ou imprudência era o propósito da Oferta pelo Pecado (Lv 4).'
     },
     {
@@ -484,11 +484,11 @@
       q: 'Marque TODAS as afirmações verdadeiras sobre a tribo de Levi e o sacerdócio (L01, item 2.3):',
       opts: [
         'Levi era inicialmente uma tribo como as demais antes de ser separada.',
+        'Todos os descendentes de Merari exerciam o ofício sacerdotal de Arão.',
         'Levitas não sacerdotes cuidavam de trabalhos manuais de limpeza, organização e arrumação.',
-        'Os três filhos de Levi eram Gérson, Coate e Merari (Nm 26.57).',
-        'Todos os descendentes de Merari exerciam o ofício sacerdotal de Arão.'
+        'Os três filhos de Levi eram Gérson, Coate e Merari (Nm 26.57).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'Apenas Arão e seus filhos foram separados para o sacerdócio; os demais levitas faziam tarefas auxiliares.'
     },
     {
@@ -497,10 +497,10 @@
       opts: [
         'Paulo citou Lv 19.18 em Rm 13.9 e Gl 5.14.',
         'Pedro remeteu à santidade de Levítico em 1Pe 1.16 (Lv 11.44; 20.26).',
-        'O capítulo 19 é chamado de “Sermão do Monte” do AT (Elissen, 1993, p. 41).',
-        'Em Mc 12.31, Lv 19.18 é citado como o primeiro e maior mandamento.'
+        'Em Mc 12.31, Lv 19.18 é citado como o primeiro e maior mandamento.',
+        'O capítulo 19 é chamado de “Sermão do Monte” do AT (Elissen, 1993, p. 41).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'Lv 19.18 (amar o próximo) é apresentado como o SEGUNDO mandamento que resume a Lei (não o primeiro).'
     },
     {
@@ -509,7 +509,7 @@
       opts: [
         'A introdução geral do Manual grafa “Levíticos” (plural), mas a lição usa “Levítico” (singular).',
         '“Beacon, 2006” é citado no texto, mas não está nas Referências finais.',
-        '“Lv 8-1о” e “Moody, sd, p. О1” usam a letra “o” no lugar do algarismo zero.',
+        '“Lv 8-1o” e “Moody, sd, p. o1” usam a letra “o” no lugar do algarismo zero.',
         'O livro de Levítico é atribuído a Esdras no item 1.2.'
       ],
       ans: [0, 1, 2],
@@ -575,7 +575,7 @@
         '“Devemos adorar a Deus em espírito e em verdade, a partir de um culto racional.”'
       ],
       ans: [2],
-      exp: 'Reflexão da L02: “Deus não se agrada de um culto que se impõe pelo ritualismo.” (As outras são L01, L04 e L03.)'
+      exp: 'Reflexão da L02: “Deus não se agrada de um culto que se impõe pelo ritualismo.” (As outras são L03, L01 e L04.)'
     },
     {
       id: 'QX206', ch: 'L2', type: 'ME',
@@ -949,12 +949,12 @@
       id: 'QX238', ch: 'L2', type: 'MS',
       q: 'Marque TODAS as referências do AT citadas no princípio 1.1 (Adoração verdadeira) da Lição 02:',
       opts: [
+        'Hb 10.22',
         '1Sm 15.22',
         'Is 1.10-17 e Is 58',
-        'Am 5.24-27 e Ml 1.7,8',
-        'Hb 10.22'
+        'Am 5.24-27 e Ml 1.7,8'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: 'Hb 10.22 é do NT e aparece no item 1.3 (Adoração sacrificial), não no item 1.1.'
     },
     {
@@ -962,11 +962,11 @@
       q: 'Marque TODOS os elementos da oferta de manjares explicados no item 2.2 da Lição 02:',
       opts: [
         'Trigo esmagado e fogo.',
+        'Mel e sangue de novilho.',
         'Incenso e ausência de fermento.',
-        'Azeite e sal.',
-        'Mel e sangue de novilho.'
+        'Azeite e sal.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'Exatamente 6 elementos: trigo esmagado, fogo, incenso, ausência de fermento, azeite e sal. Não há mel nem sangue.'
     },
     {
@@ -975,10 +975,10 @@
       opts: [
         'Tipificava a substituição de Cristo (Lv 4.1-35).',
         'Cita Is 53, Sl 22, Mt 26.28 e 1Pe 2.24.',
-        'Tinha caráter expiatório, substitutivo e eficaz.',
-        'Era queimada dentro do Santo dos Santos, junto ao propiciatório.'
+        'Era queimada dentro do Santo dos Santos, junto ao propiciatório.',
+        'Tinha caráter expiatório, substitutivo e eficaz.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'A oferta pelo pecado era queimada FORA do arraial (simbolizando a morte de Cristo fora da cidade).'
     },
     {
@@ -997,12 +997,12 @@
       id: 'QX242', ch: 'L2', type: 'MS',
       q: 'Marque TODAS as características que a Lição 02 afirma sobre o culto no item 1.5 (Adoração alegre):',
       opts: [
+        'Os levitas eram proibidos de usar instrumentos musicais.',
         'Reverência e alegria caminham juntas.',
         'Ser reverente não significa adotar postura sem vida, formal ou fria.',
-        'O povo tocava instrumentos, cantava e se alegrava (2Sm 6; Sl 100; 150).',
-        'Os levitas eram proibidos de usar instrumentos musicais.'
+        'O povo tocava instrumentos, cantava e se alegrava (2Sm 6; Sl 100; 150).'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: 'Os levitas eram justamente os responsáveis pelo canto e pela música instrumental (1Cr 15.16; 16.4-6; 2Cr 5.12-14).'
     },
     {
@@ -1010,11 +1010,11 @@
       q: 'Marque TODOS os pontos de atenção / divergências editoriais presentes na Lição 02:',
       opts: [
         'Texto base grafado “Lv 9.15.24” (parece faltar um hífen).',
+        'Datação incorreta de Levítico para 433 a.C.',
         'Referência inexistente “Am 4.15” (Amós 4 vai até o v. 13).',
-        'Troca dos apelidos “de restituição” (Lv 4) e “de substituição” (Lv 5) na lista inicial.',
-        'Datação incorreta de Levítico para 433 a.C.'
+        'Troca dos apelidos “de restituição” (Lv 4) e “de substituição” (Lv 5) na lista inicial.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'A Lição 02 não traz nenhuma data em anos a.C. (433–425 a.C. aparece na Lição 03).'
     },
     {
@@ -1023,10 +1023,10 @@
       opts: [
         'Ocorre em Levítico 16.',
         'Era o momento mais importante da adoração nacional.',
-        'O sumo sacerdote entrava no Santo dos Santos junto ao propiciatório (tampa da Arca da Aliança).',
-        'O sumo sacerdote oferecia sacrifício apenas pela nação, nunca por si mesmo.'
+        'O sumo sacerdote oferecia sacrifício apenas pela nação, nunca por si mesmo.',
+        'O sumo sacerdote entrava no Santo dos Santos junto ao propiciatório (tampa da Arca da Aliança).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'Ele sacrificava PRIMEIRO por si mesmo e DEPOIS pelo pecado da nação!'
     },
 
@@ -1461,12 +1461,12 @@
       id: 'QX338', ch: 'L3', type: 'MS',
       q: 'Marque TODAS as afirmações corretas sobre a palavra hebraica “massa” (L03, item 3.1):',
       opts: [
+        'É um termo grego que abrange adultério e imoralidades sexuais.',
         'Abre a profecia de Malaquias (Ml 1.1).',
         'Pode significar peso, sentença pesada, oráculo, pronunciamento ou profecia.',
-        'Ocorre também em Hc 1.1 e Zc 9.1; 12.1.',
-        'É um termo grego que abrange adultério e imoralidades sexuais.'
+        'Ocorre também em Hc 1.1 e Zc 9.1; 12.1.'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: 'O termo grego para adultério/imoralidades sexuais é “porneia” (item 3.3), não “massa”.'
     },
     {
@@ -1474,11 +1474,11 @@
       q: 'Marque TODAS as promessas feitas aos dizimistas corretamente associadas aos versículos (L03, item 3.4):',
       opts: [
         'Multiplicação — Ml 3.10.',
+        'Reconstrução dos muros — Ml 3.13.',
         'Proteção — Ml 3.11.',
-        'Prosperidade material — Ml 3.12.',
-        'Reconstrução dos muros — Ml 3.13.'
+        'Prosperidade material — Ml 3.12.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'Ml 3.13 é a sexta objeção (“vós dizeis”), não promessa sobre muros.'
     },
     {
@@ -1487,10 +1487,10 @@
       opts: [
         'Mears, 1997, p. 295 → pelo menos um século após o retorno.',
         'Soares, 2003, p. 220–221 → nome próprio, data (433–425 a.C.) e Rm 9.13.',
-        'Elissen, 2004, p. 344 → contexto político, social e espiritual.',
-        'Moody, sd, p. 26 → casamento indissolúvel e porneia.'
+        'Moody, sd, p. 26 → casamento indissolúvel e porneia.',
+        'Elissen, 2004, p. 344 → contexto político, social e espiritual.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'Moody (sd, p. 26) refere-se à tradição sobre Malaquias (Grande Sinagoga, levita de Sufa de Zebulom).'
     },
     {
@@ -1509,12 +1509,12 @@
       id: 'QX342', ch: 'L3', type: 'MS', trap: true,
       q: 'Sobre o matrimônio (L03, item 3.3), marque TODAS as afirmações corretas:',
       opts: [
+        'Porneia abrange apenas abandono material, sem relação com adultério.',
         'É instituição divina anterior a culturas, tradições, povos e nações.',
         'No plano de Deus, é união indissolúvel (Mt 19.6).',
-        'Os cônjuges devem ser unidos e exclusivos até a morte (Mc 10.7-9; Gn 2.24).',
-        'Porneia abrange apenas abandono material, sem relação com adultério.'
+        'Os cônjuges devem ser unidos e exclusivos até a morte (Mc 10.7-9; Gn 2.24).'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: '“Porneia” traduzida por “prostituição” abrange o adultério e outras formas de imoralidade sexual.'
     },
     {
@@ -1522,11 +1522,11 @@
       q: 'Marque TODAS as afirmações verdadeiras sobre a relevância de Malaquias no Novo Testamento (L03):',
       opts: [
         '“Amei a Jacó e aborreci Esaú” (Ml 1.2,3) reaparece em Rm 9.13.',
+        'A profecia sobre os dízimos é revogada expressamente em Mt 23.23.',
         'O NT identifica Elias com João Batista (Mc 1.2; Mt 11.10,14; 17.11).',
-        'A formalidade religiosa reaparece entre fariseus e escribas (Mt 23.2-7).',
-        'A profecia sobre os dízimos é revogada expressamente em Mt 23.23.'
+        'A formalidade religiosa reaparece entre fariseus e escribas (Mt 23.2-7).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'Em Mt 23.23 Jesus reconheceu a importância do dízimo e recomendou sua prática!'
     },
     {
@@ -1535,10 +1535,10 @@
       opts: [
         'Explicar o contexto social, a estrutura e a mensagem do livro de Malaquias.',
         'Reconhecer as implicações de um péssimo relacionamento familiar.',
-        'Conscientizar-se que é vontade de Deus vivermos um bom relacionamento na família e na sociedade.',
-        'Listar os seis elementos da oferta de manjares em Levítico 2.'
+        'Listar os seis elementos da oferta de manjares em Levítico 2.',
+        'Conscientizar-se que é vontade de Deus vivermos um bom relacionamento na família e na sociedade.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'Os seis elementos da oferta de manjares são conteúdo da Lição 02.'
     },
 
@@ -1963,12 +1963,12 @@
       id: 'QX437', ch: 'L4', type: 'MS', trap: true,
       q: 'Marque TODOS os três erros pelos quais o povo sacrificava erradamente em Ml 1.6-7 (L04, item 1.1):',
       opts: [
+        'Ignorância ou imprudência (Lv 4).',
         'Conveniência (mesquinhos quanto possível).',
         'Negligência (não atentavam para o modo).',
-        'Completa desobediência (à própria maneira).',
-        'Ignorância ou imprudência (Lv 4).'
+        'Completa desobediência (à própria maneira).'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: '“Ignorância, negligência ou imprudência” refere-se à Oferta pelo Pecado na Lição 01 (Lv 4).'
     },
     {
@@ -1976,11 +1976,11 @@
       q: 'Marque TODAS as cinco qualidades citadas por Lopes (2026) para o culto de todo o coração (L04, item 1.3):',
       opts: [
         'Sinceridade e zelo.',
+        'Formalidade e enfado.',
         'Amor e alegria.',
-        'Deleite.',
-        'Formalidade e enfado.'
+        'Deleite.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'Literal do item 1.3: sinceridade, zelo, amor, alegria e deleite — jamais formalidade e enfado!'
     },
     {
@@ -1989,10 +1989,10 @@
       opts: [
         'Prioriza o Senhor, não as nossas necessidades (Jó 1.20-22; Mt 15.25).',
         'Não coloca o homem no centro (antropocêntrico), mas Deus (teocêntrico).',
-        'A prostração reverente permanece até no céu (Ap 19.4).',
-        'A adoração pode ser dirigida a anjos fiéis, conforme Ap 19.10 e 22.9.'
+        'A adoração pode ser dirigida a anjos fiéis, conforme Ap 19.10 e 22.9.',
+        'A prostração reverente permanece até no céu (Ap 19.4).'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 1, 3],
       exp: 'Em Ap 19.10 e 22.9 o anjo recusa adoração: ela se dirige SOMENTE a Deus!'
     },
     {
@@ -2035,12 +2035,12 @@
       id: 'QX443', ch: 'L4', type: 'MS',
       q: 'Marque TODAS as afirmações verdadeiras sobre o item 2.1 (Adoração sincera) da Lição 04:',
       opts: [
+        'É definida como um sentimento mudo e interior que dispensa louvor.',
         'Muitos buscam a Deus interessados no que podem receber, e não na sua presença.',
         'A adoração não pode ser mecânica: ela vem do íntimo do coração (Is 1.11-14).',
-        'Começa no coração como amor a Deus expresso em louvor e gratidão.',
-        'É definida como um sentimento mudo e interior que dispensa louvor.'
+        'Começa no coração como amor a Deus expresso em louvor e gratidão.'
       ],
-      ans: [0, 1, 2],
+      ans: [1, 2, 3],
       exp: 'Item 2.1 afirma o oposto: “e não um sentimento mudo nem uma formalidade vazia”!'
     },
     {
@@ -2048,11 +2048,11 @@
       q: 'Marque TODOS os alertas de banca / conferências “Fora da apostila” válidos para a Lição 04:',
       opts: [
         'O texto base é Ml 3.10-11, embora o corpo concentre-se em Ml 1.6-14.',
+        '“At 10.45” trata da prostração de Cornélio diante de Pedro.',
         '“Filipenses 3.17” corresponde biblicamente a Colossenses 3.17.',
-        'Em “(Bruce, 2010, p. 2026)”, 2026 é o número da página, não o ano.',
-        '“At 10.45” trata da prostração de Cornélio diante de Pedro.'
+        'Em “(Bruce, 2010, p. 2026)”, 2026 é o número da página, não o ano.'
       ],
-      ans: [0, 1, 2],
+      ans: [0, 2, 3],
       exp: 'A prostração de Cornélio está em At 10.25 (não em At 10.45).'
     }
 
@@ -2079,12 +2079,12 @@
     { id: 'SX117', ch: 'L1', q: 'Qual versículo da L01 (2.2) afirma que o sangue aspergido expia a culpa?', accepted: ['lv 17 11', 'lv 17.11', '17 11', '17.11', 'levitico 17 11'], hint: 'Capítulo 17, versículo 11.', exp: 'Lv 17.11.' },
     { id: 'SX118', ch: 'L1', q: 'Qual é a referência bíblica citada na L01 (2.3) para os três filhos de Levi?', accepted: ['nm 26 57', 'nm 26.57', 'numeros 26 57', '26 57'], hint: 'Livro de Números, cap. 26.', exp: 'Nm 26.57 (Gérson, Coate e Merari).' },
     { id: 'SX119', ch: 'L1', q: 'Qual é o nome do filho de Levi que NÃO é Gérson nem Merari?', accepted: ['coate'], hint: 'Começa com C.', exp: 'Coate (Gérson, Coate e Merari).' },
-    { id: 'SX120', ch: 'L1', q: 'Qual referência em 1 Crônicas é citada na L01 (2.3) para as tarefas auxiliares dos levitas?', accepted: ['1cr 15 2', '1cr 15.2', '1 cronicas 15 2'], hint: '1Cr, capítulo 15.', exp: '1Cr 15.2.' },
+    { id: 'SX120', ch: 'L1', q: 'Qual referência em 1 Crônicas é citada na L01 (2.3) para as tarefas auxiliares dos levitas?', accepted: ['1cr 15 2', '1cr 15.2', '1 cronicas 15 2', '15 2', '15.2'], hint: '1Cr, capítulo 15.', exp: '1Cr 15.2.' },
     // ==================== L2 (20 respostas curtas) ====================
     { id: 'SX201', ch: 'L2', q: 'Que profeta citado por engano na L02 não possui o versículo 4.15?', accepted: ['amos', 'am'], hint: 'Vai apenas até o capítulo 4, versículo 13.', exp: 'Amós (Am 4.15 não existe).' },
     { id: 'SX202', ch: 'L2', q: 'Complete a reflexão da L02: “Deus não se agrada de um culto que se impõe pelo ______.”', accepted: ['ritualismo'], hint: 'Religiosidade mecânica; termina em -ismo.', exp: 'Ritualismo.' },
     { id: 'SX203', ch: 'L2', q: 'No princípio 1.1 da L02, quem ofereceu adoração verdadeira pela fé?', accepted: ['abel'], hint: 'Irmão de Caim.', exp: 'Abel (Caim ofereceu apenas atos religiosos).' },
-    { id: 'SX204', ch: 'L2', q: 'Qual referência em Êxodo proíbe ter outros deuses diante do Senhor (L02, 1.2)?', accepted: ['ex 20 3', 'ex 20.3', 'exodo 20 3'], hint: 'Primeiro mandamento no capítulo 20.', exp: 'Êx 20.3.' },
+    { id: 'SX204', ch: 'L2', q: 'Qual referência em Êxodo proíbe ter outros deuses diante do Senhor (L02, 1.2)?', accepted: ['ex 20 3', 'ex 20.3', 'exodo 20 3', '20 3', '20.3'], hint: 'Primeiro mandamento no capítulo 20.', exp: 'Êx 20.3.' },
     { id: 'SX205', ch: 'L2', q: 'Em que capítulo de Levítico é descrito o Dia da Expiação (L02, 1.3)?', accepted: ['16', 'lv 16', 'cap 16', 'capitulo 16'], hint: 'Entre 15 e 17.', exp: 'Lv 16.' },
     { id: 'SX206', ch: 'L2', q: 'Qual altar era precedido pelo sangue do holocausto no caminho de adoração (L02, 1.3)?', accepted: ['altar do incenso', 'incenso'], hint: 'No Lugar Santo.', exp: 'Altar do incenso.' },
     { id: 'SX207', ch: 'L2', q: 'O que Moisés tirou dos pés diante da sarça ardente (Êx 3.1-5, L02 1.4)?', accepted: ['sandalias', 'as sandalias', 'sapatos'], hint: 'Calçado antigo.', exp: 'As sandálias (Êx 3.1-5).' },
@@ -2100,7 +2100,7 @@
     { id: 'SX217', ch: 'L2', q: 'Na oferta pelo pecado (L02, 2.4), onde a queima simbolizava a morte de Cristo fora da cidade?', accepted: ['fora do arraial', 'arraial'], hint: 'Fora do acampamento.', exp: 'Fora do arraial.' },
     { id: 'SX218', ch: 'L2', q: 'No item 2.5 da L02, que animal simboliza o servo paciente e sofredor?', accepted: ['novilho', 'o novilho'], hint: 'Hb 12.2,3; Is 53.1-7.', exp: 'O novilho.' },
     { id: 'SX219', ch: 'L2', q: 'Fora da apostila, qual animal aparece de fato em Lv 5.14-19 (oferta pela culpa)?', accepted: ['carneiro', 'um carneiro'], hint: 'Macho ovino sem defeito.', exp: 'Carneiro (com acréscimo de 1/5 para restituição).' },
-    { id: 'SX220', ch: 'L2', q: 'Qual referência em João deve corresponder à gralha “Jo 1.1-32” da L02 (2.2)?', accepted: ['jo 1 32', 'jo 1.32', 'joao 1 32', 'joao 1.32'], hint: 'Versículo da pomba sobre Jesus.', exp: 'Jo 1.32.' },
+    { id: 'SX220', ch: 'L2', q: 'Qual referência em João deve corresponder à gralha “Jo 1.1-32” da L02 (2.2)?', accepted: ['jo 1 32', 'jo 1.32', 'joao 1 32', 'joao 1.32', '1 32', '1.32'], hint: 'Versículo da pomba sobre Jesus.', exp: 'Jo 1.32.' },
     // ==================== L3 (20 respostas curtas) ====================
     { id: 'SX301', ch: 'L3', q: 'Em que ano (a.C.) Neemias volta à Pérsia segundo o item 2.1 da L03?', accepted: ['432', '432 ac', '432 a c'], hint: 'Um ano antes de 433.', exp: '432 a.C. (em 1.3 a ausência é datada em 433–425 a.C.).' },
     { id: 'SX302', ch: 'L3', q: 'Qual forma completa do nome de Malaquias significa “anjo/mensageiro de Jeová” (L03, 1.1)?', accepted: ['malakhyah', 'malakyah'], hint: 'Começa com Malak.', exp: 'Malakhyah.' },
@@ -2139,7 +2139,7 @@
     { id: 'SX414', ch: 'L4', q: 'Qual é a 2ª característica da verdadeira adoração na seção 2 da L04 (2.2)?', accepted: ['teocentrica'], hint: 'Deus no centro.', exp: 'Teocêntrica.' },
     { id: 'SX415', ch: 'L4', q: 'Qual é a 3ª característica da verdadeira adoração na seção 2 da L04 (2.3)?', accepted: ['cristocentrica'], hint: 'Cristo no centro.', exp: 'Cristocêntrica.' },
     { id: 'SX416', ch: 'L4', q: 'Qual postura física é o “traço marcante da adoração” no AT e no NT (L04, 2.2)?', accepted: ['prostracao reverente', 'prostracao'], hint: 'Inclinar-se até o chão.', exp: 'Prostração reverente.' },
-    { id: 'SX417', ch: 'L4', q: 'Fora da apostila, qual versículo de Atos relata Cornélio se prostrando (em vez de At 10.45)?', accepted: ['at 10 25', 'at 10.25', 'atos 10 25', 'atos 10.25'], hint: 'Atos 10, versículo 25.', exp: 'At 10.25.' },
+    { id: 'SX417', ch: 'L4', q: 'Fora da apostila, qual versículo de Atos relata Cornélio se prostrando (em vez de At 10.45)?', accepted: ['at 10 25', 'at 10.25', 'atos 10 25', 'atos 10.25', '10 25', '10.25'], hint: 'Atos 10, versículo 25.', exp: 'At 10.25.' },
     { id: 'SX418', ch: 'L4', q: 'Qual é a referência do AT citada na Conclusão da L04 mostrando que Deus examina a motivação do coração?', accepted: ['1sm 16 7', '1sm 16.7', '1 samuel 16 7'], hint: 'Escolha de Davi.', exp: '1Sm 16.7.' },
     { id: 'SX419', ch: 'L4', q: 'Qual Salmo encerra a Conclusão da L04 com “Senhor, tu me sondaste e me conheces”?', accepted: ['sl 139 1 2', 'sl 139.1,2', 'sl 139', 'salmos 139', '139'], hint: 'Salmo acima do 130.', exp: 'Sl 139.1,2.' },
     { id: 'SX420', ch: 'L4', q: 'Qual Bíblia de Estudo (2007, p. 1201–1202) é citada em L04 mas falta nas Referências finais da L04?', accepted: ['aplicacao pessoal', 'biblia de estudo aplicacao pessoal'], hint: 'Também aparece nas refs. da L01.', exp: 'Aplicação Pessoal (2007, p. 1201–1202).' }
@@ -2196,7 +2196,7 @@
     { id: 'FX216', ch: 'L2', front: 'Mel na oferta de manjares (alerta)', back: 'Em Levítico 2.11 o mel é proibido no altar, porém o item 2.2 da apostila NÃO menciona o mel.' },
     { id: 'FX217', ch: 'L2', front: '2.3 Tríplice ação da paz de Cristo', back: 'Cristo trouxe a paz (Cl 1.20), anunciou a paz (Ef 2.17) e é a própria paz do cristão (Ef 2.14).' },
     { id: 'FX218', ch: 'L2', front: '2.4 Oferta pelo pecado — 3 qualidades', back: 'Caráter expiatório, substitutivo e eficaz (Lv 4.12,29,35). “Feito pecado pelo pecador” (Is 53; Sl 22; Mt 26.28; 1Pe 2.24).' },
-    { id: 'FX219', ch: 'L2', front: '2.4 Queima fora do arraial', back: 'Simboliza a morte de Cristo fora da cidade (jerusalem / fora do acampamento).' },
+    { id: 'FX219', ch: 'L2', front: '2.4 Queima fora do arraial', back: 'Simboliza a morte de Cristo fora da cidade (Jerusalém / fora do acampamento).' },
     { id: 'FX220', ch: 'L2', front: '2.5 Divergência “oferta de animais” × Lv 5.14-19', back: 'Fora da apostila: Lv 5.14-19 exige um carneiro (e restituição de 1/5). A apostila descreve novilho e aves (aves aparecem em Lv 5.7).' },
     { id: 'FX221', ch: 'L2', front: '2.5 Simbolismo do novilho', back: 'Servo paciente e sofredor, obediente até a morte (Hb 12.2,3; Is 53.1-7; At 8.32-35).' },
     { id: 'FX222', ch: 'L2', front: '2.5 Simbolismo das aves (inocência e pobreza)', back: 'Inocência (Is 38.14; 59.11; Mt 23.37; Hb 7.26) e pobreza (Lv 5.7; 12.8; Lc 9.58; 2Co 8.9; Fp 2.6-8; Jo 17.5).' },
