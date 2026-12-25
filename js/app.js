@@ -10,6 +10,7 @@
  *  - Aviso de último backup ("hoje / há X dias / nunca")
  *  - Preserva 100% dos recursos v2.4 (riscar opções, Explicar na IA, Volta por cima, Trap, TTS)
  *  - Integração completa com Estudos à parte (busca global, render na aba e reset)
+ *  - Patch v2.5: Cola de Revisão PDF (2 col.), Análise Tempo×Acerto, Modo Prova Real e Desafio Offline com Código
  * ===================================================================== */
 (function () {
   'use strict';
@@ -95,13 +96,15 @@
     trapOnly: false,
     favOnly: false,
     prioritizeErrors: false,
-    paceSec: 90
+    paceSec: 90,
+    realMode: false
   };
   let exam = null;
   let examEliminated = {};
   let examTimerId = null;
   let lastExamResult = null;
   let gabFilter = 'all';
+  let realExamActive = false;
 
   // Review old exam modal state
   let reviewExamData = null;
@@ -253,6 +256,339 @@
     }, 1000);
   }
 
+  // ==================== NOVO v2.5: ANÁLISE DE TEMPO VS. ACERTO ====================
+  function recordAnswerTime(qObj, ok, sec) {
+    if (!qObj || typeof sec !== 'number' || Number.isNaN(sec)) return;
+    if (!Array.isArray(state.answerTimes)) state.answerTimes = [];
+    state.answerTimes.unshift({
+      id: String(qObj.id),
+      ch: qObj.ch,
+      ok: Boolean(ok),
+      sec: Math.max(0, Math.round(sec)),
+      ts: Date.now()
+    });
+    if (state.answerTimes.length > 200) state.answerTimes = state.answerTimes.slice(0, 200);
+  }
+
+  function renderTimeAnalysis() {
+    const errorsTab = U.$('#tab-erros');
+    if (!errorsTab) return;
+    let card = U.$('#timeAnalysisCard');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'timeAnalysisCard';
+      card.className = 'card';
+      const firstCard = errorsTab.querySelector('.card');
+      if (firstCard && firstCard.nextSibling) {
+        errorsTab.insertBefore(card, firstCard.nextSibling);
+      } else {
+        errorsTab.appendChild(card);
+      }
+    }
+
+    const log = Array.isArray(state.answerTimes) ? state.answerTimes : [];
+    const total = log.length;
+    if (!total) {
+      card.innerHTML = `
+        <div class="card-head">
+          <div>
+            <span class="kicker">Ritmo de Prova</span>
+            <h3>Análise Tempo × Acerto</h3>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnCheatFromErrors">Cola PDF</button>
+        </div>
+        <p class="muted" style="font-size:0.86rem;">Responda questões no Quiz para detectar chutes rápidos (≤8s) e travas (≥90s).</p>
+      `;
+      U.$('#btnCheatFromErrors', card)?.addEventListener('click', openPrintCheatSheet);
+      return;
+    }
+
+    const avg = Math.round(log.reduce((s, r) => s + r.sec, 0) / total);
+    const guesses = log.filter((r) => r.sec <= 8);
+    const stuck = log.filter((r) => r.sec >= 90);
+    const ideal = log.filter((r) => r.sec > 8 && r.sec < 90);
+    const idealAcc = ideal.length ? Math.round((ideal.filter((r) => r.ok).length / ideal.length) * 100) : 0;
+    const alerts = log.filter((r) => r.sec <= 8 || r.sec >= 90).slice(0, 6);
+
+    const rowsHtml = alerts.length
+      ? alerts.map((r) => {
+          const q = (D.QUESTIONS || []).find((x) => String(x.id) === String(r.id));
+          const isGuess = r.sec <= 8;
+          const les = D.LESSONS.find((l) => l.id === r.ch);
+          return `
+            <div class="ta-row ${isGuess ? 'is-guess' : 'is-stuck'}">
+              <div style="min-width:0;flex:1;">
+                <strong>${isGuess ? 'Chute rápido' : 'Trava / Demora'} • ${r.sec}s</strong>
+                <span class="chip ${r.ok ? 'ok' : 'bad'}" style="margin-left:6px;">${r.ok ? 'Acerto' : 'Erro'}</span>
+                <p class="muted" style="font-size:0.81rem;margin-top:3px;">${U.escapeHtml(q ? q.q.slice(0, 95) + (q.q.length > 95 ? '…' : '') : r.id)}</p>
+              </div>
+              ${les ? `<button type="button" class="btn btn-sm" data-ta-lesson="${U.escapeHtml(r.ch)}">L${U.escapeHtml(les.numero)}</button>` : ''}
+            </div>
+          `;
+        }).join('')
+      : `<p class="muted" style="font-size:0.84rem;">Ótimo equilíbrio! Nenhum chute rápido ou trava registrada nas últimas ${total} questões.</p>`;
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Ritmo de Prova (${total} registradas)</span>
+          <h3>Análise Tempo × Acerto</h3>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnCheatFromErrors">Cola PDF</button>
+      </div>
+      <div class="ta-grid">
+        <div class="ta-box">
+          <span class="kpi-lbl">Média geral</span>
+          <span class="kpi-val teal">${avg}s</span>
+        </div>
+        <div class="ta-box ${guesses.length >= 3 ? 'is-warn' : ''}">
+          <span class="kpi-lbl">Chutes (≤8s)</span>
+          <span class="kpi-val gold">${guesses.length}</span>
+        </div>
+        <div class="ta-box ${stuck.length >= 2 ? 'is-bad' : ''}">
+          <span class="kpi-lbl">Travas (≥90s)</span>
+          <span class="kpi-val">${stuck.length}</span>
+        </div>
+        <div class="ta-box is-ok">
+          <span class="kpi-lbl">Precisão ideal</span>
+          <span class="kpi-val ok">${ideal.length ? `${idealAcc}%` : '—'}</span>
+        </div>
+      </div>
+      <div class="ta-list">${rowsHtml}</div>
+    `;
+    U.$('#btnCheatFromErrors', card)?.addEventListener('click', openPrintCheatSheet);
+    U.$$('[data-ta-lesson]', card).forEach((btn) => {
+      btn.addEventListener('click', () => openLessonModal(btn.dataset.taLesson));
+    });
+  }
+
+  // ==================== NOVO v2.5: COLA DE REVISÃO PDF (2 COLUNAS) ====================
+  function ensurePrintCheatSheetEl() {
+    let el = U.$('#printCheatSheet');
+    if (!el) {
+      el = document.createElement('section');
+      el.id = 'printCheatSheet';
+      el.className = 'print-cheat-sheet';
+      el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function buildPrintCheatSheet() {
+    const el = ensurePrintCheatSheetEl();
+    const nums = (D.KEY_NUMBERS || []).map((n) => `
+      <div class="pcs-num-box"><b>${U.escapeHtml(n.val)}</b>${U.escapeHtml(n.lbl)}</div>
+    `).join('');
+
+    const errIds = Object.keys(state.errors || {});
+    const errItems = errIds.slice(0, 14).map((id) => {
+      const q = (D.QUESTIONS || []).find((x) => String(x.id) === String(id));
+      if (!q) return '';
+      const ans = (q.ans || []).map((i) => q.opts[i]).join(' / ');
+      const note = state.errors[id]?.note ? ` | Nota: ${state.errors[id].note}` : '';
+      return `
+        <div class="pcs-item is-err">
+          <strong>${U.escapeHtml(q.ch)} — ${U.escapeHtml(q.q.slice(0, 120))}</strong>
+          <p>Gabarito: ${U.escapeHtml(ans)}${U.escapeHtml(note)}</p>
+        </div>
+      `;
+    }).join('') || `<div class="pcs-item"><p>Nenhum erro ativo no momento.</p></div>`;
+
+    const favIds = Array.isArray(state.favorites) ? state.favorites : [];
+    const favItems = favIds.slice(0, 12).map((id) => {
+      const q = (D.QUESTIONS || []).find((x) => String(x.id) === String(id));
+      if (!q) return '';
+      const ans = (q.ans || []).map((i) => q.opts[i]).join(' / ');
+      return `
+        <div class="pcs-item">
+          <strong>★ ${U.escapeHtml(q.ch)} — ${U.escapeHtml(q.q.slice(0, 120))}</strong>
+          <p>${U.escapeHtml(ans)}</p>
+        </div>
+      `;
+    }).join('');
+
+    const alertItems = (D.ALERTS || []).slice(0, 8).map((a) => `
+      <div class="pcs-item is-alert">
+        <strong>${U.escapeHtml(a.titulo)} (${U.escapeHtml(a.gravidade)})</strong>
+        <p>${U.escapeHtml(a.texto)}</p>
+      </div>
+    `).join('');
+
+    el.innerHTML = `
+      <div class="pcs-header">
+        <h1>Arena do Altar — Cola de Revisão</h1>
+        <span class="pcs-meta">Vestibular Bíblico 2027 • ${U.formatDateBR(new Date().toISOString())}</span>
+      </div>
+      <div class="pcs-nums">${nums}</div>
+      <div class="pcs-columns">
+        <div class="pcs-section">
+          <h2>Erros Ativos (${errIds.length})</h2>
+          ${errItems}
+        </div>
+        ${favItems ? `<div class="pcs-section"><h2>Favoritas / Dúvidas (${favIds.length})</h2>${favItems}</div>` : ''}
+        <div class="pcs-section">
+          <h2>Alertas & Pegadinhas de Banca</h2>
+          ${alertItems}
+        </div>
+      </div>
+    `;
+  }
+
+  function openPrintCheatSheet() {
+    buildPrintCheatSheet();
+    document.body.classList.add('is-printing-cheat');
+    const cleanup = () => {
+      document.body.classList.remove('is-printing-cheat');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 2500);
+  }
+
+  function injectCheatSheetButtonInPlano() {
+    const planoTab = U.$('#tab-plano');
+    if (!planoTab || U.$('#btnCheatFromPlano')) return;
+    const targetCard = U.$('#btnExport')?.closest('.card') || planoTab.querySelector('.card');
+    if (!targetCard) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnCheatFromPlano';
+    btn.className = 'btn btn-sm btn-teal';
+    btn.textContent = 'Imprimir Cola PDF (2 col.)';
+    btn.addEventListener('click', openPrintCheatSheet);
+    const row = U.$('#btnExport')?.parentElement;
+    if (row) row.appendChild(btn);
+    else targetCard.appendChild(btn);
+  }
+
+  // ==================== NOVO v2.5: MODO PROVA REAL (TELA CHEIA) ====================
+  function setRealExamMode(on) {
+    realExamActive = Boolean(on);
+    document.body.classList.toggle('is-real-exam', realExamActive);
+    const btn = U.$('#btnToggleRealExam');
+    if (btn) {
+      btn.textContent = realExamActive ? 'Sair tela cheia' : 'Modo Prova Real';
+      btn.setAttribute('aria-pressed', realExamActive ? 'true' : 'false');
+    }
+  }
+
+  function ensureRealExamActiveButton() {
+    const activeBox = U.$('#examActive');
+    if (!activeBox || U.$('#btnToggleRealExam')) return;
+    const flagBtn = U.$('#btnExamFlag');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnToggleRealExam';
+    btn.className = 'btn btn-sm';
+    btn.textContent = realExamActive ? 'Sair tela cheia' : 'Modo Prova Real';
+    btn.setAttribute('aria-pressed', realExamActive ? 'true' : 'false');
+    btn.addEventListener('click', () => setRealExamMode(!realExamActive));
+    if (flagBtn && flagBtn.parentElement) {
+      flagBtn.parentElement.appendChild(btn);
+    } else {
+      activeBox.prepend(btn);
+    }
+  }
+
+  // ==================== NOVO v2.5: DESAFIO OFFLINE COM CÓDIGO ====================
+  function encodeChallengeCode(qIds, paceSec) {
+    const compact = `${paceSec}|${qIds.join(',')}`;
+    const b64 = btoa(unescape(encodeURIComponent(compact)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `ALTAR1:${b64}`;
+  }
+
+  function decodeChallengeCode(raw) {
+    const clean = String(raw || '').trim();
+    if (!clean.startsWith('ALTAR1:')) throw new Error('Prefixo inválido');
+    const b64 = clean.slice(7).replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '==='.slice((b64.length + 3) % 4);
+    const decoded = decodeURIComponent(escape(atob(padded)));
+    const parts = decoded.split('|');
+    if (parts.length !== 2) throw new Error('Formato inválido');
+    const paceSec = Math.max(0, Number(parts[0]) || 0);
+    const ids = parts[1].split(',').map((s) => s.trim()).filter(Boolean);
+    const questions = ids
+      .map((id) => (D.QUESTIONS || []).find((q) => String(q.id) === String(id)))
+      .filter(Boolean);
+    if (!questions.length) throw new Error('Nenhuma questão encontrada');
+    return { questions, paceSec };
+  }
+
+  function startChallengeFromQuestions(questions, paceSec) {
+    const orders = {};
+    questions.forEach((q) => {
+      const idxs = q.opts.map((_, i) => i);
+      orders[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
+    });
+    const totalSec = paceSec === 0 ? 0 : questions.length * paceSec;
+    startExam({
+      questions,
+      optOrders: orders,
+      answers: {},
+      flags: [],
+      cur: 0,
+      remainSec: totalSec,
+      totalSec,
+      elapsedSec: 0,
+      paceTargetSec: paceSec,
+      filters: { challenge: true }
+    });
+    U.toast(`Desafio iniciado: ${questions.length} questões!`);
+  }
+
+  function ensureChallengeUI() {
+    const setup = U.$('#examSetup');
+    if (!setup || U.$('#challengeOfflineBox')) return;
+    const box = document.createElement('div');
+    box.id = 'challengeOfflineBox';
+    box.className = 'study-block';
+    box.style.marginTop = '12px';
+    box.innerHTML = `
+      <h4>Desafio Offline com Código</h4>
+      <p class="muted" style="font-size:0.82rem;margin-bottom:8px;">Gere um código com as questões do seu simulado atual e mande para um colega treinar as mesmas questões offline.</p>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button type="button" class="btn btn-sm btn-teal" id="btnGenChallenge">Gerar código</button>
+        <button type="button" class="btn btn-sm hidden" id="btnCopyChallenge">Copiar código</button>
+      </div>
+      <div id="challengeCodeOut" class="challenge-code-box hidden"></div>
+      <div class="search-row" style="margin-top:8px;">
+        <input type="text" id="challengeCodeInput" placeholder="Cole aqui um código ALTAR1:…">
+        <button type="button" class="btn btn-sm btn-primary" id="btnStartChallenge">Abrir desafio</button>
+      </div>
+    `;
+    setup.appendChild(box);
+
+    U.$('#btnGenChallenge', box)?.addEventListener('click', () => {
+      const pool = getFilteredExamPool().slice(0, Math.min(examLen, 30));
+      if (!pool.length) { U.toast('Sem questões para gerar desafio.'); return; }
+      const code = encodeChallengeCode(pool.map((q) => q.id), examCustom.paceSec);
+      const out = U.$('#challengeCodeOut', box);
+      if (out) { out.textContent = code; out.classList.remove('hidden'); }
+      U.$('#btnCopyChallenge', box)?.classList.remove('hidden');
+      U.toast('Código gerado!');
+    });
+
+    U.$('#btnCopyChallenge', box)?.addEventListener('click', async () => {
+      const code = U.$('#challengeCodeOut', box)?.textContent || '';
+      if (!code) return;
+      try { await navigator.clipboard.writeText(code); U.toast('Código copiado!'); }
+      catch (_) { window.prompt('Copie o código abaixo:', code); }
+    });
+
+    U.$('#btnStartChallenge', box)?.addEventListener('click', () => {
+      const raw = U.$('#challengeCodeInput', box)?.value || '';
+      try {
+        const { questions, paceSec } = decodeChallengeCode(raw);
+        startChallengeFromQuestions(questions, paceSec);
+      } catch (_) {
+        U.toast('Código inválido. Confira se copiou completo (ALTAR1:…).');
+      }
+    });
+  }
+
   function ensureConfirmModal() {
     let el = U.$('#modalConfirm');
     if (el) return el;
@@ -331,6 +667,7 @@
     }
     if (typeof state.recoveredErrors !== 'number') state.recoveredErrors = 0;
     if (!Array.isArray(state.favorites)) state.favorites = [];
+    if (!Array.isArray(state.answerTimes)) state.answerTimes = [];
     if (!state.studyDays || typeof state.studyDays !== 'object') state.studyDays = {};
     if (typeof state.lastBackupAt !== 'string') state.lastBackupAt = '';
     if (!state.claimed || typeof state.claimed !== 'object') {
@@ -706,6 +1043,7 @@
   // ==================== NAVEGAÇÃO PRINCIPAL ====================
   function switchTab(tabId) {
     hideGlobalSearchResults();
+    if (tabId !== 'prova' && realExamActive) setRealExamMode(false);
     U.$$('.nav-btn[data-tab]').forEach((btn) => {
       const active = btn.dataset.tab === tabId;
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -1477,6 +1815,7 @@
   function commitSingleMcAnswer(q, orig) {
     stopQuestionTimer();
     const ok = q.ans.includes(orig);
+    recordAnswerTime(q, ok, qElapsedSec);
     const res = recordAnswer(q, ok);
     mcSessionTimes.push(qElapsedSec);
     window.ALTAR_SFX?.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
@@ -1496,6 +1835,7 @@
     const sel = Array.from(mcPendingMS).sort((a, b) => a - b);
     const tgt = q.ans.slice().sort((a, b) => a - b);
     const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
+    recordAnswerTime(q, ok, qElapsedSec);
     const res = recordAnswer(q, ok);
     mcSessionTimes.push(qElapsedSec);
     window.ALTAR_SFX?.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
@@ -1745,6 +2085,8 @@
     getSessionAvgSec,
     openExamReview,
     exportJson,
+    printCheatSheet: openPrintCheatSheet,
+    setRealExamMode,
     getDaysSinceBackup: () => (typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null)
   };
 
@@ -1935,6 +2277,7 @@
           <button type="button" class="seg-btn" id="ecTrapOnly">Só Pegadinhas</button>
           <button type="button" class="seg-btn" id="ecFavOnly">Só Favoritas</button>
           <button type="button" class="seg-btn" id="ecPrioErrors">Priorizar Erros</button>
+          <button type="button" class="seg-btn" id="ecRealMode">Modo Prova Real</button>
         </div>
       </div>
       <div class="exam-custom-row">
@@ -1996,6 +2339,10 @@
       e.currentTarget.classList.toggle('active', examCustom.prioritizeErrors);
       updateExamAvailability();
     });
+    U.$('#ecRealMode', box)?.addEventListener('click', (e) => {
+      examCustom.realMode = !examCustom.realMode;
+      e.currentTarget.classList.toggle('active', examCustom.realMode);
+    });
 
     U.$$('[data-ec-pace]', box).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2012,14 +2359,18 @@
       examCustom.favOnly = false;
       examCustom.prioritizeErrors = false;
       examCustom.paceSec = 90;
+      examCustom.realMode = false;
       U.$$('[data-ec-lesson]', box).forEach((b) => b.classList.add('active'));
       U.$$('[data-ec-type]', box).forEach((b) => b.classList.add('active'));
       U.$('#ecTrapOnly', box)?.classList.remove('active');
       U.$('#ecFavOnly', box)?.classList.remove('active');
       U.$('#ecPrioErrors', box)?.classList.remove('active');
+      U.$('#ecRealMode', box)?.classList.remove('active');
       U.$$('[data-ec-pace]', box).forEach((b) => b.classList.toggle('active', b.dataset.ecPace === '90'));
       updateExamAvailability();
     });
+
+    ensureChallengeUI();
   }
 
   function getFilteredExamPool() {
@@ -2042,7 +2393,6 @@
     const startBtn = U.$('#btnStartExam');
     const poolCount = getFilteredExamPool().length;
 
-    // Atualiza rótulos dos botões 10 / 20 / 30 com tempo real conforme ritmo
     U.$$('[data-elen]').forEach((b) => {
       const n = Number(b.dataset.elen) || 10;
       if (examCustom.paceSec === 0) b.textContent = `${n} questões (livre)`;
@@ -2158,6 +2508,8 @@
     U.$('#examSetup')?.classList.add('hidden');
     U.$('#examResult')?.classList.add('hidden');
     U.$('#examActive')?.classList.remove('hidden');
+    ensureRealExamActiveButton();
+    if (examCustom.realMode) setRealExamMode(true);
     renderExamQuestion();
     examTimerId = setInterval(() => {
       if (!exam) return;
@@ -2260,6 +2612,7 @@
     if (confirmResolver) resolveConfirm(false);
     ensureToday();
     stopExamTimer();
+    setRealExamMode(false);
     let correct = 0;
     const savedAnswers = {};
     const savedOrders = {};
@@ -2519,6 +2872,8 @@
       }
     }
 
+    renderTimeAnalysis();
+
     const filter = U.$('#errFilter')?.value || 'all';
     const allErrIds = Object.keys(state.errors);
     const errIds = allErrIds.filter((id) => {
@@ -2577,6 +2932,7 @@
   // ==================== PLANO, MEDALHAS, HISTÓRICO & DIAGNÓSTICO ====================
   function renderPlanoTab() {
     ensureToday();
+    injectCheatSheetButtonInPlano();
     const schedEl = U.$('#scheduleList');
     if (schedEl) {
       schedEl.innerHTML = D.SCHEDULE_ITEMS.map((item) => {
@@ -2645,6 +3001,7 @@
 
   function syncAllAfterStateReplace() {
     stopExamTimer(); stopFreeTimer(); stopQuestionTimer(); pausePairsTimer();
+    setRealExamMode(false);
     exam = null; examEliminated = {}; lastExamResult = null;
     mcAnsweredMap = {}; mcOptionOrder = {}; mcEliminated = {}; mcSessionTimes = [];
     mcPendingMS.clear();
@@ -3167,17 +3524,20 @@
       } catch (_) { location.reload(); }
     });
 
-    // Escape fecha apenas o modal do topo
+    // Escape fecha apenas o modal do topo (ou sai do Modo Prova Real)
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const openModals = U.$$('.modal-backdrop:not(.hidden)');
-        if (!openModals.length) return;
-        const top = openModals[openModals.length - 1];
-        if (top.id === 'modalConfirm') { resolveConfirm(false); return; }
-        if (top.id === 'modalStudyText' && window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
-          window.ALTAR_MIDIA.stopTts();
+        if (openModals.length) {
+          const top = openModals[openModals.length - 1];
+          if (top.id === 'modalConfirm') { resolveConfirm(false); return; }
+          if (top.id === 'modalStudyText' && window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
+            window.ALTAR_MIDIA.stopTts();
+          }
+          U.closeModal(top);
+          return;
         }
-        U.closeModal(top);
+        if (realExamActive) setRealExamMode(false);
       }
     });
 
