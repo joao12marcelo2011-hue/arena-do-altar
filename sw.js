@@ -3,6 +3,7 @@
  * Arquivo: ./sw.js  (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
 const SW_VERSION = 'arena-do-altar-v2.4';
+
 const PRECACHE_ASSETS = [
   './',
   './index.html',
