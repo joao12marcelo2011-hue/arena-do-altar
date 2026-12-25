@@ -1,10 +1,6 @@
 /* =====================================================================
-   Arena do Altar v2.3.4 — Hoje Editorial + 4 Temas + Flashcards + Duelo
+   Arena do Altar v2.4 — Hoje Editorial + Trilha de Níveis + Erros Recuperados
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
-   Patch v2.3.4:
-     - Unifica toast via ALTAR_UTILS.toast/hideToast (fim dos timers duplos)
-     - Unifica Duelo 60s com ALTAR_EXTRAS.openDuel() (XP + SFX + recorde único)
-     - Expõe window.ALTAR_HOJE e escuta 'altar:duel-updated'
    ===================================================================== */
 (function () {
   'use strict';
@@ -24,6 +20,13 @@
   const ORIGINAL_TABS = ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'];
   const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   const OPT_LETTERS = ['A', 'B', 'C', 'D', 'E'];
+
+  const LEVEL_TRAIL = [
+    { name: 'Átrio', minLvl: 1, label: 'Nív. 1+' },
+    { name: 'Altar', minLvl: 3, label: 'Nív. 3+' },
+    { name: 'Santo Lugar', minLvl: 6, label: 'Nív. 6+' },
+    { name: 'Santos', minLvl: 10, label: 'Nív. 10+' }
+  ];
 
   const THEMES = [
     {
@@ -114,18 +117,12 @@
     return DAILY_VERSES[dayOfYear % DAILY_VERSES.length];
   }
 
-  /* Toast unificado (sem timer concorrente) */
   function showToast(msg) {
-    if (typeof U.toast === 'function') {
-      U.toast(msg, 2100);
-    }
+    if (typeof U.toast === 'function') U.toast(msg, 2100);
   }
   function hideToast() {
-    if (typeof U.hideToast === 'function') {
-      U.hideToast();
-    } else {
-      U.$('#toast')?.classList.remove('show');
-    }
+    if (typeof U.hideToast === 'function') U.hideToast();
+    else U.$('#toast')?.classList.remove('show');
   }
 
   function getSavedTheme() {
@@ -736,9 +733,9 @@
 
   function syncVersionLabels() {
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v2.3.4 Editorial';
+    if (diag) diag.textContent = 'v2.4 Editorial';
     const footerStrong = U.$('.site-footer strong');
-    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.3.4';
+    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.4';
   }
 
   /* ==================== TELA HOJE ==================== */
@@ -765,6 +762,7 @@
     const lvl = S.getLevelInfo(state.xp);
     const ready = S.getReadiness(state, lessons.length, sched.length);
     const errCount = Object.keys(state.errors || {}).length;
+    const recoveredCount = Math.max(0, Number(state.recoveredErrors) || 0);
     const readCount = (state.readLessons || []).length;
     const srsDue = countSrsDue(state);
     const cd = getCountdownText(state.prefs?.examDate);
@@ -788,6 +786,17 @@
       : goalHit
         ? 'Meta diária concluída! Continue firme.'
         : `Faltam ${goal - done} quest${goal - done === 1 ? 'ão' : 'ões'} para a meta.`;
+
+    // Trilha de níveis visual
+    const trailHtml = LEVEL_TRAIL.map((step, idx) => {
+      const nextStep = LEVEL_TRAIL[idx + 1];
+      const isDone = nextStep ? lvl.level >= nextStep.minLvl : lvl.level >= step.minLvl;
+      const isCurrent = lvl.level >= step.minLvl && (!nextStep || lvl.level < nextStep.minLvl);
+      const cls = ['hn-trail-step'];
+      if (isCurrent) cls.push('is-current');
+      else if (isDone) cls.push('is-done');
+      return `<div class="${cls.join(' ')}"><strong>${U.escapeHtml(step.name)}</strong><span>${U.escapeHtml(step.label)}</span></div>`;
+    }).join('');
 
     homeSection.innerHTML = `
       <div class="hn-home">
@@ -823,6 +832,15 @@
                 <div class="hn-mini-fill${goalHit ? ' is-done' : ''}" style="width:${lvl.pct}%;"></div>
               </div>
             </div>
+          </div>
+
+          <div class="hn-trail" aria-label="Trilha de níveis">
+            ${trailHtml}
+          </div>
+
+          <div class="hn-recovered-bar">
+            <span><strong>Volta por cima:</strong> erros recuperados</span>
+            <span class="chip ok">${recoveredCount}</span>
           </div>
 
           <div class="hn-week" aria-label="Atividade dos últimos 7 dias">
