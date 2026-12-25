@@ -2,7 +2,7 @@
  * Arena do Altar v2.5 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v2.6';
+const SW_VERSION = 'arena-do-altar-v2.7';
 
 const PRECACHE_ASSETS = [
   './',
