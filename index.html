@@ -126,10 +126,12 @@
       letter-spacing: 0.08em;
       text-anchor: middle;
     }
+    /* Interior da Tenda permanece azul-escuro em todos os temas */
     .tabernacle-svg .tb-on-dark-main { fill: #FFF6DF; }
     .tabernacle-svg .tb-on-dark-sub { fill: #D5E0F2; }
     .tabernacle-svg .tb-on-dark-zone { fill: #F4CF74; }
-
+  
+    /* Ajustes de contraste exclusivos do tema claro (Pergaminho) */
     [data-theme="light"] .tabernacle-stage {
       background:
         radial-gradient(circle at 31% 48%, rgba(166, 126, 22, 0.12), transparent 38%),
@@ -148,28 +150,76 @@
     [data-theme="light"] .tabernacle-svg .tb-on-dark-main { fill: #FFF6DF; }
     [data-theme="light"] .tabernacle-svg .tb-on-dark-sub { fill: #D8E3F6; }
     [data-theme="light"] .tabernacle-svg .tb-on-dark-zone { fill: #F8D477; }
-    [data-theme="light"] .tabernacle-svg .tb-dim-line { stroke: #7A5A0A; stroke-opacity: 0.75; }
-    [data-theme="light"] .tabernacle-svg .tb-camp-out { fill: #ECD7D4; stroke: #A43838; stroke-opacity: 0.72; }
-    [data-theme="light"] .tabernacle-svg .tb-camp-aura { fill: rgba(164, 56, 56, 0.14); }
-    [data-theme="light"] .tabernacle-svg .tb-hill { fill: rgba(140, 60, 52, 0.28); stroke: #8F3E3E; stroke-opacity: 0.65; }
+    [data-theme="light"] .tabernacle-svg .tb-dim-line {
+      stroke: #7A5A0A;
+      stroke-opacity: 0.75;
+    }
+    [data-theme="light"] .tabernacle-svg .tb-camp-out {
+      fill: #ECD7D4;
+      stroke: #A43838;
+      stroke-opacity: 0.72;
+    }
+    [data-theme="light"] .tabernacle-svg .tb-camp-aura {
+      fill: rgba(164, 56, 56, 0.14);
+    }
+    [data-theme="light"] .tabernacle-svg .tb-hill {
+      fill: rgba(140, 60, 52, 0.28);
+      stroke: #8F3E3E;
+      stroke-opacity: 0.65;
+    }
     [data-theme="light"] .tabernacle-svg .tb-cross-beam { stroke: #7A421D; }
-    [data-theme="light"] .tabernacle-svg .tb-court-ground { fill: #E9DBC0; stroke: #8A6216; stroke-opacity: 0.85; }
-    [data-theme="light"] .tabernacle-svg .tb-court-inner { stroke: #7D5D26; stroke-opacity: 0.55; }
-    [data-theme="light"] .tabernacle-svg .tb-court-posts { fill: #8A4E1E; opacity: 0.95; }
-    [data-theme="light"] .tabernacle-svg .tb-compass-bg { fill: rgba(255, 253, 248, 0.92); stroke: #7A5A0A; stroke-opacity: 0.62; }
+    [data-theme="light"] .tabernacle-svg .tb-court-ground {
+      fill: #E9DBC0;
+      stroke: #8A6216;
+      stroke-opacity: 0.85;
+    }
+    [data-theme="light"] .tabernacle-svg .tb-court-inner {
+      stroke: #7D5D26;
+      stroke-opacity: 0.55;
+    }
+    [data-theme="light"] .tabernacle-svg .tb-court-posts {
+      fill: #8A4E1E;
+      opacity: 0.95;
+    }
+    [data-theme="light"] .tabernacle-svg .tb-compass-bg {
+      fill: rgba(255, 253, 248, 0.92);
+      stroke: #7A5A0A;
+      stroke-opacity: 0.62;
+    }
     [data-theme="light"] .tabernacle-svg .tb-compass-ns { fill: #7A5A0A; opacity: 0.95; }
     [data-theme="light"] .tabernacle-svg .tb-compass-ew { fill: #1D4B8F; opacity: 0.9; }
-    [data-theme="light"] .tabernacle-svg .altar-pin .pin-halo { fill: rgba(122, 90, 10, 0.16); stroke: rgba(122, 90, 10, 0.60); }
+    [data-theme="light"] .tabernacle-svg .altar-pin .pin-halo {
+      fill: rgba(122, 90, 10, 0.16);
+      stroke: rgba(122, 90, 10, 0.60);
+    }
     [data-theme="light"] .tabernacle-svg .altar-pin:hover .pin-halo,
-    [data-theme="light"] .tabernacle-svg .altar-pin:focus-visible .pin-halo { fill: rgba(122, 90, 10, 0.28); }
-    [data-theme="light"] .tabernacle-svg .altar-pin.active .pin-halo { fill: rgba(29, 75, 143, 0.22); stroke: #1D4B8F; }
-    [data-theme="light"] .tabernacle-svg .altar-pin.active .pin-core { fill: #7A5A0A; stroke: #FFFDF8; }
+    [data-theme="light"] .tabernacle-svg .altar-pin:focus-visible .pin-halo {
+      fill: rgba(122, 90, 10, 0.28);
+    }
+    [data-theme="light"] .tabernacle-svg .altar-pin.active .pin-halo {
+      fill: rgba(29, 75, 143, 0.22);
+      stroke: #1D4B8F;
+    }
+    [data-theme="light"] .tabernacle-svg .altar-pin.active .pin-core {
+      fill: #7A5A0A;
+      stroke: #FFFDF8;
+    }
     [data-theme="light"] .tabernacle-svg .altar-pin.active .pin-num { fill: #FFFDF8; }
     [data-theme="light"] .tabernacle-svg .altar-pin:focus-visible .pin-core { stroke: #1D4B8F; }
     [data-theme="light"] .tabernacle-caption { color: #3D4E6B; }
-
-    .tabernacle-caption { font-size: 0.78rem; color: var(--muted, #9FB0CE); text-align: center; margin: 6px 0 0; }
-    .theme-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+  
+    .tabernacle-caption {
+      font-size: 0.78rem;
+      color: var(--muted, #9FB0CE);
+      text-align: center;
+      margin: 6px 0 0;
+    }
+    .theme-swatches {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0 10px;
+    }
     .theme-swatches .seg-btn.is-active {
       border-color: var(--gold, #E8C068);
       background: var(--gold-bg-strong, rgba(232, 192, 104, 0.16));
@@ -204,7 +254,7 @@
       <button type="button" class="btn btn-sm" id="btnDismissUpdate">Depois</button>
     </div>
   </div>
-
+  
   <header class="topbar">
     <div class="wrap topbar-inner">
       <div class="brand">
@@ -218,8 +268,8 @@
         <button type="button" id="btnFontDec" aria-label="Diminuir fonte" title="Diminuir fonte">A−</button>
         <button type="button" id="btnFontInc" aria-label="Aumentar fonte" title="Aumentar fonte">A+</button>
         <button type="button" id="btnFontToggle" aria-label="Alternar tipografia serif/sans" title="Alternar fonte de leitura">Aa</button>
-        <button type="button" id="btnThemeToggle" aria-label="Alternar tema" title="Alternar tema">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <button type="button" id="btnThemeToggle" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
         <button type="button" id="btnAccount" aria-label="Perfil e progresso local" title="Perfil local e backup">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
@@ -230,7 +280,7 @@
       </div>
     </div>
   </header>
-
+  
   <div class="wrap">
     <section class="hero" aria-label="Resumo do progresso">
       <div class="hero-kicker-row">
@@ -260,14 +310,10 @@
         <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok" id="kpiCorrect">0</span></div>
         <div class="kpi"><span class="kpi-lbl">Precisão</span><span class="kpi-val teal" id="kpiAcc">0%</span></div>
         <div class="kpi"><span class="kpi-lbl">Sequência</span><span class="kpi-val gold" id="kpiStreak">0</span></div>
-        <div class="kpi">
-          <span class="kpi-lbl">Meta Hoje</span>
-          <span class="kpi-val" id="kpiGoal">0/10</span>
-          <div class="kpi-mini-track" aria-hidden="true"><div class="kpi-mini-fill" id="kpiGoalBarFill"></div></div>
-        </div>
+        <div class="kpi"><span class="kpi-lbl">Meta Hoje</span><span class="kpi-val" id="kpiGoal">0/10</span></div>
       </div>
     </section>
-
+  
     <nav class="nav-dock" id="nav-dock" role="tablist" aria-label="Seções principais">
       <button type="button" class="nav-btn" role="tab" data-tab="estudo" aria-selected="true" aria-controls="tab-estudo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -295,7 +341,7 @@
         <span>Plano</span>
       </button>
     </nav>
-
+  
     <main id="main-content">
       <section id="tab-estudo" role="tabpanel" aria-label="Estudo oficial">
         <div class="card">
@@ -312,7 +358,7 @@
             <button type="button" class="btn btn-sm" id="btnClearSearch">Limpar</button>
           </div>
           <div id="globalSearchResults" class="search-results hidden" aria-live="polite"></div>
-
+  
           <div class="subrail" role="tablist" aria-label="Módulos do Estudo">
             <button type="button" class="seg-btn active" data-atlas="licoes">Lições (01–04)</button>
             <button type="button" class="seg-btn" data-atlas="altar">Altar &amp; Ofertas</button>
@@ -324,7 +370,7 @@
             <button type="button" class="seg-btn" data-atlas="alertas">Alertas de Banca</button>
             <button type="button" class="seg-btn" data-atlas="midia">Textos &amp; Áudio TTS</button>
           </div>
-
+  
           <div id="atlas-licoes" class="atlas-pane">
             <details class="trap-box">
               <summary>Números, datas e contagens rápidas (consulta de véspera)</summary>
@@ -336,7 +382,7 @@
               </div>
             </div>
           </div>
-
+  
           <div id="atlas-altar" class="atlas-pane hidden">
             <p class="section-lead">Toque nos pinos numerados (1–4) ou nos botões abaixo para ver o significado, os sacrifícios correspondentes e o cumprimento em Cristo.</p>
             <div class="map-layout">
@@ -389,10 +435,12 @@
                           <stop offset="100%" stop-color="#2F5CC7"/>
                         </linearGradient>
                       </defs>
+  
                       <line class="tb-dim-line" x1="176" y1="26" x2="824" y2="26" stroke="#E8C068" stroke-opacity="0.4" stroke-width="1"/>
                       <line class="tb-dim-line" x1="176" y1="21" x2="176" y2="31" stroke="#E8C068" stroke-opacity="0.55" stroke-width="1.2"/>
                       <line class="tb-dim-line" x1="824" y1="21" x2="824" y2="31" stroke="#E8C068" stroke-opacity="0.55" stroke-width="1.2"/>
                       <text x="500" y="21" class="tb-label-sub">Pátio Exterior · 100 côvados (Oeste ←→ Oriente)</text>
+  
                       <rect class="tb-camp-out" x="16" y="42" width="138" height="312" rx="14" fill="url(#tbCampOut)" stroke="#D96B6B" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5"/>
                       <text x="85" y="67" class="tb-label-zone tb-exterior-zone">EXTERIOR</text>
                       <g aria-hidden="true">
@@ -403,8 +451,10 @@
                       </g>
                       <text x="85" y="242" class="tb-label-main">Fora do Arraial</text>
                       <text x="85" y="257" class="tb-label-sub">Lv 4.12 · Hb 13.11–12</text>
+  
                       <rect class="tb-court-ground" x="176" y="42" width="648" height="312" rx="10" fill="url(#tbGround)" stroke="#C9A23F" stroke-opacity="0.65" stroke-width="3.5"/>
                       <rect class="tb-court-inner" x="180" y="46" width="640" height="304" rx="8" fill="none" stroke="#9D7A3C" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="4 4"/>
+  
                       <g class="tb-court-posts" fill="#C98A4A" opacity="0.85" aria-hidden="true">
                         <circle cx="212" cy="42" r="2.6"/><circle cx="268" cy="42" r="2.6"/><circle cx="324" cy="42" r="2.6"/>
                         <circle cx="380" cy="42" r="2.6"/><circle cx="436" cy="42" r="2.6"/><circle cx="492" cy="42" r="2.6"/>
@@ -415,15 +465,18 @@
                         <circle cx="548" cy="354" r="2.6"/><circle cx="604" cy="354" r="2.6"/><circle cx="660" cy="354" r="2.6"/>
                         <circle cx="716" cy="354" r="2.6"/><circle cx="772" cy="354" r="2.6"/>
                       </g>
+  
                       <g aria-hidden="true">
                         <rect x="819" y="148" width="10" height="100" rx="2" fill="url(#tbVeil)" stroke="#E8C068" stroke-width="1"/>
                         <line x1="824" y1="148" x2="824" y2="248" stroke="#F8E2A3" stroke-width="1" stroke-dasharray="6 6"/>
                       </g>
                       <text x="844" y="198" class="tb-label-zone" transform="rotate(90 844 198)" style="font-size:8.5px;">PORTA · ORIENTE</text>
                       <text x="688" y="68" class="tb-label-zone">PÁTIO EXTERIOR · 50 CÔV.</text>
+  
                       <text x="369" y="81" class="tb-label-zone">TENDA DA CONGREGAÇÃO</text>
                       <rect x="208" y="92" width="322" height="212" rx="6" fill="url(#tbTentBg)" stroke="url(#tbGold)" stroke-width="4.2"/>
                       <rect x="215" y="99" width="308" height="198" rx="3" fill="none" stroke="#E8C068" stroke-opacity="0.32" stroke-width="1"/>
+  
                       <circle cx="268" cy="176" r="56" fill="url(#tbShekinah)" aria-hidden="true"/>
                       <text x="268" y="116" class="tb-label-zone tb-on-dark-zone" style="font-size:8.2px;">SANTO DOS</text>
                       <text x="268" y="128" class="tb-label-zone tb-on-dark-zone" style="font-size:8.2px;">SANTOS</text>
@@ -439,6 +492,7 @@
                       </g>
                       <text x="268" y="256" class="tb-label-main tb-on-dark-main">Arca &amp; Véu</text>
                       <text x="268" y="270" class="tb-label-sub tb-on-dark-sub">Yom Kippur · Lv 16</text>
+  
                       <g aria-hidden="true">
                         <rect x="322" y="96" width="9" height="204" fill="url(#tbVeil)" stroke="#E8C068" stroke-width="1"/>
                         <circle cx="326.5" cy="116" r="2.2" fill="#FFE69A"/>
@@ -446,6 +500,7 @@
                         <circle cx="326.5" cy="225" r="2.2" fill="#FFE69A"/>
                         <circle cx="326.5" cy="280" r="2.2" fill="#FFE69A"/>
                       </g>
+  
                       <text x="427" y="115" class="tb-label-zone tb-on-dark-zone" style="font-size:8.4px;">SANTO LUGAR</text>
                       <g aria-hidden="true">
                         <path d="M365 156 Q360 148 367 142 Q374 136 369 128" fill="none" stroke="#C5D4F0" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
@@ -460,6 +515,7 @@
                       </g>
                       <text x="370" y="256" class="tb-label-main tb-on-dark-main">Altar do Incenso</text>
                       <text x="370" y="270" class="tb-label-sub tb-on-dark-sub">Êx 30 · Oração</text>
+  
                       <g aria-hidden="true">
                         <rect x="424" y="129" width="76" height="30" rx="3" fill="#B6842B" stroke="#FFE69A" stroke-width="1.3"/>
                         <circle cx="436" cy="139" r="3.4" fill="#FBE5B0"/><circle cx="446" cy="139" r="3.4" fill="#FBE5B0"/>
@@ -470,6 +526,7 @@
                         <circle cx="476" cy="149" r="3.4" fill="#F5D38A"/><circle cx="486" cy="149" r="3.4" fill="#F5D38A"/>
                       </g>
                       <text x="462" y="172" class="tb-label-sub tb-on-dark-sub">Mesa dos Pães</text>
+  
                       <g aria-hidden="true">
                         <rect x="448" y="264" width="28" height="4" rx="2" fill="url(#tbGold)"/>
                         <line x1="462" y1="238" x2="462" y2="264" stroke="#F4CB6A" stroke-width="2.6"/>
@@ -483,6 +540,7 @@
                       </g>
                       <text x="462" y="282" class="tb-label-sub tb-on-dark-sub">Menorá (7 braços)</text>
                       <rect x="524" y="138" width="6" height="120" rx="2" fill="url(#tbVeil)" stroke="#E8C068" stroke-width="0.9" aria-hidden="true"/>
+  
                       <g aria-hidden="true">
                         <circle cx="585" cy="184" r="26" fill="url(#tbBronze)" stroke="#F4C796" stroke-width="1.5"/>
                         <circle cx="585" cy="184" r="20" fill="url(#tbWater)"/>
@@ -491,6 +549,7 @@
                       </g>
                       <text x="585" y="227" class="tb-label-main">Pia de Bronze</text>
                       <text x="585" y="241" class="tb-label-sub">Êx 30.18 · Purificação</text>
+  
                       <g aria-hidden="true">
                         <circle cx="696" cy="164" r="56" fill="url(#tbFireGlow)"/>
                         <line x1="636" y1="146" x2="756" y2="146" stroke="#B67139" stroke-width="4" stroke-linecap="round"/>
@@ -511,6 +570,7 @@
                       </g>
                       <text x="696" y="268" class="tb-label-main">Altar de Bronze</text>
                       <text x="696" y="282" class="tb-label-sub">Lv 1–5 · Holocausto</text>
+  
                       <g transform="translate(784 322)" aria-hidden="true">
                         <circle class="tb-compass-bg" cx="0" cy="0" r="17" fill="rgba(16,27,50,0.45)" stroke="#E8C068" stroke-opacity="0.4" stroke-width="1"/>
                         <path class="tb-compass-ns" d="M0 -13 L3 0 L0 13 L-3 0 Z" fill="#E8C068" opacity="0.78"/>
@@ -519,6 +579,7 @@
                         <text x="23" y="3" class="tb-label-sub" style="font-size:7.5px;">L</text>
                       </g>
                       <text x="430" y="381" class="tb-label-sub">Toque nos pinos numerados (1–4) ou nos botões abaixo para ver o significado e o cumprimento em Cristo.</text>
+  
                       <g class="altar-pin active" data-place="altar-holocausto" tabindex="0" role="button" aria-pressed="true" aria-label="1. Altar de Bronze dos Sacrifícios">
                         <circle cx="696" cy="233" r="26" fill="transparent"/>
                         <circle cx="696" cy="233" r="18" class="pin-halo"/>
@@ -562,7 +623,7 @@
             </div>
             <p class="muted" style="font-size:0.78rem;margin-top:6px;">*Alerta de banca: na lista introdutória da Lição 02, a apostila troca os apelidos “de restituição” (Lv 4) e “de substituição” (Lv 5) em relação ao item 2.4 e à Lição 01.</p>
           </div>
-
+  
           <div id="atlas-tipologia" class="atlas-pane hidden">
             <p class="section-lead">Todos os tipos, animais (novilho e aves) e elementos da oferta de manjares explicados fielmente conforme a Lição 02.</p>
             <div class="grid-2" id="typologyGrid"></div>
@@ -572,12 +633,12 @@
               <div class="grid-3" id="manjaresGrid"></div>
             </div>
           </div>
-
+  
           <div id="atlas-adoracao" class="atlas-pane hidden">
             <p class="section-lead">Comparação direta entre os <strong>6 princípios da adoração no AT (Lição 02)</strong> e as <strong>4 características da verdadeira adoração (Lição 04)</strong>.</p>
             <div class="grid-2" id="worshipCompareGrid"></div>
           </div>
-
+  
           <div id="atlas-timeline" class="atlas-pane hidden">
             <div class="btn-row">
               <button type="button" class="seg-btn active" data-tl="all">Tudo</button>
@@ -586,7 +647,7 @@
             </div>
             <div class="timeline" id="timelineList"></div>
           </div>
-
+  
           <div id="atlas-glossario" class="atlas-pane hidden">
             <div class="search-row">
               <label for="glossarySearch" class="sr-only">Filtrar glossário</label>
@@ -600,7 +661,7 @@
             </div>
             <div class="grid-2" id="glossaryGrid"></div>
           </div>
-
+  
           <div id="atlas-autores" class="atlas-pane hidden">
             <p class="section-lead">Todos os autores e comentaristas citados na apostila oficial (Lições 01–04), incluindo o esclarecimento de <code>Bruce, 2010, p. 2026</code> e obras ausentes/extras nas referências.</p>
             <div class="table-wrap">
@@ -610,12 +671,12 @@
               </table>
             </div>
           </div>
-
+  
           <div id="atlas-alertas" class="atlas-pane hidden">
-            <p class="section-lead">Inconsistências, divergências textuais e notas “Fora da apostila” (🔎) — ouro puro para não cair em pegadinhas da banca.</p>
+            <p class="section-lead">Inconsistências, divergências textuais e notas “Fora da apostila” (ð) — ouro puro para não cair em pegadinhas da banca.</p>
             <div class="grid-2" id="alertsGrid"></div>
           </div>
-
+  
           <div id="atlas-midia" class="atlas-pane hidden">
             <div class="card-head">
               <div>
@@ -639,7 +700,7 @@
           </div>
         </div>
       </section>
-
+  
       <section id="tab-quiz" class="hidden" role="tabpanel" aria-label="Quiz e Flashcards">
         <div class="card">
           <div class="btn-row" role="tablist" aria-label="Modos de treino">
@@ -656,14 +717,13 @@
               <option value="MS">Múltipla seleção (MS)</option>
             </select>
             <button type="button" class="btn btn-sm ex-trap-btn" id="exTrapBtn" aria-pressed="false">Só Pegadinhas</button>
-            <button type="button" class="btn btn-sm fav-filter-btn" id="btnFavFilter" aria-pressed="false">★ Favoritas</button>
             <button type="button" class="btn btn-sm" id="btnShuffle">Embaralhar</button>
             <label class="chip" id="chkShuffleOptsWrap" style="cursor:pointer;">
               <input type="checkbox" id="chkShuffleOpts" style="width:16px;height:16px;min-width:16px;min-height:16px;" checked>
               <span>Embaralhar A–D</span>
             </label>
           </div>
-
+  
           <div id="quizMode-mc">
             <div class="quiz-head">
               <div class="btn-row" id="mcMeta"></div>
@@ -681,7 +741,7 @@
               <button type="button" class="btn btn-primary" id="btnNextQ">Próxima</button>
             </div>
           </div>
-
+  
           <div id="quizMode-short" class="hidden">
             <div class="quiz-head">
               <span class="chip teal" id="shortChapter">—</span>
@@ -704,7 +764,7 @@
               <button type="button" class="btn btn-primary" id="btnNextShort">Próximo desafio</button>
             </div>
           </div>
-
+  
           <div id="quizMode-flash" class="hidden">
             <div class="quiz-head">
               <div class="btn-row">
@@ -742,7 +802,7 @@
           </div>
         </div>
       </section>
-
+  
       <section id="tab-jogo" class="hidden" role="tabpanel" aria-label="Jogos de fixação">
         <div class="card">
           <h2>Jogos de Fixação</h2>
@@ -785,18 +845,18 @@
           </div>
         </div>
       </section>
-
+  
       <section id="tab-prova" class="hidden" role="tabpanel" aria-label="Simulado e cronômetro">
         <div class="card">
           <h2>Simulado &amp; Cronômetro</h2>
-          <p class="section-lead" style="margin-bottom:12px;">Sem gabarito imediato até a entrega final — personalize lições, tipos, filtros e ritmo.</p>
+          <p class="section-lead" style="margin-bottom:12px;">Sem gabarito imediato até a entrega final — 1,5 min por questão, nota 0–10 e gabarito comentado.</p>
           <div class="btn-row" role="tablist">
             <button type="button" class="seg-btn active" data-pmode="exam">Simulado com nota</button>
             <button type="button" class="seg-btn" data-pmode="timer">Cronômetro livre</button>
           </div>
           <div id="provaMode-exam" style="margin-top:14px;">
             <div id="examSetup">
-              <p class="section-lead" style="margin-bottom:10px;">Escolha o tamanho e personalize seu simulado:</p>
+              <p class="section-lead" style="margin-bottom:10px;">Escolha o tamanho do simulado abrangendo as Lições 01–04:</p>
               <div class="btn-row" style="margin-bottom:12px;">
                 <button type="button" class="seg-btn active" data-elen="10">10 questões (15 min)</button>
                 <button type="button" class="seg-btn" data-elen="20">20 questões (30 min)</button>
@@ -868,7 +928,7 @@
           </div>
         </div>
       </section>
-
+  
       <section id="tab-erros" class="hidden" role="tabpanel" aria-label="Desempenho e caderno de erros">
         <div class="card">
           <h3>Desempenho por lição</h3>
@@ -890,7 +950,7 @@
           <div id="errorsList"></div>
         </div>
       </section>
-
+  
       <section id="tab-plano" class="hidden" role="tabpanel" aria-label="Plano, preferências, backup e diagnóstico">
         <div class="card">
           <div class="card-head">
@@ -909,7 +969,7 @@
         </div>
         <div class="card">
           <h3>Histórico de Simulados</h3>
-          <p class="section-lead" style="margin-bottom:6px;">Últimas provas cronometradas salvas localmente — clique em <strong>Revisar</strong> para reabrir o gabarito.</p>
+          <p class="section-lead" style="margin-bottom:6px;">Últimas provas cronometradas salvas localmente neste dispositivo.</p>
           <div id="examHistory"></div>
         </div>
         <div class="card">
@@ -968,8 +1028,7 @@
         </div>
         <div class="card">
           <h3>Backup do Progresso (Local)</h3>
-          <p class="section-lead" style="margin-bottom:8px;">Chave isolada: <code>arena_do_altar_v1</code> (inclui favoritas, histórico e ofensiva diária).</p>
-          <div id="backupStatus" class="backup-status" aria-live="polite">Nenhum backup feito ainda.</div>
+          <p class="section-lead" style="margin-bottom:10px;">Chave isolada: <code>arena_do_altar_v1</code>. No celular, Copiar / Colar é mais rápido.</p>
           <div class="btn-row">
             <button type="button" class="btn btn-sm" id="btnCopyBackup">Copiar backup</button>
             <button type="button" class="btn btn-sm" id="btnPasteBackup">Colar backup</button>
@@ -984,7 +1043,7 @@
         <div class="card">
           <h3>Diagnóstico do App (PWA)</h3>
           <div class="diag-grid">
-            <div class="diag-box"><span class="kpi-lbl">Versão</span><strong id="diagVersion">v2.5</strong></div>
+            <div class="diag-box"><span class="kpi-lbl">Versão</span><strong id="diagVersion">v2.4 Editorial</strong></div>
             <div class="diag-box"><span class="kpi-lbl">Rede</span><strong id="diagOnline">Online</strong></div>
             <div class="diag-box"><span class="kpi-lbl">Dados locais</span><strong id="diagSize">0 KB</strong></div>
             <div class="diag-box"><span class="kpi-lbl">Cache Offline</span><strong id="diagSw">Verificando…</strong></div>
@@ -999,16 +1058,19 @@
       </section>
     </main>
   </div>
-
+  
   <footer class="site-footer">
-    <strong>Arena do Altar v2.5</strong> — Vestibular Bíblico 2027 (25º Congresso de Adolescentes • IEADPE · COUADEPE) • Levítico &amp; Malaquias.<br>
+    <strong>Arena do Altar v2.4</strong> — Vestibular Bíblico 2027 (25º Congresso de Adolescentes • IEADPE · COUADEPE) • Levítico &amp; Malaquias.<br>
     100% local e offline-first • Sem rastreadores, sem anúncios, pronto para instalar como aplicativo.
   </footer>
-
+  
   <div id="modalLesson" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalLessonTitle">
     <div class="modal-sheet">
       <div class="card-head">
-        <div><span class="kicker" id="modalLessonKicker">Lição</span><h3 id="modalLessonTitle"></h3></div>
+        <div>
+          <span class="kicker" id="modalLessonKicker">Lição</span>
+          <h3 id="modalLessonTitle"></h3>
+        </div>
         <button type="button" class="icon-btn" id="btnCloseLesson" aria-label="Fechar">✕</button>
       </div>
       <div id="modalLessonBody"></div>
@@ -1017,7 +1079,10 @@
   <div id="modalRef" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalRefTitle">
     <div class="modal-sheet">
       <div class="card-head">
-        <div><span class="kicker">Referência</span><h3 id="modalRefTitle"></h3></div>
+        <div>
+          <span class="kicker">Referência</span>
+          <h3 id="modalRefTitle"></h3>
+        </div>
         <button type="button" class="icon-btn" id="btnCloseRef" aria-label="Fechar">✕</button>
       </div>
       <div id="modalRefBody"></div>
@@ -1026,7 +1091,10 @@
   <div id="modalStudyText" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle">
     <div class="modal-sheet">
       <div class="card-head">
-        <div><span class="kicker" id="studyModalRef">Texto de Estudo</span><h3 id="studyModalTitle"></h3></div>
+        <div>
+          <span class="kicker" id="studyModalRef">Texto de Estudo</span>
+          <h3 id="studyModalTitle"></h3>
+        </div>
         <button type="button" class="icon-btn" id="btnCloseStudyModal" aria-label="Fechar">✕</button>
       </div>
       <div id="studyModalBody"></div>
@@ -1035,15 +1103,18 @@
   <div id="modalAccount" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
     <div class="modal-sheet">
       <div class="card-head">
-        <div><span class="kicker">Modo Local • Offline-First</span><h3 id="accountTitle">Seu Progresso</h3></div>
+        <div>
+          <span class="kicker">Modo Local • Offline-First</span>
+          <h3 id="accountTitle">Seu Progresso</h3>
+        </div>
         <button type="button" class="icon-btn" id="btnCloseAccount" aria-label="Fechar">✕</button>
       </div>
       <div id="accountBody"></div>
     </div>
   </div>
-
+  
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
+  
   <!-- Scripts modulares (ordem obrigatória — 13 arquivos) -->
   <script defer src="./js/utils.js"></script>
   <script defer src="./js/dados-altar.js"></script>
