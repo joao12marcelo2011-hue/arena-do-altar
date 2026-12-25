@@ -1381,3 +1381,57 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   .pcs-item strong { display: block; font-size: 8.8pt; color: #000; }
   .pcs-item p { margin: 2px 0 0 0; color: #333; }
 }
+
+/* =====================================================================
+   17. VERSÍCULOS CLICÁVEIS & PEGADINHA CLÁSSICA EXPANSÍVEL (ESTILO ELISEU)
+   ===================================================================== */
+.lesson-trap-details {
+  border: 1px solid var(--warn-border);
+  border-radius: 10px;
+  background: var(--warn-bg);
+  overflow: hidden;
+}
+
+.lesson-trap-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--warn);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.lesson-trap-summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-trap-summary::after {
+  content: '▸';
+  font-size: 0.9rem;
+  transition: transform 0.18s ease;
+}
+
+.lesson-trap-details[open] .lesson-trap-summary::after {
+  transform: rotate(90deg);
+}
+
+.lesson-trap-body {
+  padding: 0 12px 10px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.kn-card[role="button"] {
+  cursor: pointer;
+  transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+
+.kn-card[role="button"]:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+}
