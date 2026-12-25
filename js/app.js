@@ -161,6 +161,11 @@
     cycle: cycleTheme
   };
 
+  function isQuizMcVisible() {
+    const quizTab = U.$('#tab-quiz');
+    return Boolean(quizTab && !quizTab.classList.contains('hidden') && currentQuizMode === 'mc');
+  }
+
   // ==================== HELPERS DE IA, RITMO & TEMPO ====================
   function buildAiPrompt(qObj, selectedOrigIndices) {
     const letters = ['A', 'B', 'C', 'D', 'E'];
@@ -225,7 +230,7 @@
 
   function startQuestionTimer(qid, alreadyAnswered) {
     stopQuestionTimer();
-    if (alreadyAnswered) {
+    if (alreadyAnswered || !isQuizMcVisible()) {
       qTimerQid = qid;
       return;
     }
@@ -234,6 +239,10 @@
       qElapsedSec = 0;
     }
     qTimerId = setInterval(() => {
+      if (!isQuizMcVisible()) {
+        stopQuestionTimer();
+        return;
+      }
       qElapsedSec += 1;
       const el = U.$('#mcQTimer');
       if (el) {
@@ -380,6 +389,7 @@
       .replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2')
       .replace(/\ba\s*\.\s*c\s*\.?/gi, 'ac')
       .replace(/\bd\s*\.\s*c\s*\.?/gi, 'dc')
+      .replace(/[:.,;–—−-]+/g, ' ')
       .trim();
     return U.normalizeText(cleaned);
   }
@@ -391,7 +401,7 @@
       const aNorm = normalizeShortInput(acc);
       if (!aNorm) return false;
       if (norm === aNorm) return true;
-      if (/^\d+$/.test(aNorm)) return false;
+      if (/\d/.test(aNorm)) return false;
       if (aNorm.length >= 4 && /[a-z]/.test(aNorm)) {
         return U.levenshtein(norm, aNorm) <= 1;
       }
@@ -429,7 +439,7 @@
         })();
     safeSave();
     syncFavFilterButton();
-    if (currentQuizMode === 'mc') renderMC();
+    if (isQuizMcVisible()) renderMC();
     updateExamAvailability();
     window.ALTAR_HOJE?.render?.();
     U.toast(added ? '★ Adicionada às Favoritas / Dúvidas' : 'Removida das Favoritas');
@@ -708,7 +718,14 @@
     if (tabId === 'prova') updateExamAvailability();
     if (tabId === 'jogo') ensurePairsTimerRunning();
     else pausePairsTimer();
-    if (tabId !== 'quiz') stopQuestionTimer();
+    if (tabId === 'quiz') {
+      if (currentQuizMode === 'mc' && mcQueue.length) {
+        const curQ = mcQueue[mcIdx];
+        if (curQ) startQuestionTimer(curQ.id, Boolean(mcAnsweredMap[curQ.id]));
+      }
+    } else {
+      stopQuestionTimer();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1113,7 +1130,7 @@
     if (mcPrev && !U.$('#kbHintMc')) {
       const d = document.createElement('p');
       d.id = 'kbHintMc'; d.className = 'kb-hint';
-      d.innerHTML = 'Atalhos: <kbd>1–4</kbd>/<kbd>A–D</kbd> responder • <kbd>V</kbd>/<kbd>F</kbd> em V/F • <kbd>←</kbd><kbd>→</kbd> navegar • <kbd>Enter</kbd> confirmar/avançar • <kbd>F</kbd> favoritar';
+      d.innerHTML = 'Atalhos: <kbd>1–4</kbd>/<kbd>A–D</kbd> responder • <kbd>V</kbd>/<kbd>F</kbd> em V/F • <kbd>←</kbd><kbd>→</kbd> navegar • <kbd>Enter</kbd> confirmar/avançar • <kbd>F</kbd> favoritar (exceto V/F)';
       mcPrev.parentElement.appendChild(d);
     }
     const fcPrev = U.$('#btnFcPrev')?.parentElement;
@@ -1127,7 +1144,7 @@
     if (exBtns && !U.$('#kbHintExam')) {
       const d = document.createElement('p');
       d.id = 'kbHintExam'; d.className = 'kb-hint';
-      d.innerHTML = 'Atalhos: <kbd>1–4</kbd>/<kbd>A–D</kbd> marcar • <kbd>←</kbd><kbd>→</kbd> navegar • <kbd>F</kbd> marcar p/ revisar';
+      d.innerHTML = 'Atalhos: <kbd>1–4</kbd>/<kbd>A–D</kbd> marcar • <kbd>←</kbd><kbd>→</kbd> navegar • <kbd>F</kbd> marcar p/ revisar (exceto V/F)';
       exBtns.parentElement.appendChild(d);
     }
   }
@@ -1306,7 +1323,9 @@
     const avgSec = getSessionAvgSec();
 
     startQuestionTimer(q.id, Boolean(ansState));
-    const displaySec = ansState && typeof ansState.timeSec === 'number' ? ansState.timeSec : qElapsedSec;
+    const displaySec = ansState && typeof ansState.timeSec === 'number'
+      ? ansState.timeSec
+      : (qTimerQid === q.id ? qElapsedSec : 0);
 
     if (meta) {
       meta.innerHTML = `
@@ -2068,9 +2087,13 @@
     examEliminated = {};
     if (saved && Array.isArray(saved.questions) && saved.questions.length) {
       exam = saved;
+      if (!exam.optOrders || typeof exam.optOrders !== 'object') exam.optOrders = {};
+      if (!exam.answers || typeof exam.answers !== 'object') exam.answers = {};
+      if (!Array.isArray(exam.flags)) exam.flags = [];
       if (typeof exam.paceTargetSec !== 'number') {
         exam.paceTargetSec = Math.round((exam.totalSec || exam.questions.length * 90) / exam.questions.length);
       }
+      if (typeof exam.remainSec === 'number') exam.remainSec = Math.max(0, exam.remainSec);
       if (typeof exam.elapsedSec !== 'number') {
         exam.elapsedSec = exam.paceTargetSec === 0 ? 0 : Math.max(0, (exam.totalSec || 0) - (exam.remainSec || 0));
       }
@@ -2121,7 +2144,7 @@
         exam.elapsedSec = Math.max(0, exam.totalSec - exam.remainSec);
         if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(Math.max(0, exam.remainSec));
         if (exam.remainSec % 5 === 0) { state.savedExam = exam; safeSave(); }
-        if (exam.remainSec <= 0) submitExam();
+        if (exam.remainSec <= 0) submitExam(true);
       }
       updateExamPaceChip();
     }, 1000);
@@ -2206,8 +2229,9 @@
     renderExamQuestion();
   }
 
-  function submitExam() {
+  function submitExam(fromTimeout = false) {
     if (!exam) return;
+    if (confirmResolver) resolveConfirm(false);
     ensureToday();
     stopExamTimer();
     let correct = 0;
@@ -2266,6 +2290,7 @@
 
     U.beep(state.prefs.sound);
     U.haptic([25, 40, 25], state.prefs.vibrate);
+    if (fromTimeout) U.toast('Tempo esgotado! Simulado entregue e corrigido.');
     U.$('#examActive')?.classList.add('hidden');
     U.$('#examResult')?.classList.remove('hidden');
     if (U.$('#examGrade')) U.$('#examGrade').textContent = grade.toFixed(1).replace('.', ',');
@@ -2357,7 +2382,12 @@
         <div id="examReviewList"></div>
       </div>
     `;
-    document.body.appendChild(el);
+    const lessonModal = U.$('#modalLesson');
+    if (lessonModal && lessonModal.parentNode === document.body) {
+      document.body.insertBefore(el, lessonModal);
+    } else {
+      document.body.appendChild(el);
+    }
     U.$('#btnCloseExamReview', el)?.addEventListener('click', () => U.closeModal('#modalExamReview'));
     el.addEventListener('click', (e) => { if (e.target === el) U.closeModal('#modalExamReview'); });
     U.$('#btnRevAll', el)?.addEventListener('click', () => { reviewFilter = 'all'; renderExamReview(); });
@@ -2371,11 +2401,14 @@
     const listEl = U.$('#examReviewList');
     U.$('#btnRevAll')?.classList.toggle('active', reviewFilter === 'all');
     U.$('#btnRevWrong')?.classList.toggle('active', reviewFilter === 'wrong');
-    const avg = reviewExamData.avgSec != null ? reviewExamData.avgSec : Math.round(reviewExamData.seconds / Math.max(1, reviewExamData.total));
+    const gradeNum = Number(reviewExamData.grade || 0);
+    const avg = reviewExamData.avgSec != null
+      ? reviewExamData.avgSec
+      : Math.round(reviewExamData.seconds / Math.max(1, reviewExamData.total));
     if (sumEl) {
       sumEl.innerHTML = `
         <div class="kpi-row">
-          <div class="kpi"><span class="kpi-lbl">Nota</span><span class="kpi-val gold">${reviewExamData.grade.toFixed(1).replace('.', ',')}</span></div>
+          <div class="kpi"><span class="kpi-lbl">Nota</span><span class="kpi-val gold">${gradeNum.toFixed(1).replace('.', ',')}</span></div>
           <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok">${reviewExamData.correct}/${reviewExamData.total}</span></div>
           <div class="kpi"><span class="kpi-lbl">Tempo</span><span class="kpi-val teal">${U.formatTime(reviewExamData.seconds)}</span></div>
           <div class="kpi"><span class="kpi-lbl">Média/q</span><span class="kpi-val">${avg}s</span></div>
@@ -2405,7 +2438,7 @@
     reviewFilter = 'all';
     ensureExamReviewModal();
     if (U.$('#examReviewKicker')) U.$('#examReviewKicker').textContent = `Realizado em ${U.formatDateBR(h.date)}`;
-    if (U.$('#examReviewTitle')) U.$('#examReviewTitle').textContent = `Simulado • Nota ${h.grade.toFixed(1).replace('.', ',')}`;
+    if (U.$('#examReviewTitle')) U.$('#examReviewTitle').textContent = `Simulado • Nota ${Number(h.grade || 0).toFixed(1).replace('.', ',')}`;
     renderExamReview();
     U.openModal('#modalExamReview');
   }
@@ -2554,6 +2587,7 @@
         histEl.innerHTML = `<p class="muted" style="font-size:0.86rem;">Nenhum simulado entregue ainda.</p>`;
       } else {
         histEl.innerHTML = state.examHistory.map((h, idx) => {
+          const gradeNum = Number(h.grade || 0);
           const canReview = Array.isArray(h.questionIds) && h.questionIds.length > 0;
           const avg = h.avgSec != null ? h.avgSec : Math.round(h.seconds / Math.max(1, h.total));
           return `
@@ -2561,7 +2595,7 @@
               <strong>${U.formatDateBR(h.date)}</strong>
               <span>${h.correct}/${h.total} acertos • ${U.formatTime(h.seconds)} (${avg}s/q)</span>
               <span class="history-row-actions">
-                <span class="chip ${h.grade >= 8 ? 'ok' : h.grade >= 6 ? 'gold' : 'bad'}">Nota ${h.grade.toFixed(1).replace('.', ',')}</span>
+                <span class="chip ${gradeNum >= 8 ? 'ok' : gradeNum >= 6 ? 'gold' : 'bad'}">Nota ${gradeNum.toFixed(1).replace('.', ',')}</span>
                 ${canReview
                   ? `<button type="button" class="btn btn-sm btn-teal" data-rev-exam="${idx}">Revisar</button>`
                   : `<span class="chip" title="Salvo antes da v2.5">Antigo</span>`}
@@ -2608,16 +2642,21 @@
 
   // ==================== BACKUP & COMPARTILHAR ====================
   async function copyBackup() {
+    const prevBackup = state.lastBackupAt;
     if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
-    safeSave();
-    renderBackupStatus();
     const json = S.exportJSON(state);
+    let copied = false;
     try {
       await navigator.clipboard.writeText(json);
+      copied = true;
       U.toast('Backup copiado!');
     } catch (_) {
-      window.prompt('Copie o JSON de backup abaixo:', json);
+      const res = window.prompt('Copie o JSON de backup abaixo:', json);
+      copied = res !== null;
     }
+    if (!copied) state.lastBackupAt = prevBackup;
+    safeSave();
+    renderBackupStatus();
     window.ALTAR_HOJE?.render?.();
   }
 
@@ -2730,7 +2769,6 @@
         const card = U.$('#fcCard');
         const flipped = Boolean(card && card.classList.contains('flipped'));
         if (key === ' ' || key === 'Enter') {
-          // Evita duplo disparo quando o próprio #fcCard está focado
           if (tgt === card) return;
           e.preventDefault(); card?.click(); return;
         }
@@ -3002,7 +3040,7 @@
         });
         if (!ok || !exam) return;
       }
-      submitExam();
+      submitExam(false);
     });
     U.$('#btnGabAll')?.addEventListener('click', () => { gabFilter = 'all'; renderGabarito(); });
     U.$('#btnGabWrong')?.addEventListener('click', () => { gabFilter = 'wrong'; renderGabarito(); });
