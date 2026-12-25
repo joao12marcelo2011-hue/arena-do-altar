@@ -1094,3 +1094,70 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   header, nav, .toast, #updateBar, footer, .btn, .subrail, .modal-backdrop, .ex-tts-player, .ex-hub-bar, .ex-modal-sticky-bar { display: none !important; }
   .card, .gabarito-item { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
 }
+
+/* =====================================================================
+   PATCH v2.4 — Autores & Refs, Gabarito Comentado e Multi-escolha
+   ===================================================================== */
+
+/* Corrige borda lateral grossa "borrada/para fora" no border-radius mobile */
+.gabarito-item {
+  position: relative;
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+  padding-left: 17px;
+}
+.gabarito-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--border-strong);
+}
+.gabarito-item.ok {
+  background: color-mix(in srgb, var(--ok) 6%, var(--surface-2));
+  border-color: var(--ok-border);
+}
+.gabarito-item.ok::before { background: var(--ok); }
+.gabarito-item.bad {
+  background: color-mix(in srgb, var(--bad) 7%, var(--surface-2));
+  border-color: var(--bad-border);
+}
+.gabarito-item.bad::before { background: var(--bad); }
+
+/* Cards de Autores & Refs: faixa âmbar só quando tiver aviso */
+.author-card,
+#authorsTableBody tr {
+  position: relative;
+  overflow: hidden;
+}
+.author-card.has-warning::before,
+#authorsTableBody tr.has-warning::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--warn);
+}
+
+/* Impede que "Bruce, 2010, p. 2026" quebre no meio da pílula */
+#atlas-autores code,
+.inline-ref-pill {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Alternativa correta esquecida na multi-escolha (MS) */
+.opt-btn.correct-missed {
+  background: color-mix(in srgb, var(--ok) 7%, var(--surface-2));
+  border: 1.5px dashed var(--ok-border);
+  opacity: 1;
+}
+.opt-btn.correct-missed .opt-key {
+  background: transparent;
+  color: var(--ok);
+  border: 1.5px solid var(--ok);
+}
