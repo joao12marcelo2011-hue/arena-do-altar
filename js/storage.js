@@ -1,4 +1,4 @@
-/* Arena do Altar v2.4 — Persistência local isolada (arena_do_altar_v1) */
+/* Arena do Altar v2.4.1 — Persistência local isolada (arena_do_altar_v1) */
 (function () {
   'use strict';
 
@@ -85,6 +85,19 @@
     };
   }
 
+  function mergeChapterStats(rawStats) {
+    const clean = {};
+    if (!isPlainObj(rawStats)) return clean;
+    Object.keys(rawStats).forEach((ch) => {
+      const entry = rawStats[ch];
+      if (!isPlainObj(entry)) return;
+      const answered = toNonNegInt(entry.answered, 0);
+      const correct = Math.min(answered, toNonNegInt(entry.correct, 0));
+      clean[ch] = { answered, correct };
+    });
+    return clean;
+  }
+
   function mergeClaimed(rawClaimed, today) {
     const base = {
       lessons: [],
@@ -148,7 +161,7 @@
       readLessons: Array.isArray(raw.readLessons) ? raw.readLessons.slice() : [],
       scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone.slice() : [],
       examHistory: Array.isArray(raw.examHistory) ? raw.examHistory.slice(0, 30) : [],
-      chapterStats: isPlainObj(raw.chapterStats) ? raw.chapterStats : {},
+      chapterStats: mergeChapterStats(raw.chapterStats),
       errors: isPlainObj(raw.errors) ? raw.errors : {},
       srs: isPlainObj(raw.srs) ? raw.srs : {},
       pairBest: isPlainObj(raw.pairBest) ? raw.pairBest : {},
