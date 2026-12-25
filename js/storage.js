@@ -1,4 +1,4 @@
-/* Arena do Altar v1.3 — Persistência local isolada (arena_do_altar_v1) */
+/* Arena do Altar v2.4 — Persistência local isolada (arena_do_altar_v1) */
 (function () {
   'use strict';
 
@@ -47,6 +47,7 @@
       bestStreak: 0,
       totalAnswered: 0,
       totalCorrect: 0,
+      recoveredErrors: 0,
       goalDate: today,
       goalDone: 0,
       readLessons: [],
@@ -133,6 +134,7 @@
       bestStreak: toNonNegInt(raw.bestStreak, 0),
       totalAnswered: toNonNegInt(raw.totalAnswered, 0),
       totalCorrect: toNonNegInt(raw.totalCorrect, 0),
+      recoveredErrors: toNonNegInt(raw.recoveredErrors, 0),
       goalDate: today,
       goalDone: isSameGoalDay ? toNonNegInt(raw.goalDone, 0) : 0,
       readLessons: Array.isArray(raw.readLessons) ? raw.readLessons : [],
