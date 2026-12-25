@@ -567,7 +567,7 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'].forEach((name) => {
-      const panel = U.$(`#tab-${name}`);
+      const panel = U.$('#tab-' + name);
       if (panel) panel.classList.toggle('hidden', name !== tabId);
     });
     if (tabId === 'erros') renderErrorsTab();
@@ -1019,7 +1019,7 @@
   function switchQuizMode(mode) {
     currentQuizMode = mode;
     U.$$('[data-qmode]').forEach((b) => b.classList.toggle('active', b.dataset.qmode === mode));
-    ['mc', 'short', 'flash'].forEach((m) => U.$(`#quizMode-${m}`)?.classList.toggle('hidden', m !== mode));
+    ['mc', 'short', 'flash'].forEach((m) => U.$('#quizMode-' + m)?.classList.toggle('hidden', m !== mode));
 
     const isMc = mode === 'mc';
     U.$('#typeFilter')?.classList.toggle('hidden', !isMc);
@@ -2328,8 +2328,8 @@
     U.$('#btnCloseRef')?.addEventListener('click', () => U.closeModal('#modalRef'));
     U.$('#btnCloseAccount')?.addEventListener('click', () => U.closeModal('#modalAccount'));
     ['modalLesson', 'modalRef', 'modalAccount'].forEach((id) => {
-      U.$(`#${id}`)?.addEventListener('click', (e) => {
-        if (e.target.id === id) U.closeModal(`#${id}`);
+      U.$('#' + id)?.addEventListener('click', (e) => {
+        if (e.target.id === id) U.closeModal('#' + id);
       });
     });
 
@@ -2722,4 +2722,3 @@
     boot();
   }
 })();
-
