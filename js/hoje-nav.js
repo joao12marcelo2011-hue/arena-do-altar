@@ -1,6 +1,10 @@
 /* =====================================================================
-   Arena do Altar v2.3 — Hoje Editorial + 4 Temas + Flashcards + Duelo 60s
+   Arena do Altar v2.3.4 — Hoje Editorial + 4 Temas + Flashcards + Duelo
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
+   Patch v2.3.4:
+     - Unifica toast via ALTAR_UTILS.toast/hideToast (fim dos timers duplos)
+     - Unifica Duelo 60s com ALTAR_EXTRAS.openDuel() (XP + SFX + recorde único)
+     - Expõe window.ALTAR_HOJE e escuta 'altar:duel-updated'
    ===================================================================== */
 (function () {
   'use strict';
@@ -13,6 +17,7 @@
   const DAYS_KEY = 'arena_do_altar_days_v1';
   const THEME_KEY = 'arena_do_altar_theme_v1';
   const BLITZ_BEST_KEY = 'arena_do_altar_blitz_best_v1';
+  const DUEL_BEST_KEY = 'arena_do_altar_duel_best_v1';
   const BLITZ_LAST_KEY = 'hn_blitz_last_first_v1';
   const RING_RADIUS = 38;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
@@ -85,7 +90,6 @@
 
   let ignoringObserver = false;
   let rafQueued = false;
-  let toastTimerId = null;
   let homeSection = null;
   let bottomNav = null;
   let sheetBackdrop = null;
@@ -110,20 +114,18 @@
     return DAILY_VERSES[dayOfYear % DAILY_VERSES.length];
   }
 
+  /* Toast unificado (sem timer concorrente) */
   function showToast(msg) {
-    const el = U.$('#toast');
-    if (!el) return;
-    if (toastTimerId) clearTimeout(toastTimerId);
-    el.textContent = msg;
-    el.classList.add('show');
-    toastTimerId = setTimeout(() => el.classList.remove('show'), 1900);
+    if (typeof U.toast === 'function') {
+      U.toast(msg, 2100);
+    }
   }
   function hideToast() {
-    if (toastTimerId) {
-      clearTimeout(toastTimerId);
-      toastTimerId = null;
+    if (typeof U.hideToast === 'function') {
+      U.hideToast();
+    } else {
+      U.$('#toast')?.classList.remove('show');
     }
-    U.$('#toast')?.classList.remove('show');
   }
 
   function getSavedTheme() {
@@ -144,16 +146,6 @@
     U.$$('[data-hn-theme]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id);
     });
-  }
-
-  function cycleTheme() {
-    if (window.ALTAR_THEME) {
-      window.ALTAR_THEME.cycle();
-      return;
-    }
-    const current = getSavedTheme();
-    const idx = THEMES.findIndex((t) => t.id === current);
-    applyTheme(THEMES[(idx + 1) % THEMES.length].id, true);
   }
 
   function renderSwatchesHtml(currentTheme) {
@@ -181,17 +173,27 @@
   }
 
   function getBlitzBest() {
-    try { return Math.max(0, Number(localStorage.getItem(BLITZ_BEST_KEY)) || 0); }
-    catch (_) { return 0; }
+    if (window.ALTAR_EXTRAS && typeof window.ALTAR_EXTRAS.getDuelBest === 'function') {
+      return window.ALTAR_EXTRAS.getDuelBest();
+    }
+    try {
+      const a = Math.max(0, Number(localStorage.getItem(BLITZ_BEST_KEY)) || 0);
+      const b = Math.max(0, Number(localStorage.getItem(DUEL_BEST_KEY)) || 0);
+      return Math.max(a, b);
+    } catch (_) {
+      return 0;
+    }
   }
   function setBlitzBest(score) {
+    const clean = Math.max(0, Math.floor(Number(score) || 0));
+    if (clean <= getBlitzBest()) return false;
     try {
-      if (score > getBlitzBest()) {
-        localStorage.setItem(BLITZ_BEST_KEY, String(score));
-        return true;
-      }
-    } catch (_) { /* noop */ }
-    return false;
+      localStorage.setItem(BLITZ_BEST_KEY, String(clean));
+      localStorage.setItem(DUEL_BEST_KEY, String(clean));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function loadDays() {
@@ -349,7 +351,16 @@
     U.$(`#chaptersGrid [data-open-lesson="${id}"]`)?.click();
   }
 
-  /* ==================== DUELO RELÂMPAGO (60s) ==================== */
+  /* ==================== DUELO RELÂMPAGO UNIFICADO (60s) ==================== */
+  function startUnifiedDuel() {
+    hideToast();
+    if (window.ALTAR_EXTRAS && typeof window.ALTAR_EXTRAS.openDuel === 'function') {
+      window.ALTAR_EXTRAS.openDuel();
+      return;
+    }
+    startBlitzFallback();
+  }
+
   function stopBlitzTimer() {
     if (blitzTimerId) { clearInterval(blitzTimerId); blitzTimerId = null; }
     if (blitzAdvanceId) { clearTimeout(blitzAdvanceId); blitzAdvanceId = null; }
@@ -370,8 +381,7 @@
     return copy;
   }
 
-  function startBlitz() {
-    hideToast();
+  function startBlitzFallback() {
     const pool = (D.QUESTIONS || []).filter(
       (q) => q && (q.type === 'ME' || q.type === 'VF') &&
         Array.isArray(q.opts) && Array.isArray(q.ans) && q.ans.length === 1
@@ -390,19 +400,10 @@
 
     stopBlitzTimer();
     blitzState = {
-      pool: shuffled,
-      idx: 0,
-      timeLeft: 60,
-      score: 0,
-      correct: 0,
-      wrong: 0,
-      combo: 0,
-      maxCombo: 0,
-      previousBest: getBlitzBest(),
-      brokeRecord: false,
-      locked: false,
-      currentOpts: [],
-      lastCorrectIndices: []
+      pool: shuffled, idx: 0, timeLeft: 60, score: 0,
+      correct: 0, wrong: 0, combo: 0, maxCombo: 0,
+      previousBest: getBlitzBest(), brokeRecord: false,
+      locked: false, currentOpts: [], lastCorrectIndices: []
     };
 
     if (!blitzBackdrop) {
@@ -479,9 +480,7 @@
 
     const comboBadge = blitzState.combo >= 2
       ? `<span class="chip teal">Combo ×${Math.min(4, blitzState.combo)}</span>`
-      : blitzState.combo === 1
-        ? '<span class="chip">1 seguida</span>'
-        : '';
+      : blitzState.combo === 1 ? '<span class="chip">1 seguida</span>' : '';
 
     body.innerHTML = `
       <div class="quiz-head" style="margin-bottom:4px;align-items:center;">
@@ -564,7 +563,7 @@
         <button type="button" class="btn" id="hnBlitzDone">Voltar para Hoje</button>
       </div>
     `;
-    U.$('#hnBlitzAgain', body)?.addEventListener('click', startBlitz);
+    U.$('#hnBlitzAgain', body)?.addEventListener('click', startBlitzFallback);
     U.$('#hnBlitzDone', body)?.addEventListener('click', closeBlitz);
   }
 
@@ -644,7 +643,7 @@
           title: 'Duelo Relâmpago (60s)',
           sub: `Recorde local: ${getBlitzBest()} pts`,
           icon: 'bolt', tone: '', badge: '',
-          run: () => { closeSheet(); startBlitz(); }
+          run: () => { closeSheet(); startUnifiedDuel(); }
         },
         {
           title: 'Caderno de Erros',
@@ -735,9 +734,9 @@
 
   function syncVersionLabels() {
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v2.3 Editorial';
+    if (diag) diag.textContent = 'v2.3.4 Editorial';
     const footerStrong = U.$('.site-footer strong');
-    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.3';
+    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.3.4';
   }
 
   /* ==================== TELA HOJE ==================== */
@@ -958,7 +957,7 @@
       else openAtlasModule('licoes');
     });
     U.$('#hnQuickQuiz', homeSection)?.addEventListener('click', openQuizAll);
-    U.$('#hnBtnBlitz', homeSection)?.addEventListener('click', startBlitz);
+    U.$('#hnBtnBlitz', homeSection)?.addEventListener('click', startUnifiedDuel);
     U.$('#hnQuickErrors', homeSection)?.addEventListener('click', () => openOriginalTab('erros'));
     U.$('#hnQuickExam', homeSection)?.addEventListener('click', () => {
       openOriginalTab('prova');
@@ -979,6 +978,12 @@
       renderHoje();
     });
   }
+
+  window.ALTAR_HOJE = {
+    render: scheduleRender,
+    getBlitzBest,
+    openDuel: startUnifiedDuel
+  };
 
   function mount() {
     const main = U.$('#main-content');
@@ -1090,6 +1095,7 @@
       if (el) kpiObserver.observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
     });
 
+    document.addEventListener('altar:duel-updated', scheduleRender);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleRender(); });
     window.addEventListener('focus', scheduleRender);
     window.addEventListener('load', scheduleRender, { once: true });
