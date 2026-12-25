@@ -1,12 +1,6 @@
 /* =====================================================================
-   Arena do Altar v2.4.2 — Extras & Recursos Consolidado
+   Arena do Altar v2.5 — Extras & Recursos Consolidado
    ===================================================================== */
-
-/* Ajuste do Toast quando o Mini-player TTS está visível no mobile */
-body.ex-tts-visible #toast,
-body.ex-tts-visible .toast {
-  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 78px) !important;
-}
 
 /* Barra Treinos Rápidos (oculta fora de Lições) */
 .ex-hub-bar {
@@ -32,15 +26,38 @@ body.ex-tts-visible .toast {
 body.atlas-non-licoes #exHubBar,
 body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 
-/* Só Pegadinhas */
+/* Só Pegadinhas & Só Favoritas */
 .ex-trap-btn.is-active {
   background: var(--warn-bg);
   border-color: var(--warn-border);
   color: var(--warn);
   font-weight: 700;
 }
+.fav-filter-btn.is-active,
+.btn-fav-q.is-active {
+  background: var(--gold-bg-strong, rgba(232, 201, 106, 0.18));
+  border-color: var(--border-gold, #E8C96A);
+  color: var(--gold-bright, #E8C96A);
+  font-weight: 700;
+}
+.btn-fav-q {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn-fav-q:hover { border-color: var(--border-gold); color: var(--gold-bright); }
 
-/* Recursos v2.4: riscar alternativa, timer por questão, IA, trilha */
+/* Recursos v2.4+: riscar alternativa, timer por questão, IA, trilha */
 .opt-row { display: flex; align-items: stretch; gap: 8px; width: 100%; }
 .opt-row .opt-btn { flex: 1; min-width: 0; }
 .opt-btn.is-eliminated { opacity: 0.48; }
@@ -63,8 +80,184 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 .opt-elim-btn:hover:not(:disabled) { border-color: var(--warn-border); color: var(--text); }
 .opt-elim-btn.is-active { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
 .opt-elim-btn:disabled { opacity: 0.35; cursor: default; }
-.q-timer-chip { font-variant-numeric: tabular-nums; }
+.q-timer-chip { font-variant-numeric: tabular-nums; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
 .ai-help-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Feedback offline estruturado (v2.5) */
+.fb-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.fb-compare-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.fb-compare-item.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.fb-compare-item.is-right { border-color: var(--ok-border); background: var(--ok-bg); }
+.fb-compare-lbl {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+  margin-bottom: 2px;
+  opacity: 0.9;
+}
+.fb-trap-note {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+/* Micro-barra do KPI Meta Hoje (Hero desktop) */
+.kpi-mini-track {
+  width: 100%;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.kpi-mini-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--teal));
+  transition: width 0.35s ease;
+}
+.kpi-mini-fill.is-done { background: var(--ok); }
+
+/* Dica de atalhos de teclado (apenas desktop com mouse) */
+.kb-hint {
+  display: none;
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+.kb-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 0 1px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+@media (pointer: fine) and (min-width: 920px) {
+  .kb-hint { display: block; }
+}
+
+/* Simulado personalizado (v2.5) */
+.exam-custom-box {
+  margin: 12px 0 14px;
+  padding: 12px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.exam-custom-row { display: flex; flex-direction: column; gap: 6px; }
+.exam-custom-lbl {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+  color: var(--muted);
+}
+.exam-custom-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.exam-custom-chips .seg-btn { min-height: 34px; padding: 5px 10px; font-size: 0.78rem; }
+.exam-custom-chips .seg-btn.active {
+  border-color: var(--border-gold);
+  background: var(--gold-bg-strong);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+.exam-avail-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+/* Aviso de backup */
+.backup-status {
+  margin: 0 0 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+.backup-status.is-warn {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--text);
+}
+.backup-status.is-ok {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.hn-backup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.hn-backup-banner strong { display: block; font-size: 0.82rem; }
+.hn-fav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-gold);
+  background: var(--gold-bg);
+  color: var(--gold-bright);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hn-fav-pill:hover { background: var(--gold-bg-strong); }
+
+/* Histórico clicável (v2.5) */
+.history-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.history-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
 
 .hn-trail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
 .hn-trail-step {
@@ -138,7 +331,7 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   z-index: 950;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   max-width: 520px;
   margin-inline: auto;
   padding: 9px 12px;
@@ -161,7 +354,7 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 .ex-tts-btn {
   min-width: 34px;
   height: 32px;
-  padding: 0 9px;
+  padding: 0 10px;
   flex-shrink: 0;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
@@ -172,22 +365,12 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 }
 
 /* Swipe nos flashcards: badges fora do eixo 3D + transições de fly-out */
-.fc-stage {
-  position: relative;
-  overflow-x: clip;
-  overflow-y: visible;
-  perspective: 1100px;
-  padding: 4px 2px 6px;
-}
 #fcCard {
   touch-action: pan-y;
   will-change: transform;
 }
 .fc-swipe-wrap {
   will-change: transform, opacity;
-}
-.fc-swipe-wrap.no-anim {
-  transition: none !important;
 }
 .fc-swipe-wrap.ex-swiping {
   transition: none !important;
@@ -233,7 +416,7 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   border: 1px solid var(--bad-border);
 }
 
-/* Gráfico SVG responsivo de simulados (compatível com .ex-chart-wrap e .ex-chart-card) */
+/* Gráfico SVG responsivo de simulados */
 .ex-chart-wrap,
 .ex-chart-card {
   margin-top: 12px;
@@ -263,7 +446,6 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
   border-radius: 12px;
 }
 .tabernacle-scroll .tabernacle-svg { min-width: 680px; }
