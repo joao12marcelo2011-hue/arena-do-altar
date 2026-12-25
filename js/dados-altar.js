@@ -1,6 +1,6 @@
 /* Arena do Altar v2.6 — Banco Editorial Expandido (100% alinhado aos PDFs oficiais + Estudo à Parte)
  * Fonte: Manual do Vestibular Bíblico 2027 (25º Congresso IEADPE · COUADEPE) + Guia Complementar
- * UTF-8 limpo | Inclui BIBLICAL_REFS (58), KEY_NUMBERS (32), GLOSSARY (36), AUTHORS (19), ALERTS (22) e ESTUDO_APARTE (4)
+ * UTF-8 limpo | Inclui BIBLICAL_REFS (61), KEY_NUMBERS (32), GLOSSARY (36), AUTHORS (19), ALERTS (22) e ESTUDO_APARTE (4)
  */
 (function () {
   'use strict';
@@ -899,7 +899,7 @@
   {
     "titulo": "Capa: “Levíticos” vs. “Levítico”",
     "gravidade": "Editorial",
-    "texto": "A capa e a introdução geral do Manual grafa “Levíticos” (plural), mas a Lição 01 usa “Levítico” (singular)."
+    "texto": "A capa e a introdução geral do Manual grafam “Levíticos” (plural), mas a Lição 01 usa “Levítico” (singular)."
   },
   {
     "titulo": "Sumário oficial: “pág. xx” em L03 e L04",
@@ -1066,7 +1066,10 @@
   "Ml 4.5,6": "Promessa da vinda de Elias, identificada pelo NT com João Batista (Mc 1.2; Mt 11.10,14; 17.11).",
   "Ne 13.6,7": "Volta de Neemias à corte no “ano trinta e dois de Artaxerxes” — base p/ datar Malaquias (433–425 a.C. em 1.3; 432 em 2.1).",
   "1Sm 16.7": "Deus não se agrada apenas do gesto exterior: examina a motivação do coração (Conclusão da L04).",
-  "Sl 139.1,2": "Oração de Davi que encerra a Lição 04: “Senhor, tu me sondaste e me conheces…”"
+  "Sl 139.1,2": "Oração de Davi que encerra a Lição 04: “Senhor, tu me sondaste e me conheces…”",
+  "Ef 2.14": "Tríplice ação da paz de Cristo na oferta pacífica (L02, 2.3): trouxe, anunciou e é a própria paz (junto a Cl 1.20; Ef 2.17).",
+  "Ml 1.1; 2.10-16": "Texto base da L03: Ml 1.1 abre a profecia com massa (“peso, sentença pesada, oráculo”) e Ml 2.10-16 trata da fidelidade à aliança e ao matrimônio (não explicado v. a v. na apostila).",
+  "Ml 3.10-11": "Texto base da L04 (parte das 3 promessas aos dizimistas em Ml 3.10-12): multiplicação (3.10) e proteção contra o devorador (3.11)."
 };
 
   const ESTUDO_APARTE = [
