@@ -1,21 +1,22 @@
 /* =====================================================================
- * Arena do Altar v2.3.4 — Módulo de Extras (100% Offline-First)
- *  - Áudio procedural via Web Audio API (sem arquivos externos)
- *  - Duelo Relâmpago (60 s) unificado com recorde migrado
- *  - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
- *  - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
- *  - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
- *  - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
- *  - Gestos de swipe com fly-out suave no .fc-swipe-wrap (preserva flip 3D)
- *  - Auto-wrap + centralização do Tabernáculo responsivo no mobile
- *  - Gráfico SVG de evolução dos simulados (#tab-plano)
- *  - Gerador de Card de Conquista PNG 1080×1080 via Canvas (paleta unificada)
+ * Arena do Altar v2.4 — Módulo de Extras (100% Offline-First)
+ * - Áudio procedural via Web Audio API (sem arquivos externos)
+ * - Duelo Relâmpago (60 s) unificado com recorde migrado
+ * - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
+ * - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
+ * - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
+ * - Mini-player TTS fixo (esconde em qualquer modal aberto)
+ * - Gestos de swipe com fly-out suave no .fc-swipe-wrap (preserva flip 3D)
+ * - Auto-wrap + centralização do Tabernáculo responsivo no mobile
+ * - Gráfico SVG de evolução dos simulados (#tab-plano)
+ * - Gerador de Card de Conquista PNG 1080×1080 via Canvas (paleta unificada)
  * ===================================================================== */
 (function () {
   'use strict';
 
   if (window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.__loaded) return;
 
+  const APP_VERSION = '2.4';
   const DUEL_BEST_KEY = 'arena_do_altar_duel_best_v1';
   const LEGACY_BLITZ_KEY = 'arena_do_altar_blitz_best_v1';
   const DUEL_LAST_KEY = 'hn_blitz_last_first_v1';
@@ -134,6 +135,14 @@
     return normalized
       .replace(/cabe[cç]alho\s+e\s+reflex[aã]o[:\s-]*/gi, '')
       .replace(/t[oó]pico\s+\d+[:\s-]*/gi, '')
+      .replace(/([a-zA-Zçáéíóúãõ])-\s*\n?\s*([a-zA-Zçáéíóúãõ])/g, '$1$2')
+      .replace(/(\d+)\.(\d+);\s*/g, 'capítulo $1, versículo $2, ')
+      .replace(/\bLv\b/g, 'Levítico')
+      .replace(/\bMl\b/g, 'Malaquias')
+      .replace(/\bDt\b/g, 'Deuteronômio')
+      .replace(/\bJs\b/g, 'Josué')
+      .replace(/\b1\s*Rs\b/g, 'Primeiro Reis')
+      .replace(/\b2\s*Rs\b/g, 'Segundo Reis')
       .replace(/[•▪►▸★✓✕⚠️🔎]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -280,14 +289,15 @@
   function updateTtsUI() {
     const bar = ensureTtsPlayer();
     const listenBtn = U.$('#exStickyTtsBtn');
-    const modalOpen = !U.$('#modalLesson')?.classList.contains('hidden');
+    const anyModalOpen = Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
+    document.body.classList.toggle('modal-open', anyModalOpen);
     if (!ttsActive) {
       bar.classList.add('hidden');
       document.body.classList.remove('ex-tts-visible');
       if (listenBtn) listenBtn.textContent = 'Ouvir';
       return;
     }
-    const showFloating = !modalOpen;
+    const showFloating = !anyModalOpen;
     bar.classList.toggle('hidden', !showFloating);
     document.body.classList.toggle('ex-tts-visible', showFloating);
     if (U.$('#exTtsMeta', bar)) U.$('#exTtsMeta', bar).textContent = `${ttsTitle || 'Lição'} (${Math.min(ttsIndex + 1, ttsQueue.length)}/${ttsQueue.length})`;
@@ -387,7 +397,7 @@
     document.addEventListener('altar:lesson-state', (e) => { syncStickyLessonBtn(e.detail || {}); requestAnimationFrame(updateLessonScrollBar); });
     refs.sheet.addEventListener('scroll', updateLessonScrollBar, { passive: true });
     refs.modal.addEventListener('scroll', updateLessonScrollBar, { passive: true });
-    new MutationObserver(() => {
+    const modalObs = new MutationObserver(() => {
       updateTtsUI();
       if (!refs.modal.classList.contains('hidden')) {
         const inlineBtn = U.$('#modalMarkReadBtn', refs.modal);
@@ -398,7 +408,8 @@
         }
         requestAnimationFrame(updateLessonScrollBar);
       }
-    }).observe(refs.modal, { attributes: true, attributeFilter: ['class'] });
+    });
+    U.$$('.modal-backdrop').forEach((m) => modalObs.observe(m, { attributes: true, attributeFilter: ['class'] }));
   }
 
   // ==================== FILTRO "SÓ PEGADINHAS" (#exTrapBtn) ====================
@@ -495,8 +506,14 @@
     optsEl.innerHTML = order.map((origIdx, dispIdx) => {
       const cls = ['opt-btn'], isRight = q.ans.includes(origIdx), picked = ansState ? ansState.selected.includes(origIdx) : false;
       if (ansState) {
-        if (q.type === 'MS') { if (isRight && picked) cls.push('correct'); else if (picked && !isRight) cls.push('wrong'); else if (isRight && !picked) cls.push('selected'); }
-        else { if (isRight) cls.push('correct'); else if (picked) cls.push('wrong'); }
+        if (q.type === 'MS') {
+          if (isRight && picked) cls.push('correct');
+          else if (picked && !isRight) cls.push('wrong');
+          else if (isRight && !picked) cls.push('correct-missed');
+        } else {
+          if (isRight) cls.push('correct');
+          else if (picked) cls.push('wrong');
+        }
       } else if (q.type === 'MS' && trapPendingMS.has(origIdx)) cls.push('selected');
       const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
       return `<button type="button" class="${cls.join(' ')}" data-torig="${origIdx}"${ansState ? ' disabled' : ''}><span class="opt-key">${keyLbl}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`;
@@ -572,13 +589,17 @@
 
     let startX = 0, startY = 0, lastDx = 0, lockedAxis = null, isFlippedAtStart = false, tracking = false, dragged = false, flying = false;
 
+    const clearBadges = () => {
+      leftBadge.style.opacity = '0';
+      rightBadge.style.opacity = '0';
+    };
+
     const resetVisual = () => {
       wrap.classList.remove('ex-swiping', 'ex-fly-left', 'ex-fly-right');
       wrap.classList.add('ex-snap');
       wrap.style.transform = '';
       wrap.style.opacity = '';
-      leftBadge.style.opacity = '0';
-      rightBadge.style.opacity = '0';
+      clearBadges();
       setTimeout(() => { wrap.classList.remove('ex-snap'); }, 220);
     };
 
@@ -587,11 +608,11 @@
       flying = true;
       wrap.classList.remove('ex-swiping', 'ex-snap');
       wrap.style.transform = '';
-      leftBadge.style.opacity = '0';
-      rightBadge.style.opacity = '0';
+      clearBadges();
       wrap.classList.add(dir > 0 ? 'ex-fly-right' : 'ex-fly-left');
 
       setTimeout(() => {
+        clearBadges();
         if (dir > 0) U.$('#btnFcOk')?.click();
         else U.$('#btnFcFail')?.click();
 
@@ -601,6 +622,7 @@
         wrap.style.opacity = '';
         void wrap.offsetWidth;
         requestAnimationFrame(() => {
+          clearBadges();
           wrap.classList.remove('no-anim');
           flying = false;
         });
@@ -609,6 +631,7 @@
 
     wrap.addEventListener('touchstart', (e) => {
       if (flying || e.touches.length !== 1) return;
+      clearBadges();
       startX = e.touches[0].clientX; startY = e.touches[0].clientY;
       lastDx = 0; lockedAxis = null; dragged = false;
       isFlippedAtStart = card.classList.contains('flipped');
@@ -656,6 +679,11 @@
       tracking = false; lockedAxis = null; lastDx = 0; dragged = false;
       if (!flying) resetVisual();
     }, { passive: true });
+
+    // Garante badges limpos ao usar os botões Errei / Lembrei diretamente
+    ['#btnFcOk', '#btnFcFail', '#btnFcHard'].forEach((sel) => {
+      U.$(sel)?.addEventListener('click', clearBadges);
+    });
   }
 
   // ==================== SESSÃO RÁPIDA (5 MIN) ====================
@@ -717,7 +745,21 @@
       const res = getApp()?.recordQuickAnswer?.(q, ok) || { xpEarned: 0, comboBonus: false };
       qsTotal += 1; if (ok) qsHits += 1; qsXp += res.xpEarned || 0;
       SFX.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
-      U.$$('[data-qsorig]', body).forEach((b) => { const orig = Number(b.dataset.qsorig); b.disabled = true; if (q.ans.includes(orig)) b.classList.add('correct'); else if (sel.includes(orig)) b.classList.add('wrong'); });
+      U.$$('[data-qsorig]', body).forEach((b) => {
+        const orig = Number(b.dataset.qsorig);
+        const isRight = q.ans.includes(orig);
+        const picked = sel.includes(orig);
+        b.disabled = true;
+        b.classList.remove('selected');
+        if (q.type === 'MS') {
+          if (isRight && picked) b.classList.add('correct');
+          else if (picked && !isRight) b.classList.add('wrong');
+          else if (isRight && !picked) b.classList.add('correct-missed');
+        } else {
+          if (isRight) b.classList.add('correct');
+          else if (picked) b.classList.add('wrong');
+        }
+      });
       U.$('#exQsConfirmMS', body)?.classList.add('hidden');
       const fb = U.$('#exQsFb', body); fb.classList.remove('hidden', 'ok', 'bad'); fb.classList.add(ok ? 'ok' : 'bad'); fb.innerHTML = renderMcFeedbackHtml(q, order, sel, ok, res.xpEarned, res.comboBonus);
       U.$('#exQsNextRow', body)?.classList.remove('hidden');
@@ -826,6 +868,8 @@
       card.innerHTML = `<div class="quiz-head" style="align-items:center;margin-bottom:6px;"><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><p class="muted" style="font-size:0.84rem;">Faça seu primeiro simulado para acompanhar o gráfico de notas (0 a 10).</p>`;
       U.$('#exOpenCardPlano', card)?.addEventListener('click', openShareCard); return;
     }
+    const dateCounts = {};
+    hist.forEach((h) => { const key = U.formatDateBR(h.date).slice(0, 5); dateCounts[key] = (dateCounts[key] || 0) + 1; });
     const W = 560, H = 210, padL = 36, padR = 18, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
     const xAt = (i) => (hist.length === 1 ? padL + plotW / 2 : padL + (i / (hist.length - 1)) * plotW);
     const yAt = (g) => padT + plotH - (Math.max(0, Math.min(10, Number(g) || 0)) / 10) * plotH;
@@ -836,9 +880,11 @@
     const pts = hist.map((h, i) => ({ x: xAt(i), y: yAt(h.grade), g: Number(h.grade) || 0, d: h.date }));
     const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const areaPath = hist.length > 1 ? `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${yAt(0).toFixed(1)} L${pts[0].x.toFixed(1)},${yAt(0).toFixed(1)} Z` : '';
-    const dots = pts.map((p) => {
+    const dots = pts.map((p, i) => {
       const color = p.g >= 8 ? 'var(--ok, #22c55e)' : p.g >= 6 ? 'var(--gold, #e5b858)' : 'var(--bad, #ef4444)';
-      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--surface, #0f172a)" stroke-width="2" /><text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text, #f5f1e8)">${p.g.toFixed(1).replace('.', ',')}</text><text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--muted, #94a3b8)">${U.escapeHtml(U.formatDateBR(p.d).slice(0, 5))}</text>`;
+      const dStr = U.formatDateBR(p.d).slice(0, 5);
+      const xLabel = dateCounts[dStr] > 1 ? `S${i + 1}` : dStr;
+      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--surface, #0f172a)" stroke-width="2" /><text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text, #f5f1e8)">${p.g.toFixed(1).replace('.', ',')}</text><text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--muted, #94a3b8)">${U.escapeHtml(xLabel)}</text>`;
     }).join('');
     card.innerHTML = `<div class="quiz-head" style="align-items:center;margin-bottom:8px;"><div><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><span class="chip gold" style="margin-left:6px;">Última: ${U.escapeHtml(String(lastGrade))}</span></div><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><svg class="ex-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução das notas de simulados"><defs><linearGradient id="exEvoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dc4b6" stop-opacity="0.32" /><stop offset="100%" stop-color="#2dc4b6" stop-opacity="0.02" /></linearGradient></defs>${gridLines}${areaPath ? `<path d="${areaPath}" fill="url(#exEvoGrad)" />` : ''}${hist.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--teal, #2dc4b6)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />` : ''}${dots}</svg>`;
     U.$('#exOpenCardPlano', card)?.addEventListener('click', openShareCard);
@@ -886,7 +932,7 @@
       ctx.fillStyle = st.color; ctx.font = '700 42px system-ui, -apple-system, sans-serif'; ctx.fillText(st.value, x + boxW / 2, y + 104, boxW - 28);
     });
     ctx.fillStyle = pal.muted; ctx.font = '500 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.3.4`, 540, 976, 880);
+    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v${APP_VERSION}`, 540, 976, 880);
     return canvas;
   }
   function ensureShareModal() {
@@ -923,7 +969,7 @@
     const studyTab = U.$('#tab-estudo');
     if (studyTab && !U.$('#exHubBar')) {
       const bar = document.createElement('div'); bar.id = 'exHubBar'; bar.className = 'ex-hub-bar';
-      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.3.4</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
+      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v${APP_VERSION}</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
       studyTab.insertBefore(bar, studyTab.firstChild);
       U.$('#exBtnQuick5', bar)?.addEventListener('click', openQuickSession);
       U.$('#exBtnDuel60', bar)?.addEventListener('click', openDuel);
@@ -951,7 +997,7 @@
   }
 
   window.ALTAR_EXTRAS = {
-    __loaded: true, version: '2.3.4',
+    __loaded: true, version: APP_VERSION,
     openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard, setTrapMode, renderExamChart
   };
 
