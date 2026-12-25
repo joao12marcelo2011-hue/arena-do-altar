@@ -3,11 +3,11 @@
   'use strict';
 
   const U = window.ALTAR_UTILS;
-  const D = window.ALTAR_DATA;
+  const D = window.ALTAR_DATA || {};
+  if (!U) return;
 
   const TTS_POS_KEY = 'arena_do_altar_tts_pos_v1';
   const TTS_PREFS_KEY = 'arena_do_altar_tts_prefs_v1';
-  const ALLOWED_RATES = [0.85, 1, 1.2, 1.4];
 
   const LIVROS_TTS = {
     'Gn': 'Gênesis', 'Êx': 'Êxodo', 'Ex': 'Êxodo', 'Lv': 'Levítico',
@@ -15,25 +15,31 @@
     '1Sm': 'Primeiro Samuel', '2Sm': 'Segundo Samuel',
     '1Rs': 'Primeiro Reis', '2Rs': 'Segundo Reis',
     '1Cr': 'Primeiro Crônicas', '2Cr': 'Segundo Crônicas',
-    'Ed': 'Esdras', 'Ne': 'Neemias', 'Jó': 'Jó',
-    'Sl': 'Salmos', 'Ec': 'Eclesiastes', 'Is': 'Isaías', 'Dn': 'Daniel',
-    'Os': 'Oséias', 'Am': 'Amós', 'Mq': 'Miqueias',
-    'Hc': 'Habacuque', 'Zc': 'Zacarias', 'Ml': 'Malaquias',
-    'Mt': 'Mateus', 'Mc': 'Marcos', 'Lc': 'Lucas', 'Jo': 'João', 'At': 'Atos',
-    'Rm': 'Romanos', '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
-    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses', 'Cl': 'Colossenses',
-    'Hb': 'Hebreus', '1Pe': 'Primeira Pedro', 'Ap': 'Apocalipse'
+    'Ed': 'Esdras', 'Ne': 'Neemias', 'Jó': 'Jó', 'Sl': 'Salmos',
+    'Ec': 'Eclesiastes', 'Is': 'Isaías', 'Dn': 'Daniel',
+    'Os': 'Oséias', 'Am': 'Amós', 'Mq': 'Miqueias', 'Hc': 'Habacuque',
+    'Zc': 'Zacarias', 'Ml': 'Malaquias',
+    'Mt': 'Mateus', 'Mc': 'Marcos', 'Lc': 'Lucas', 'Jo': 'João',
+    'At': 'Atos', 'Rm': 'Romanos',
+    '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
+    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses',
+    'Cl': 'Colossenses', 'Hb': 'Hebreus', '1Pe': 'Primeira Pedro',
+    'Ap': 'Apocalipse'
   };
 
   const SIG_PATTERN = Object.keys(LIVROS_TTS)
     .sort((a, b) => b.length - a.length)
     .join('|');
-  const RE_PRE = '(^|[^\\p{L}\\p{N}_])';
-  const RE_CAP_VERS_DOT = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)\\.(\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
-  const RE_CAP_VERS_RANGE = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)[–-](\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
-  const RE_CAP_VERS = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
-  const RE_CAP_RANGE = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)[–-](\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
-  const RE_WORD_CHAR = /[\p{L}\p{N}_]/u;
+
+  // Fronteira segura para siglas com acento (Êx, Jó) em qualquer WebView/navegador
+  const PRE = '(^|[^A-Za-zÀ-ÿ0-9])';
+  const RE_CAP_VERS_DOUBLE_DOT = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)\\.(\\d+)\\.(\\d+)(?![0-9])', 'g');
+  const RE_CAP_VERS_MULTI_DASH = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)\\.(\\d+)[–-](\\d+)[–-](\\d+)(?![0-9])', 'g');
+  const RE_CAP_VERS_RANGE = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)\\.(\\d+)[–-](\\d+)(?:,(\\d+))?(?![0-9])', 'g');
+  const RE_CAP_VERS_LIST = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)\\.(\\d+),(\\d+)(?![0-9])', 'g');
+  const RE_CAP_VERS = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)\\.(\\d+)(?![0-9])', 'g');
+  const RE_CAP_RANGE = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)[–-](\\d+)(?![0-9])', 'g');
+  const RE_CAP_ONLY = new RegExp(PRE + '(' + SIG_PATTERN + ')\\s+(\\d+)(?![0-9]|\\.[0-9]|[–-][0-9])', 'g');
 
   let library = [];
   let loaded = false;
@@ -47,35 +53,27 @@
   let currentVoiceName = '';
   let voices = [];
   let restartTimer = null;
-  let lastPosSavedAt = 0;
 
   function loadJson(key, fallback) {
     try {
       const raw = JSON.parse(localStorage.getItem(key) || 'null');
-      return raw && typeof raw === 'object' ? raw : fallback;
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : fallback;
     } catch (_) {
       return fallback;
     }
   }
+
   function saveJson(key, data) {
     try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) { /* noop */ }
   }
 
-  function snapRate(val) {
-    const num = Number(val);
-    if (!Number.isFinite(num)) return 1;
-    let best = ALLOWED_RATES[0];
-    for (const r of ALLOWED_RATES) {
-      if (Math.abs(r - num) < Math.abs(best - num)) best = r;
-    }
-    return best;
-  }
-
   function loadTtsPrefs() {
     const p = loadJson(TTS_PREFS_KEY, {});
-    currentRate = snapRate(p.rate);
+    const r = Number(p.rate);
+    if (Number.isFinite(r) && r >= 0.7 && r <= 1.8) currentRate = r;
     if (typeof p.voiceName === 'string') currentVoiceName = p.voiceName;
   }
+
   function saveTtsPrefs() {
     saveJson(TTS_PREFS_KEY, { rate: currentRate, voiceName: currentVoiceName });
   }
@@ -91,19 +89,18 @@
       updatedAt: Number(entry.updatedAt) || 0
     };
   }
-  function savePos(id, idx, charOffset = 0, force = false) {
+
+  function savePos(id, idx, charOffset = 0) {
     if (!id) return;
-    const now = Date.now();
-    if (!force && now - lastPosSavedAt < 350) return;
-    lastPosSavedAt = now;
     const map = loadJson(TTS_POS_KEY, {});
     map[id] = {
       idx: Math.max(0, Math.floor(idx)),
       charOffset: Math.max(0, Math.floor(charOffset)),
-      updatedAt: now
+      updatedAt: Date.now()
     };
     saveJson(TTS_POS_KEY, map);
   }
+
   function clearPos(id) {
     if (!id) return;
     const map = loadJson(TTS_POS_KEY, {});
@@ -117,30 +114,57 @@
 
   function normalizarParaTTS(texto) {
     let t = String(texto || '')
+      // Remove rótulos editoriais no início do parágrafo
       .replace(/^\s*cabe[cç]alho(?:\s+e\s+reflex[aã]o)?(?:\s*\([^)]*\))?\s*[:—–-]\s*/i, '')
-      .replace(/^\s*objetivos?\s*[:—–-]\s*/i, '');
+      .replace(/^\s*objetivos?\s*[:—–-]\s*/i, '')
+      // Remove reticências entre colchetes e ícones/mojibake que atrapalham a voz
+      .replace(/\[\s*(?:…|\.\.\.)\s*\]/g, '')
+      .replace(/\u00f0\u009f\u0094\u008e/g, '')
+      .replace(/\uD83D\uDD0E|\u26A0\uFE0F?/g, '');
 
-    t = t.replace(RE_CAP_VERS_DOT, (_, pre, sig, cap, v1, v2) =>
+    t = t.replace(RE_CAP_VERS_DOUBLE_DOT, (_, pre, sig, cap, v1, v2) =>
       `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
-    t = t.replace(RE_CAP_VERS_RANGE, (_, pre, sig, cap, v1, v2) =>
-      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
+    t = t.replace(RE_CAP_VERS_MULTI_DASH, (_, pre, sig, cap, v1, v2, v3) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1}, ${v2} e ${v3}`);
+    t = t.replace(RE_CAP_VERS_RANGE, (_, pre, sig, cap, v1, v2, vExtra) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}${vExtra ? ` e ${vExtra}` : ''}`);
+    t = t.replace(RE_CAP_VERS_LIST, (_, pre, sig, cap, v1, v2) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} e ${v2}`);
     t = t.replace(RE_CAP_VERS, (_, pre, sig, cap, v) =>
       `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículo ${v}`);
     t = t.replace(RE_CAP_RANGE, (_, pre, sig, c1, c2) =>
       `${pre}${LIVROS_TTS[sig] || sig}, capítulos ${c1} a ${c2}`);
+    t = t.replace(RE_CAP_ONLY, (_, pre, sig, cap) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}`);
 
     return t
-      .replace(/(^|[^\p{L}])a\.C\./giu, '$1antes de Cristo')
-      .replace(/(^|[^\p{L}])d\.C\./giu, '$1depois de Cristo')
-      .replace(/(,\s*)s\/?d\b/gi, '$1sem data')
+      .replace(/\ba\.C\./gi, 'antes de Cristo')
+      .replace(/\bd\.C\./gi, 'depois de Cristo')
+      .replace(/\bs\/d\b/gi, 'sem data')
+      .replace(/,\s*sd(?=[,.)\s]|$)/gi, ', sem data')
+      .replace(/\bL0?([1-4])\s*×\s*L0?([1-4])\b/g, (_, a, b) => `Lição ${Number(a)} versus Lição ${Number(b)}`)
+      .replace(/\bL0?([1-4])\b/g, (_, n) => `Lição ${Number(n)}`)
+      .replace(/(\d+)\s*×/g, '$1 vezes')
+      .replace(/≈\s*/g, 'cerca de ')
+      .replace(/§\s*(\d+)/g, 'parágrafo $1')
+      .replace(/\s*→\s*/g, ', para ')
       .replace(/\bNT\b/g, 'Novo Testamento')
       .replace(/\bAT\b/g, 'Antigo Testamento')
       .replace(/\bARC\b/g, 'Almeida Revista e Corrigida')
       .replace(/\bACF\b/g, 'Almeida Corrigida Fiel')
-      .replace(/\bpp?\.\s*(\d+)(?:[–-](\d+))?/gi, (_, p1, p2) =>
-        p2 ? `páginas ${p1} a ${p2}` : `página ${p1}`)
-      .replace(/\bvv?\.\s*(\d+)/gi, 'versículo $1')
-      .replace(/\bcf\.\s*/gi, 'confira ');
+      .replace(/\bNVI\b/g, 'Nova Versão Internacional')
+      .replace(/\bpt-BR\b/gi, 'português do Brasil')
+      .replace(/\bTTS\b/g, 'leitura por voz')
+      .replace(/\bpp?\.\s*(\d+)(?:\s*[–-]\s*(\d+))?/gi, (_, p1, p2) =>
+        (p2 ? `páginas ${p1} a ${p2}` : `página ${p1}`))
+      .replace(/\bvv?\.\s*(\d+)(?:\s*[–-]\s*(\d+))?/gi, (_, v1, v2) =>
+        (v2 ? `versículos ${v1} a ${v2}` : `versículo ${v1}`))
+      .replace(/\bcaps?\.\s*(\d+)(?:\s*[–-]\s*(\d+))?/gi, (_, c1, c2) =>
+        (c2 ? `capítulos ${c1} a ${c2}` : `capítulo ${c1}`))
+      .replace(/\bcf\.\s*/gi, 'confira ')
+      .replace(/\bobs\.:?\s*/gi, 'observação: ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
   }
 
   function formatTextForTts(text) {
@@ -156,9 +180,8 @@
       .replace(/\bPorneia\b/gi, 'Pornéia')
       .replace(/\bArtaxerxes\b/gi, 'Artachércis')
       .replace(/\bLongímano\b/gi, 'Lonjímano')
-      .replace(/\bElissen\b/gi, 'Élissen')
-      .replace(/\bChamplin\b/gi, 'Châmplin')
-      .replace(/\bCOUADEPE\b/g, 'Couadépe');
+      .replace(/\bCOUADEPE\b/g, 'Couadépe')
+      .replace(/\bIEADPE\b/g, 'Ieadépe');
   }
 
   function formatVoiceLabel(v) {
@@ -196,12 +219,6 @@
 
   function clearRestartTimer() {
     if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
-  }
-
-  function stopExternalTts() {
-    if (window.ALTAR_TTS && typeof window.ALTAR_TTS.stop === 'function' && window.ALTAR_TTS.isPlaying?.()) {
-      try { window.ALTAR_TTS.stop(); } catch (_) { /* noop */ }
-    }
   }
 
   function highlightBlock(idx, shouldScroll = true) {
@@ -252,7 +269,7 @@
       clearPos(activeItemId);
       highlightBlock(-1, false);
     } else if (activeItemId && activeBlocks.length) {
-      savePos(activeItemId, activeIdx, activeCharOffset, true);
+      savePos(activeItemId, activeIdx, activeCharOffset);
     }
     const st = U.$('#ttsStatus');
     if (st && statusMsg) st.textContent = statusMsg;
@@ -264,22 +281,13 @@
     clearRestartTimer();
     isSpeaking = false;
     isPaused = true;
-    savePos(activeItemId, activeIdx, activeCharOffset, true);
+    savePos(activeItemId, activeIdx, activeCharOffset);
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
     }
     const st = U.$('#ttsStatus');
     if (st) st.textContent = `Pausado e salvo no parágrafo ${activeIdx + 1} de ${activeBlocks.length}.`;
     updateTtsControls();
-  }
-
-  function safeWordOffset(text, rawOffset) {
-    if (rawOffset <= 0 || rawOffset >= text.length - 2) return 0;
-    let pos = rawOffset;
-    if (RE_WORD_CHAR.test(text[pos - 1] || '') && RE_WORD_CHAR.test(text[pos] || '')) {
-      while (pos > 0 && RE_WORD_CHAR.test(text[pos - 1])) pos -= 1;
-    }
-    return pos;
   }
 
   function speakFrom(idx, reason = '', startOffset = 0) {
@@ -289,13 +297,18 @@
     }
     if (!activeBlocks.length) return;
     clearRestartTimer();
-    stopExternalTts();
+
+    // Evita sobreposição caso o mini-player de lições (extras-v23.js) esteja falando
+    if (window.ALTAR_TTS && typeof window.ALTAR_TTS.isPlaying === 'function' && window.ALTAR_TTS.isPlaying()) {
+      try { window.ALTAR_TTS.stop(); } catch (_) { /* noop */ }
+    }
+
     try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
     loadVoices();
 
     activeIdx = Math.max(0, Math.min(activeBlocks.length - 1, idx));
     activeCharOffset = Math.max(0, Math.floor(startOffset));
-    savePos(activeItemId, activeIdx, activeCharOffset, true);
+    savePos(activeItemId, activeIdx, activeCharOffset);
 
     isSpeaking = true;
     isPaused = false;
@@ -309,20 +322,28 @@
         return;
       }
 
-      highlightBlock(activeIdx, true);
-      updateTtsControls();
-
       const fullFormatted = formatTextForTts(activeBlocks[activeIdx]);
-      const baseOffset = safeWordOffset(fullFormatted, activeCharOffset);
-      activeCharOffset = baseOffset;
-      savePos(activeItemId, activeIdx, activeCharOffset, true);
-      const chunk = fullFormatted.slice(baseOffset).trim();
-
-      if (!chunk) {
+      if (!fullFormatted) {
         activeIdx += 1;
         activeCharOffset = 0;
         playStep();
         return;
+      }
+
+      highlightBlock(activeIdx, true);
+      updateTtsControls();
+      savePos(activeItemId, activeIdx, activeCharOffset);
+
+      const baseOffset = Math.min(activeCharOffset, Math.max(0, fullFormatted.length - 1));
+      let chunk = fullFormatted.slice(baseOffset);
+      let chunkStart = baseOffset;
+      // Ajusta para não começar no meio de uma palavra e mantém o índice real de retomada
+      if (baseOffset > 0 && /[A-Za-zÀ-ÿ0-9]/.test(fullFormatted[baseOffset - 1] || '')) {
+        const nextSpace = chunk.indexOf(' ');
+        if (nextSpace >= 0 && nextSpace < 24) {
+          chunkStart = baseOffset + nextSpace + 1;
+          chunk = fullFormatted.slice(chunkStart);
+        }
       }
 
       const st = U.$('#ttsStatus');
@@ -337,7 +358,7 @@
       const v = voices.find((item) => item.name === currentVoiceName);
       if (v) {
         utter.voice = v;
-        utter.lang = normalizeLang(v.lang) === 'pt-br' ? 'pt-BR' : v.lang.replace(/_/g, '-');
+        utter.lang = normalizeLang(v.lang) === 'pt-br' ? 'pt-BR' : String(v.lang).replace(/_/g, '-');
       } else {
         utter.lang = 'pt-BR';
       }
@@ -346,8 +367,8 @@
       utter.onboundary = (ev) => {
         if (!isSpeaking) return;
         if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
-          activeCharOffset = baseOffset + ev.charIndex;
-          savePos(activeItemId, activeIdx, activeCharOffset, false);
+          activeCharOffset = chunkStart + ev.charIndex;
+          savePos(activeItemId, activeIdx, activeCharOffset);
         }
       };
 
@@ -355,7 +376,7 @@
         if (!isSpeaking) return;
         activeIdx += 1;
         activeCharOffset = 0;
-        savePos(activeItemId, activeIdx, 0, true);
+        savePos(activeItemId, activeIdx, 0);
         playStep();
       };
 
@@ -363,7 +384,7 @@
         if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
         isSpeaking = false;
         isPaused = false;
-        savePos(activeItemId, activeIdx, activeCharOffset, true);
+        savePos(activeItemId, activeIdx, activeCharOffset);
         if (st) st.textContent = 'Não foi possível reproduzir este trecho.';
         updateTtsControls();
       };
@@ -390,7 +411,7 @@
 
   function openStudyReader(item) {
     loadTtsPrefs();
-    stopExternalTts();
+    // Pausa o anterior mantendo o progresso salvo no localStorage
     if (activeItemId && (isSpeaking || isPaused)) stopTts('', false);
 
     activeItemId = item.id;
@@ -468,7 +489,7 @@
       renderLibrary();
     });
     U.$('#ttsRateSelect')?.addEventListener('change', (e) => {
-      currentRate = snapRate(e.target.value);
+      currentRate = Number(e.target.value) || 1;
       saveTtsPrefs();
       scheduleRestart(`Velocidade ${currentRate}×`);
     });
@@ -544,6 +565,7 @@
   }
 
   function closeModalPreservingProgress() {
+    // Salva posição em vez de zerar
     stopTts('Progresso salvo.', false);
     U.closeModal('#modalStudyText');
     renderLibrary();
@@ -557,7 +579,8 @@
       const resp = await fetch('./data/midia-altar.json', { cache: 'no-cache' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
-      library = Array.isArray(data.licoes) ? data.licoes : [];
+      const parsed = data && Array.isArray(data.licoes) ? data.licoes : [];
+      library = parsed.length ? parsed : (Array.isArray(D.LESSONS) ? D.LESSONS : []);
     } catch (_) {
       library = Array.isArray(D.LESSONS) ? D.LESSONS : [];
     }
@@ -587,11 +610,18 @@
   window.ALTAR_MIDIA = {
     init,
     renderLibrary,
+    normalizarParaTTS,
     formatTextForTts,
+    // Mantém o ponto salvo quando outro módulo interrompe o TTS
     stopTts: () => {
       stopTts('Progresso salvo.', false);
       renderLibrary();
     }
   };
-  document.addEventListener('DOMContentLoaded', init);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
