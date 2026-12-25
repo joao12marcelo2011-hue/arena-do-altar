@@ -169,14 +169,13 @@
     }
   ];
 
+  // ==================== RESPOSTAS CURTAS (4 base + 40 extras = 44) ====================
   const SHORT_ANSWERS = [
     { id: 'SX101', ch: 'L1', q: 'Qual é o livro da Bíblia citado em Hb 7.11 como “sacerdócio ______”?', accepted: ['levitico'], hint: 'Nome do próprio livro estudado.', exp: '“Sacerdócio levítico” (Hb 7.11).' },
     { id: 'SX201', ch: 'L2', q: 'Que profeta citado por engano na L02 não possui o versículo 4.15?', accepted: ['amos', 'am'], hint: 'Vai apenas até o capítulo 4, versículo 13.', exp: 'Amós (Am 4.15 não existe).' },
     { id: 'SX301', ch: 'L3', q: 'Em que ano (a.C.) Neemias volta à Pérsia segundo o item 2.1 da L03?', accepted: ['432', '432 ac', '432 a c'], hint: 'Um ano antes de 433.', exp: '432 a.C. (em 1.3 a ausência é datada em 433–425 a.C.).' },
-    { id: 'SX401', ch: 'L4', q: 'Qual é o número da PÁGINA de F. F. Bruce (2010) citado na Lição 04?', accepted: ['2026'], hint: 'Parece um ano recente!', exp: 'Página 2026 (2010 é o ano da obra).' }
-    // ==================== RESPOSTAS CURTAS EXTRAS (+40: 10 por lição) ====================
-  // Cole dentro do array SHORT_ANSWERS de js/questoes-extras.js (após SX401, com vírgula!)
-  const SHORT_ANSWERS_LOTE_EXTRA = [
+    { id: 'SX401', ch: 'L4', q: 'Qual é o número da PÁGINA de F. F. Bruce (2010) citado na Lição 04?', accepted: ['2026'], hint: 'Parece um ano recente!', exp: 'Página 2026 (2010 é o ano da obra).' },
+
     // Lição 01 (SX102–SX111)
     { id: 'SX102', ch: 'L1', q: 'Qual é o texto base (referência) da Lição 01?', accepted: ['lv 27 28 34', 'lv 27.28-34', 'levitico 27 28 34', '27 28 34'], hint: 'Capítulo 27 de Levítico (ex.: Lv 27.28-34).', exp: 'Lv 27.28-34 (cabeçalho da Lição 01).' },
     { id: 'SX103', ch: 'L1', q: 'Aproximadamente quantas vezes Levítico é citado no Novo Testamento?', accepted: ['40', '40 vezes', 'cerca de 40', 'cerca de 40 vezes'], hint: 'Número redondo entre 35 e 45.', exp: 'Cerca de 40 vezes (L01, item 1.5).' },
@@ -226,14 +225,13 @@
     { id: 'SX411', ch: 'L4', q: 'Em qual referência da Conclusão da L04 diz-se que Deus examina a motivação do coração?', accepted: ['1sm 16 7', '1 sm 16 7', '1sm 16.7', '1 samuel 16 7', '1samuel 16 7'], hint: 'Primeiro livro de Samuel (ex.: 1Sm 16.7).', exp: '1Sm 16.7 (oração de Davi: Sl 139.1,2).' }
   ];
 
+  // ==================== FLASHCARDS (4 base + 40 extras = 44) ====================
   const FLASHCARDS = [
     { id: 'FX101', ch: 'L1', front: 'Lv 19.18 × Lc 10.27 (alerta)', back: 'A apostila diz que Jesus citou Lv 19.18; fora da apostila, em Lc 10.27 quem fala é um doutor da lei.' },
     { id: 'FX201', ch: 'L2', front: 'Erros de ref. na L02 🔎', back: 'Am 4.15 não existe (vai ao v. 13) • Jo 1.1-32 provavelmente queria indicar Jo 1.32.' },
     { id: 'FX301', ch: 'L3', front: 'Tradição sobre Malaquias (Moody)', back: 'Integrava a Grande Sinagoga e era levita de Sufa de Zebulom (não está no texto bíblico).' },
-    { id: 'FX401', ch: 'L4', front: '3 erros de Ml 1.6-7', back: 'Conveniência (mesquinhez) • Negligência (modo) • Completa desobediência (própria maneira).' }
-    // ==================== FLASHCARDS EXTRAS (+40: 10 por lição) ====================
-  // Cole dentro do array FLASHCARDS de js/questoes-extras.js (após FX401, com vírgula!)
-  const FLASHCARDS_LOTE_EXTRA = [
+    { id: 'FX401', ch: 'L4', front: '3 erros de Ml 1.6-7', back: 'Conveniência (mesquinhez) • Negligência (modo) • Completa desobediência (própria maneira).' },
+
     // Lição 01 (FX102–FX111)
     { id: 'FX102', ch: 'L1', front: 'Relação Gênesis → Êxodo → Levítico (Beacon, 2006, p. 254)', back: 'Gênesis: chamado de Abraão e aliança. Êxodo: libertação do Egito, Sinai, leis e Tabernáculo. Levítico: manual dos sacerdotes e do povo para uma adoração eficaz e aceitável.' },
     { id: 'FX103', ch: 'L1', front: 'Objetivos da Lição 01 × alerta editorial', back: 'Os objetivos citam canonicidade, gênero literário, autoria e data, razão do livro e manual do sacerdote — porém o texto da apostila não desenvolve canonicidade nem gênero literário.' },
@@ -292,7 +290,8 @@
         ['Levítico (L02)', '“Evangelho do AT”'],
         ['Ageu e Zacarias', 'Motivaram a reconstrução do templo'],
         ['Cl 3.17 (não Fp 3.17)', 'Tudo em nome de Cristo'],
-        ['Bruce, 2010, p. 2026', '2026 é a página (não o ano!)']      ]
+        ['Bruce, 2010, p. 2026', '2026 é a página (não o ano!)']
+      ]
     }
   ];
 
