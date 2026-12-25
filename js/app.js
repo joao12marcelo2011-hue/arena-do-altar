@@ -201,7 +201,7 @@
     okBtn.classList.toggle('btn-danger', Boolean(danger));
     okBtn.classList.toggle('btn-primary', !danger);
     U.openModal('#modalConfirm');
-    setTimeout(() => okBtn.focus(), 20);
+    setTimeout(() => { if (confirmResolver) okBtn.focus(); }, 20);
     return new Promise((resolve) => {
       confirmResolver = resolve;
     });
@@ -300,7 +300,7 @@
     if (!q) return '';
     if ((q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length) {
       const letters = ['A', 'B', 'C', 'D', 'E'];
-      const lines = q.opts.map((opt, i) => `${letters[i]}) ${opt}`);
+      const lines = q.opts.map((opt, i) => `${letters[i] || i + 1}) ${opt}`);
       return `${q.q}\n\n${lines.join('\n')}`;
     }
     return q.q;
@@ -913,7 +913,7 @@
   function getOptionOrder(qObj, useShuffle) {
     if (!mcOptionOrder[qObj.id]) {
       const idxs = qObj.opts.map((_, i) => i);
-      mcOptionOrder[qObj.id] = (useShuffle && qObj.type !== 'VF') ? U.shuffle(idxs) : idxs;
+      mcOptionOrder[qObj.id] = (useShuffle && qObj.type !== 'VF') ? U.shuffle(idxs.slice()) : idxs;
     }
     return mcOptionOrder[qObj.id];
   }
@@ -928,7 +928,7 @@
       return true;
     });
     if (doShuffle) {
-      list = U.shuffle(list);
+      list = U.shuffle(list.slice());
       mcOptionOrder = {};
     }
     mcQueue = list;
@@ -1048,9 +1048,11 @@
           cls.push('selected');
         }
 
+        const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
+
         return `
           <button type="button" class="${cls.join(' ')}" style="${inlineStyle}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
-            <span class="opt-key">${letters[dispIdx]}</span>
+            <span class="opt-key">${keyLbl}</span>
             <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
             ${tagHtml}
           </button>
@@ -1084,7 +1086,10 @@
           : `+${ansState.xpEarned || 0} XP`;
         let msSummary = '';
         if (q.type === 'MS') {
-          const dispOf = (origIdx) => letters[order.indexOf(origIdx)] || '?';
+          const dispOf = (origIdx) => {
+            const pos = order.indexOf(origIdx);
+            return pos >= 0 ? (letters[pos] || String(pos + 1)) : '?';
+          };
           const pickedLetters = ansState.selected.map(dispOf).sort().join(', ') || 'nenhuma';
           const correctLetters = q.ans.map(dispOf).sort().join(', ');
           msSummary = `<div style="font-size:0.84rem;margin:4px 0 6px;opacity:0.95;"><strong>Você marcou:</strong> ${pickedLetters} &nbsp;•&nbsp; <strong>Corretas:</strong> ${correctLetters}</div>`;
@@ -1116,7 +1121,7 @@
   function rebuildShortQueue(doShuffle = false) {
     const ch = U.$('#chapterFilter')?.value || 'all';
     const list = D.SHORT_ANSWERS.filter((s) => ch === 'all' || s.ch === ch);
-    shortQueue = doShuffle ? U.shuffle(list) : list;
+    shortQueue = doShuffle ? U.shuffle(list.slice()) : list;
     shortIdx = 0;
   }
 
@@ -1226,7 +1231,7 @@
     const today = U.todayKey();
     const filtered = base.filter((c) => ch === 'all' || c.ch === ch);
     fcQueue = doShuffle
-      ? U.shuffle(filtered)
+      ? U.shuffle(filtered.slice())
       : filtered.sort((a, b) => {
           const da = (state.srs[a.id]?.due || today) <= today ? 0 : 1;
           const db = (state.srs[b.id]?.due || today) <= today ? 0 : 1;
@@ -1473,7 +1478,7 @@
     chronoRound = (idx + D.CHRONO_ROUNDS.length) % D.CHRONO_ROUNDS.length;
     const round = D.CHRONO_ROUNDS[chronoRound];
     const base = round.items.map((txt, orig) => ({ orig, txt }));
-    chronoOrder = doShuffle ? U.shuffle(base) : base;
+    chronoOrder = doShuffle ? U.shuffle(base.slice()) : base;
     if (U.$('#chronoRoundLabel')) U.$('#chronoRoundLabel').textContent = `Rodada ${chronoRound + 1} / ${D.CHRONO_ROUNDS.length}`;
     if (U.$('#chronoTitle')) U.$('#chronoTitle').textContent = round.title;
     U.$('#chronoFeedback')?.classList.add('hidden');
@@ -1563,11 +1568,11 @@
     if (saved && Array.isArray(saved.questions) && saved.questions.length) {
       exam = saved;
     } else {
-      const qs = U.shuffle(D.QUESTIONS).slice(0, Math.min(examLen, D.QUESTIONS.length));
+      const qs = U.shuffle(D.QUESTIONS.slice()).slice(0, Math.min(examLen, D.QUESTIONS.length));
       const orders = {};
       qs.forEach((q) => {
         const idxs = q.opts.map((_, i) => i);
-        orders[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs);
+        orders[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
       });
       const totalSec = qs.length * 90;
       exam = { questions: qs, optOrders: orders, answers: {}, flags: [], cur: 0, remainSec: totalSec, totalSec };
@@ -1622,12 +1627,15 @@
 
     const opts = U.$('#examQOpts');
     if (opts) {
-      opts.innerHTML = order.map((origIdx, dispIdx) => `
+      opts.innerHTML = order.map((origIdx, dispIdx) => {
+        const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
+        return `
         <button type="button" class="opt-btn${chosen.includes(origIdx) ? ' selected' : ''}" data-eorig="${origIdx}">
-          <span class="opt-key">${letters[dispIdx]}</span>
+          <span class="opt-key">${keyLbl}</span>
           <span>${U.escapeHtml(q.opts[origIdx])}</span>
         </button>
-      `).join('');
+      `;
+      }).join('');
       U.$$('[data-eorig]', opts).forEach((btn) => {
         btn.addEventListener('click', () => {
           const orig = Number(btn.dataset.eorig);
