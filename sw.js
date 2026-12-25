@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v2.5 — Service Worker Offline-First
+ * Arena do Altar v2.6 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v2.5.2-20261225';
+const SW_VERSION = 'arena-do-altar-v2.6-20261225';
 
 const PRECACHE_ASSETS = [
   './',
@@ -13,7 +13,6 @@ const PRECACHE_ASSETS = [
   './css/midia.css',
   './css/hoje-nav.css',
   './css/extras-v23.css',
-  './css/prova-fix-v25.css',
   './js/utils.js',
   './js/dados-altar.js',
   './js/questoes.js',
@@ -27,7 +26,6 @@ const PRECACHE_ASSETS = [
   './js/midia.js',
   './js/hoje-nav.js',
   './js/extras-v23.js',
-  './js/prova-fix-v25.js',
   './data/midia-altar.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -49,7 +47,7 @@ self.addEventListener('install', (event) => {
           }
         })
       );
-    })
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -88,7 +86,6 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/');
   const isCodeOrData =
     url.pathname.endsWith('.json') ||
-    url.pathname.endsWith('.webmanifest') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.js');
 
@@ -102,11 +99,7 @@ self.addEventListener('fetch', (event) => {
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            event.waitUntil(
-              caches.open(SW_VERSION)
-                .then((c) => c.put(req, copy))
-                .catch(() => {})
-            );
+            caches.open(SW_VERSION).then((c) => c.put(req, copy));
           }
           return resp;
         })
@@ -131,11 +124,7 @@ self.addEventListener('fetch', (event) => {
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            event.waitUntil(
-              caches.open(SW_VERSION)
-                .then((c) => c.put(req, copy))
-                .catch(() => {})
-            );
+            caches.open(SW_VERSION).then((c) => c.put(req, copy));
           }
           return resp;
         })
