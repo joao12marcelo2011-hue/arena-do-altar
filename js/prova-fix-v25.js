@@ -1,8 +1,8 @@
 /* =====================================================================
    Arena do Altar v2.5 — Sincronia dinâmica da aba Prova
    Arquivo: ./js/prova-fix-v25.js (100% offline-first, CSP-safe)
-   - Subtítulo sincronizado com o ritmo (60s/q, 90s/q, 120s/q, Livre)
-   - Texto de tamanho sincronizado com lições e filtros ativos
+   - Subtítulo sincronizado com o ritmo (60s/q, 90s/q, 120s/q, min/q, Livre)
+   - Texto de tamanho sincronizado com lições (incluindo 0 lições) e filtros ativos
    - Bloqueio de 10/20/30 e "Iniciar Simulado" conforme questões disponíveis
    - Marcação data-pf-pill / data-pf-active para alto contraste nos 4 temas
    ===================================================================== */
@@ -40,7 +40,7 @@
     if (btn.hasAttribute('data-elen')) return false;
     if (btn.id === 'btnStartExam' || btn.id === 'btnResumeExam') return false;
     const t = normText(btn.textContent);
-    if (/^(restaurar\s+tudo|iniciar\s+simulado|retomar\s+salvo|sem\s+questões)/i.test(t)) return false;
+    if (/^(restaurar\s+tudo|iniciar\s+simulado|retomar\s+salvo|sem\s+questões|todas|nenhuma|limpar)/i.test(t)) return false;
     return true;
   }
 
@@ -141,22 +141,28 @@
     const active = paceBtns.find(isActiveBtn);
     if (!active) return null;
     const txt = normText(active.textContent);
-    if (/livre/i.test(txt)) return 'tempo livre (sem limite)';
-    const m = txt.match(/(\d+)\s*s/i);
-    if (!m) return null;
-    const sec = Number(m[1]);
-    if (!Number.isFinite(sec) || sec <= 0) return null;
-    if (sec === 60) return '1 min por questão';
-    if (sec === 90) return '1,5 min por questão';
-    if (sec === 120) return '2 min por questão';
-    const minVal = (sec / 60).toFixed(sec % 60 === 0 ? 0 : 1).replace('.', ',');
-    return `${minVal} min por questão`;
+    if (/(livre|sem\s+limite)/i.test(txt)) return 'tempo livre (sem limite)';
+    const mSec = txt.match(/(\d+)\s*s/i);
+    if (mSec) {
+      const sec = Number(mSec[1]);
+      if (!Number.isFinite(sec) || sec <= 0) return null;
+      if (sec === 60) return '1 min por questão';
+      if (sec === 90) return '1,5 min por questão';
+      if (sec === 120) return '2 min por questão';
+      const minVal = (sec / 60).toFixed(sec % 60 === 0 ? 0 : 1).replace('.', ',');
+      return `${minVal} min por questão`;
+    }
+    const mMin = txt.match(/(\d+(?:[.,]\d+)?)\s*min/i);
+    if (mMin) {
+      return `${mMin[1].replace('.', ',')} min por questão`;
+    }
+    return null;
   }
 
   function getAvailableCount(setup) {
     const els = setup.querySelectorAll('p, div, span, strong');
     for (const el of els) {
-      if (el.querySelector('button')) continue;
+      if (el.querySelector('button') || el.closest('.hidden')) continue;
       const txt = normText(el.textContent);
       if (!txt || txt.length > 100) continue;
       const m = txt.match(/(\d+)\s+quest(?:ão|ões)\s+disponíve(?:l|is)/i);
@@ -166,22 +172,40 @@
   }
 
   function findLeadSubtitle(tabProva) {
+    const cached = tabProva.querySelector('[data-pf-role="lead"]');
+    if (cached) return cached;
     const leads = tabProva.querySelectorAll('p.section-lead, p');
     for (const p of leads) {
       if (p.closest('#provaMode-timer')) continue;
-      if (/sem gabarito imediato/i.test(normText(p.textContent))) return p;
+      if (/sem gabarito imediato/i.test(normText(p.textContent))) {
+        p.dataset.pfRole = 'lead';
+        return p;
+      }
     }
     return null;
   }
 
   function findSetupHint(setup) {
+    const cached = setup.querySelector('[data-pf-role="setup-hint"]');
+    if (cached) return cached;
     const ps = setup.querySelectorAll('p, div, span');
     for (const el of ps) {
       if (el.querySelector('button')) continue;
       const txt = normText(el.textContent);
-      if (/^escolha o tamanho do simulado/i.test(txt)) return el;
+      if (/^escolha o tamanho do simulado/i.test(txt)) {
+        el.dataset.pfRole = 'setup-hint';
+        return el;
+      }
     }
     return null;
+  }
+
+  function getSafeStartLabel(startBtn) {
+    if (startBtn.dataset.origLabel) return startBtn.dataset.origLabel;
+    const cur = normText(startBtn.textContent);
+    const valid = cur && !/^sem\s+questões/i.test(cur) && !/\(\d+\s+quest(?:ão|ões)\)/i.test(cur);
+    startBtn.dataset.origLabel = valid ? cur : 'Iniciar Simulado';
+    return startBtn.dataset.origLabel;
   }
 
   function syncProvaUI() {
@@ -211,16 +235,23 @@
         );
       }
 
-      // 2. Atualiza o texto "Escolha o tamanho do simulado..."
+      // 2. Atualiza o texto "Escolha o tamanho do simulado..." (inclusive com 0 lições)
       const hintEl = findSetupHint(setup);
       const activeLessons = getLessonNumbers(lessonBtns);
-      if (hintEl && activeLessons.length) {
-        const lessonPhrase = formatLessonsPhrase(activeLessons);
-        const filterTag = getActiveFiltersTag(typeBtns, extraBtns);
-        setTextIfChanged(
-          hintEl,
-          `Escolha o tamanho do simulado abrangendo ${lessonPhrase}${filterTag}:`
-        );
+      if (hintEl && lessonBtns.length) {
+        if (activeLessons.length) {
+          const lessonPhrase = formatLessonsPhrase(activeLessons);
+          const filterTag = getActiveFiltersTag(typeBtns, extraBtns);
+          setTextIfChanged(
+            hintEl,
+            `Escolha o tamanho do simulado abrangendo ${lessonPhrase}${filterTag}:`
+          );
+        } else {
+          setTextIfChanged(
+            hintEl,
+            'Escolha o tamanho do simulado (nenhuma lição selecionada):'
+          );
+        }
       }
 
       // 3. Bloqueia botões 10/20/30 e "Iniciar Simulado" conforme quantidade disponível
@@ -255,9 +286,7 @@
 
         const startBtn = document.getElementById('btnStartExam');
         if (startBtn) {
-          if (!startBtn.dataset.origLabel) {
-            startBtn.dataset.origLabel = normText(startBtn.textContent) || 'Iniciar Simulado';
-          }
+          const origLabel = getSafeStartLabel(startBtn);
           if (available === 0) {
             if (!startBtn.disabled) startBtn.disabled = true;
             startBtn.setAttribute('aria-disabled', 'true');
@@ -267,12 +296,12 @@
             startBtn.setAttribute('aria-disabled', 'false');
             setTextIfChanged(
               startBtn,
-              `${startBtn.dataset.origLabel} (${available} ${available === 1 ? 'questão' : 'questões'})`
+              `${origLabel} (${available} ${available === 1 ? 'questão' : 'questões'})`
             );
           } else {
             if (startBtn.disabled) startBtn.disabled = false;
             startBtn.setAttribute('aria-disabled', 'false');
-            setTextIfChanged(startBtn, startBtn.dataset.origLabel);
+            setTextIfChanged(startBtn, origLabel);
           }
         }
       }
