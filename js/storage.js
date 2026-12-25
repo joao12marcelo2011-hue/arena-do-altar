@@ -41,7 +41,7 @@
   function defaultState() {
     const today = U.todayKey();
     return {
-      version: 3,
+      version: 4,
       xp: 0,
       streak: 0,
       bestStreak: 0,
@@ -128,7 +128,7 @@
 
     return {
       ...base,
-      version: 3,
+      version: 4,
       xp: toNonNegInt(raw.xp, 0),
       streak: toNonNegInt(raw.streak, 0),
       bestStreak: toNonNegInt(raw.bestStreak, 0),
@@ -295,13 +295,11 @@
       cur.box = 1;
       cur.due = today;
     } else if (outcome === 'hard') {
-      // Desce 1 caixa (mín. 1): Caixa 1/2 revisa hoje; Caixas 3–5 revisam amanhã
       cur.box = Math.max(1, cur.box - 1);
       cur.due = cur.box === 1 ? today : addDaysToToday(1);
     } else if (outcome === 'ok') {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
-      // Trava anti-exploit diária: impede Errei → Lembrei no mesmo card
       if (wasDue && !state.claimed.flashPaid.includes(cardId)) {
         state.claimed.flashPaid.push(cardId);
         xpEarned = 5;
