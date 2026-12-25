@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v2.4 — Extras & Recursos Consolidado
+   Arena do Altar v2.4 — Extras Consolidado (fonte única de verdade)
    ===================================================================== */
 
 /* Toast SEMPRE acima da barra inferior (nunca cobre abas no topo) */
@@ -7,14 +7,18 @@
 .toast {
   top: auto !important;
   bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 14px) !important;
-  z-index: 980 !important;
+  z-index: 1200 !important;
 }
 body.ex-tts-visible #toast,
 body.ex-tts-visible .toast {
   bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 78px) !important;
 }
+body.modal-open.ex-tts-visible #toast,
+body.modal-open.ex-tts-visible .toast {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px) !important;
+}
 
-/* Barra Treinos Rápidos (oculta fora de Lições) */
+/* Barra Treinos Rápidos (compacta e oculta fora de Lições) */
 .ex-hub-bar {
   display: flex;
   flex-wrap: wrap;
@@ -54,59 +58,6 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   border: 1px solid var(--warn-border);
 }
 
-/* Recursos v2.4: riscar alternativa, timer por questão, IA, trilha */
-.opt-row { display: flex; align-items: stretch; gap: 8px; width: 100%; }
-.opt-row .opt-btn { flex: 1; min-width: 0; }
-.opt-btn.is-eliminated { opacity: 0.48; }
-.opt-btn.is-eliminated .opt-text { text-decoration: line-through; text-decoration-thickness: 2px; }
-.opt-elim-btn {
-  flex: 0 0 40px;
-  min-height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  color: var(--text-soft);
-  cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: 700;
-  transition: all 0.15s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.opt-elim-btn:hover:not(:disabled) { border-color: var(--warn-border); color: var(--text); }
-.opt-elim-btn.is-active { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
-.opt-elim-btn:disabled { opacity: 0.35; cursor: default; }
-.q-timer-chip { font-variant-numeric: tabular-nums; }
-.ai-help-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-
-.hn-trail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
-.hn-trail-step {
-  padding: 8px 4px;
-  border-radius: 10px;
-  text-align: center;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  font-size: 0.68rem;
-  line-height: 1.2;
-  color: var(--muted);
-}
-.hn-trail-step strong { display: block; font-size: 0.74rem; color: var(--text); margin-bottom: 2px; }
-.hn-trail-step.is-done { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok); }
-.hn-trail-step.is-current { border-color: var(--border-gold); background: var(--gold-bg-strong); color: var(--gold-bright); }
-.hn-recovered-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--ok-border);
-  background: var(--ok-bg);
-  font-size: 0.82rem;
-  color: var(--text);
-}
-
 /* Modal de lição: barra de progresso e barra inferior fixa */
 #modalLesson.has-ex-sticky-bar #modalMarkReadBtn { display: none !important; }
 .ex-modal-progress-wrap {
@@ -143,13 +94,18 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.22);
 }
 
-/* Mini-player TTS fixo */
+/* Empurra rodapé e botões do Quiz acima do mini-player quando ativo */
+body.ex-tts-visible main {
+  padding-bottom: calc(var(--nav-h, 64px) + 74px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Mini-player TTS fixo (abaixo dos modais) */
 .ex-tts-player {
   position: fixed;
   left: 12px;
   right: 12px;
   bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
-  z-index: 950;
+  z-index: 450;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -161,8 +117,14 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   color: var(--text);
   border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-lg);
+  transition: opacity 0.16s ease, transform 0.16s ease;
 }
 .ex-tts-player.hidden { display: none !important; }
+body.modal-open .ex-tts-player {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+}
 .ex-tts-meta {
   flex: 1 1 auto;
   min-width: 0;
@@ -185,35 +147,54 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   font-weight: 700;
 }
 
-/* Swipe nos flashcards: badges fora do eixo 3D + transições de fly-out */
+/* Estados consistentes de resposta (Multi-escolha, Quiz e Duelo Relâmpago) */
+.opt-btn.correct {
+  background: color-mix(in srgb, var(--ok, #15803d) 14%, var(--surface)) !important;
+  border-color: var(--ok, #15803d) !important;
+}
+.opt-btn.correct .opt-key {
+  background: var(--ok, #15803d) !important;
+  color: var(--ok-ink, #fff) !important;
+  border-color: var(--ok, #15803d) !important;
+}
+.opt-btn.correct-missed {
+  background: color-mix(in srgb, var(--ok, #15803d) 7%, var(--surface)) !important;
+  border: 1.5px dashed var(--ok, #15803d) !important;
+}
+.opt-btn.correct-missed .opt-key {
+  background: transparent !important;
+  color: var(--ok, #15803d) !important;
+  border: 1.5px solid var(--ok, #15803d) !important;
+}
+.opt-btn.wrong {
+  background: color-mix(in srgb, var(--bad, #b91c1c) 12%, var(--surface)) !important;
+  border-color: var(--bad, #b91c1c) !important;
+}
+.opt-btn.wrong .opt-key {
+  background: var(--bad, #b91c1c) !important;
+  color: var(--bad-ink, #fff) !important;
+  border-color: var(--bad, #b91c1c) !important;
+}
+
+/* Grade limpa para os 3 botões de IA no Quiz */
+.ai-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ai-actions > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* Swipe nos flashcards: badges FORA do eixo 3D! */
 .fc-stage {
   position: relative;
-  overflow-x: clip;
-  overflow-y: visible;
+  overflow: hidden;
   padding: 6px 2px;
 }
 #fcCard {
   touch-action: pan-y;
   will-change: transform;
-}
-.fc-swipe-wrap {
-  will-change: transform, opacity;
-}
-.fc-swipe-wrap.ex-swiping {
-  transition: none !important;
-}
-.fc-swipe-wrap.ex-snap {
-  transition: transform 0.2s var(--ease), opacity 0.2s var(--ease);
-}
-.fc-swipe-wrap.ex-fly-right {
-  transition: transform 0.18s ease-in, opacity 0.18s ease-in;
-  transform: translateX(115%) rotate(14deg) !important;
-  opacity: 0 !important;
-}
-.fc-swipe-wrap.ex-fly-left {
-  transition: transform 0.18s ease-in, opacity 0.18s ease-in;
-  transform: translateX(-115%) rotate(-14deg) !important;
-  opacity: 0 !important;
 }
 .fc-face {
   overflow-wrap: anywhere;
@@ -247,11 +228,9 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   border: 1px solid var(--bad-border);
 }
 
-/* Gráfico SVG responsivo de simulados (compatível com .ex-chart-wrap e .ex-chart-card) */
-.ex-chart-wrap,
+/* Gráfico SVG responsivo de simulados */
 .ex-chart-card {
   margin-top: 12px;
-  margin-bottom: 12px;
   padding: 12px;
   border-radius: var(--radius-md, 14px);
   background: var(--surface-2);
@@ -270,30 +249,6 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   width: 100%;
   height: auto;
   max-height: 220px;
-}
-
-/* Tabernáculo rolável no mobile */
-.tabernacle-scroll {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border-radius: 12px;
-}
-.tabernacle-scroll .tabernacle-svg { min-width: 680px; }
-.tabernacle-stage-hint-wrap { text-align: center; margin-top: 6px; }
-.tabernacle-scroll-hint {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--gold-bright);
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--gold-bg);
-  border: 1px solid var(--border-gold);
-}
-@media (min-width: 720px) {
-  .tabernacle-scroll .tabernacle-svg { min-width: 0; }
-  .tabernacle-stage-hint-wrap { display: none; }
 }
 
 /* Barras de tempo (Duelo & Sessão 5m) */
