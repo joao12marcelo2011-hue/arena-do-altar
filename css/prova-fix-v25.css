@@ -1,0 +1,101 @@
+/* =====================================================================
+   Arena do Altar v2.5 — Patch Visual da Aba Prova & Toast no Topo
+   Arquivo: ./css/prova-fix-v25.css (ou colar no final de extras-v23.css)
+   ===================================================================== */
+
+/* 1. Toast no topo (nunca cobre "Restaurar tudo" nem "Iniciar Simulado") */
+#toast,
+.toast {
+  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 10px);
+  bottom: auto;
+  z-index: 980;
+  transform: translate(-50%, -12px);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease, ease), transform 0.2s var(--ease, ease), top 0.2s var(--ease, ease);
+}
+#toast.show,
+.toast.show {
+  transform: translate(-50%, 0);
+}
+body:has(#updateBar:not(.hidden)) #toast,
+body:has(#updateBar:not(.hidden)) .toast {
+  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 86px);
+}
+@media (min-width: 920px) {
+  #toast,
+  .toast {
+    top: calc(var(--topbar-h, 56px) + 14px);
+    bottom: auto;
+  }
+  body:has(#updateBar:not(.hidden)) #toast,
+  body:has(#updateBar:not(.hidden)) .toast {
+    top: calc(var(--topbar-h, 56px) + 82px);
+  }
+}
+
+/* 2. Pílulas de filtro (Lições, Tipos, Extras, Ritmo) — inativas nítidas */
+#tab-prova #examSetup button[data-pf-pill="1"] {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-weight: 600;
+  box-shadow: none;
+  transition: background 0.14s var(--ease, ease), border-color 0.14s var(--ease, ease), color 0.14s var(--ease, ease), box-shadow 0.14s var(--ease, ease);
+}
+#tab-prova #examSetup button[data-pf-pill="1"]:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-gold);
+  color: var(--text);
+}
+
+/* 3. Pílulas e botões de tamanho ATIVOS — alto contraste nos 4 temas */
+#tab-prova #examSetup button[data-pf-pill="1"][data-pf-active="true"],
+#tab-prova #examSetup button[data-pf-pill="1"]:is(.active, .is-active, .selected, [aria-pressed="true"], [aria-checked="true"], [data-active="true"]),
+#tab-prova #examSetup button[data-elen]:is(.active, .is-active, .selected, [aria-pressed="true"]) {
+  background: var(--gold-btn-1);
+  border-color: var(--gold-btn-1);
+  color: var(--gold-ink);
+  font-weight: 800;
+  box-shadow: 0 2px 8px var(--gold-ring);
+}
+#tab-prova #examSetup button[data-pf-pill="1"][data-pf-active="true"]:hover:not(:disabled),
+#tab-prova #examSetup button[data-elen]:is(.active, .is-active, .selected, [aria-pressed="true"]):hover:not(:disabled) {
+  background: var(--gold-btn-1);
+  border-color: var(--gold-btn-1);
+  color: var(--gold-ink);
+  filter: brightness(1.06);
+}
+
+/* Reforço extra no tema Pergaminho Claro */
+[data-theme="light"] #tab-prova #examSetup button[data-pf-pill="1"]:not([data-pf-active="true"]):not(.active):not(.is-active):not(.selected):not([aria-pressed="true"]) {
+  background: #FFFDF8;
+  border-color: rgba(20, 35, 63, 0.28);
+  color: #4A5870;
+}
+[data-theme="light"] #tab-prova #examSetup button[data-pf-pill="1"][data-pf-active="true"],
+[data-theme="light"] #tab-prova #examSetup button[data-elen]:is(.active, .is-active, .selected, [aria-pressed="true"]) {
+  background: #7A5A0A;
+  border-color: #634806;
+  color: #FFFDF8;
+  box-shadow: 0 2px 8px rgba(122, 90, 10, 0.28);
+}
+
+/* 4. Botões de tamanho (10/20/30) e Iniciar Simulado quando bloqueados */
+#tab-prova #examSetup button[data-elen]:disabled,
+#tab-prova #examSetup button[data-elen][aria-disabled="true"] {
+  background: var(--surface-3);
+  border: 1px dashed var(--border-strong);
+  color: var(--muted);
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+#tab-prova #examSetup #btnStartExam:disabled,
+#tab-prova #examSetup #btnStartExam[aria-disabled="true"] {
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  opacity: 0.62;
+  box-shadow: none;
+  cursor: not-allowed;
+}
