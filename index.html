@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="./css/hoje-nav.css">
   <link rel="stylesheet" href="./css/extras-v23.css">
   <link rel="stylesheet" href="./css/prova-fix-v25.css">
+  <link rel="stylesheet" href="./css/estudos-aparte.css">
   <style>
     .tabernacle-stage {
       position: relative;
@@ -230,164 +231,6 @@
     @media (prefers-reduced-motion: reduce) {
       .tabernacle-svg .altar-pin.active .pin-halo { animation: none; }
     }
-
-    /* ==================== SUB-ABA: ESTUDOS À PARTE ==================== */
-    .ep-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .ep-filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .ep-progress-box {
-      padding: 10px 12px;
-      border-radius: var(--radius-sm, 11px);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .ep-progress-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-      font-size: 0.82rem;
-      color: var(--text-soft);
-    }
-    .ep-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .ep-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 15px;
-      border-radius: var(--radius-md, 15px);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      transition: border-color 0.16s var(--ease, ease);
-    }
-    .ep-card.is-done {
-      border-color: var(--ok-border);
-      background: color-mix(in srgb, var(--ok) 5%, var(--surface-2));
-    }
-    .ep-card-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .ep-title {
-      margin: 0;
-      font-size: 1.02rem;
-      line-height: 1.3;
-      color: var(--text);
-    }
-    .ep-summary {
-      margin: 0;
-      font-size: 0.86rem;
-      line-height: 1.5;
-      color: var(--text-soft);
-    }
-    .ep-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .ep-tag {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      color: var(--muted);
-    }
-    .ep-callout {
-      margin: 0;
-      padding: 9px 11px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      line-height: 1.45;
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-border);
-      color: var(--text);
-    }
-    .ep-details {
-      border-radius: 11px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      overflow: hidden;
-    }
-    .ep-details summary {
-      cursor: pointer;
-      padding: 9px 12px;
-      font-size: 0.83rem;
-      font-weight: 700;
-      color: var(--gold-bright);
-      user-select: none;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .ep-details summary::-webkit-details-marker { display: none; }
-    .ep-details summary::after {
-      content: "+";
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--gold-bright);
-    }
-    .ep-details[open] summary::after { content: "−"; }
-    .ep-details-body {
-      padding: 0 12px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      border-top: 1px solid var(--border);
-      margin-top: 2px;
-      padding-top: 10px;
-    }
-    .ep-section h4 {
-      margin: 0 0 5px;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--teal);
-    }
-    .ep-list {
-      margin: 0;
-      padding-left: 17px;
-      display: grid;
-      gap: 5px;
-      font-size: 0.83rem;
-      line-height: 1.48;
-      color: var(--text-soft);
-    }
-    .ep-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: auto;
-      padding-top: 4px;
-    }
-    .ep-empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 20px 14px;
-    }
-    @media (max-width: 720px) {
-      .ep-grid { grid-template-columns: 1fr; }
-    }
   </style>
   <script type="application/ld+json">
   {
@@ -528,7 +371,6 @@
             <button type="button" class="seg-btn" data-atlas="autores">Autores &amp; Refs</button>
             <button type="button" class="seg-btn" data-atlas="alertas">Alertas de Banca</button>
             <button type="button" class="seg-btn" data-atlas="midia">Textos &amp; Áudio TTS</button>
-            <button type="button" class="seg-btn" data-atlas="estudos-parte">Estudos à parte</button>
           </div>
 
           <div id="atlas-licoes" class="atlas-pane">
@@ -538,7 +380,7 @@
             </details>
             <div class="grid-2" id="chaptersGrid">
               <div class="js-fallback" role="alert">
-                <strong>Os scripts de estudo não carregaram.</strong> Se esta mensagem continuar aparecendo após atualizar a página, confirme no GitHub se a pasta <code>js/</code> (com todos os 14 arquivos <code>.js</code>, incluindo <code>questoes-extras.js</code>, <code>textos-estudo.js</code>, <code>extras-v23.js</code> e <code>prova-fix-v25.js</code>) e a pasta <code>data/midia-altar.json</code> foram enviadas para a branch <code>main</code>.
+                <strong>Os scripts de estudo não carregaram.</strong> Se esta mensagem continuar aparecendo após atualizar a página, confirme no GitHub se a pasta <code>js/</code> (com todos os 15 arquivos <code>.js</code>, incluindo <code>questoes-extras.js</code>, <code>textos-estudo.js</code>, <code>extras-v23.js</code>, <code>prova-fix-v25.js</code> e <code>estudos-aparte.js</code>) e a pasta <code>data/midia-altar.json</code> foram enviadas para a branch <code>main</code>.
               </div>
             </div>
           </div>
@@ -857,43 +699,6 @@
             </div>
             <div id="midia-app"></div>
             <div class="grid-2" id="mediaLibraryGrid" style="margin-top:12px;"></div>
-          </div>
-
-          <div id="atlas-estudos-parte" class="atlas-pane hidden">
-            <div class="card-head">
-              <div>
-                <h3>Estudos à parte — 4 Módulos Complementares</h3>
-                <p class="section-lead">Visualização direta na tela dos 4 módulos de aprofundamento, alertas editoriais e conferências bíblicas (Lições 01–04).</p>
-              </div>
-              <span class="chip teal" id="epDoneChip">0/4 concluídos</span>
-            </div>
-
-            <div class="ep-progress-box">
-              <div class="ep-progress-head">
-                <strong id="epProgressLabel">Progresso nos estudos à parte</strong>
-                <span id="epProgressPct">0%</span>
-              </div>
-              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="epProgressWrap">
-                <div class="progress-fill" id="epProgressBar" style="width:0%;"></div>
-              </div>
-            </div>
-
-            <div class="ep-toolbar">
-              <div class="search-row" style="margin:0;">
-                <label for="epSearchInput" class="sr-only">Buscar nos estudos à parte</label>
-                <input type="search" id="epSearchInput" placeholder="Buscar nos 4 módulos: Beacon, Vulgata, restituição, Neemias, Cl 3.17, Bruce…" autocomplete="off">
-              </div>
-              <div class="ep-filters" role="group" aria-label="Filtrar módulos">
-                <button type="button" class="seg-btn active" data-ep-filter="all">Todos (4)</button>
-                <button type="button" class="seg-btn" data-ep-filter="L1">Mód. 01 • L01</button>
-                <button type="button" class="seg-btn" data-ep-filter="L2">Mód. 02 • L02</button>
-                <button type="button" class="seg-btn" data-ep-filter="L3">Mód. 03 • L03</button>
-                <button type="button" class="seg-btn" data-ep-filter="L4">Mód. 04 • L04</button>
-                <button type="button" class="seg-btn" data-ep-filter="pending">Só pendentes</button>
-              </div>
-            </div>
-
-            <div class="ep-grid" id="estudosParteGrid"></div>
           </div>
         </div>
       </section>
@@ -1312,7 +1117,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Scripts modulares (ordem obrigatória — 14 arquivos) -->
+  <!-- Scripts modulares (ordem obrigatória — 15 arquivos) -->
   <script defer src="./js/utils.js"></script>
   <script defer src="./js/dados-altar.js"></script>
   <script defer src="./js/questoes.js"></script>
@@ -1327,5 +1132,6 @@
   <script defer src="./js/hoje-nav.js"></script>
   <script defer src="./js/extras-v23.js"></script>
   <script defer src="./js/prova-fix-v25.js"></script>
+  <script defer src="./js/estudos-aparte.js"></script>
 </body>
 </html>
