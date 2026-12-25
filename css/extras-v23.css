@@ -1,7 +1,12 @@
 /* =====================================================================
-   Arena do Altar v2.4 — Extras & Recursos Consolidado
+   Arena do Altar v2.4.2 — Extras & Recursos Consolidado
    ===================================================================== */
 
+/* Ajuste do Toast quando o Mini-player TTS está visível no mobile */
+body.ex-tts-visible #toast,
+body.ex-tts-visible .toast {
+  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 78px) !important;
+}
 
 /* Barra Treinos Rápidos (oculta fora de Lições) */
 .ex-hub-bar {
@@ -133,7 +138,7 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   z-index: 950;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   max-width: 520px;
   margin-inline: auto;
   padding: 9px 12px;
@@ -156,7 +161,7 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 .ex-tts-btn {
   min-width: 34px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 9px;
   flex-shrink: 0;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
@@ -167,12 +172,22 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
 }
 
 /* Swipe nos flashcards: badges fora do eixo 3D + transições de fly-out */
+.fc-stage {
+  position: relative;
+  overflow-x: clip;
+  overflow-y: visible;
+  perspective: 1100px;
+  padding: 4px 2px 6px;
+}
 #fcCard {
   touch-action: pan-y;
   will-change: transform;
 }
 .fc-swipe-wrap {
   will-change: transform, opacity;
+}
+.fc-swipe-wrap.no-anim {
+  transition: none !important;
 }
 .fc-swipe-wrap.ex-swiping {
   transition: none !important;
@@ -248,6 +263,7 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
   border-radius: 12px;
 }
 .tabernacle-scroll .tabernacle-svg { min-width: 680px; }
@@ -297,4 +313,3 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-md);
 }
-
