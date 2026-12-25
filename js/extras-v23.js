@@ -102,11 +102,12 @@
     if (!map[q.id]) {
       const idxs = q.opts.map((_, i) => i);
       const shouldShuffle = q.type !== 'VF' && (forceShuffle || Boolean(getState().prefs?.shuffleOpts));
-      if (!shouldShuffle) { map[q.id] = idxs; }
-      else {
-        let candidate = idxs;
+      if (!shouldShuffle) {
+        map[q.id] = idxs;
+      } else {
+        let candidate = idxs.slice();
         for (let attempt = 0; attempt < 12; attempt++) {
-          candidate = U.shuffle(idxs);
+          candidate = U.shuffle(idxs.slice());
           if (avoidPos == null || avoidPos < 0 || !q.ans || q.ans.length !== 1) break;
           if (candidate.indexOf(q.ans[0]) !== avoidPos) break;
         }
@@ -120,7 +121,7 @@
     const xpTxt = comboBonus ? `+${xpEarned} XP (combo!)` : `+${xpEarned || 0} XP`;
     let msLine = '';
     if (q.type === 'MS') {
-      const disp = (idx) => letters[order.indexOf(idx)] || '?';
+      const disp = (idx) => letters[order.indexOf(idx)] || String(order.indexOf(idx) + 1) || '?';
       const picked = selected.map(disp).sort().join(', ') || 'nenhuma';
       const right = q.ans.map(disp).sort().join(', ');
       msLine = `<div style="font-size:0.82rem;margin:4px 0 6px;opacity:0.95;"><strong>Você marcou:</strong> ${picked} • <strong>Corretas:</strong> ${right}</div>`;
@@ -205,11 +206,18 @@
       const activePin = U.$('.altar-pin.active', svg);
       if (!activePin) return;
       const core = U.$('.pin-core', activePin) || activePin;
-      const cxAttr = Number(core.getAttribute('cx'));
-      if (Number.isFinite(cxAttr)) {
-        const targetX = (cxAttr / 860) * svg.getBoundingClientRect().width;
-        scroller.scrollTo({ left: Math.max(0, targetX - scroller.clientWidth / 2), behavior: 'smooth' });
+      if (core.hasAttribute && core.hasAttribute('cx')) {
+        const cxAttr = Number(core.getAttribute('cx'));
+        if (Number.isFinite(cxAttr)) {
+          const targetX = (cxAttr / 860) * svg.getBoundingClientRect().width;
+          scroller.scrollTo({ left: Math.max(0, targetX - scroller.clientWidth / 2), behavior: 'smooth' });
+          return;
+        }
       }
+      const scrollerRect = scroller.getBoundingClientRect();
+      const pinRect = core.getBoundingClientRect();
+      const targetLeft = scroller.scrollLeft + (pinRect.left - scrollerRect.left) + (pinRect.width / 2) - (scroller.clientWidth / 2);
+      scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
     };
 
     document.addEventListener('click', (e) => {
@@ -274,8 +282,10 @@
     const listenBtn = U.$('#exStickyTtsBtn');
     const modalOpen = !U.$('#modalLesson')?.classList.contains('hidden');
     if (!ttsActive) {
-      bar.classList.add('hidden'); document.body.classList.remove('ex-tts-visible');
-      if (listenBtn) listenBtn.textContent = 'Ouvir'; return;
+      bar.classList.add('hidden');
+      document.body.classList.remove('ex-tts-visible');
+      if (listenBtn) listenBtn.textContent = 'Ouvir';
+      return;
     }
     const showFloating = !modalOpen;
     bar.classList.toggle('hidden', !showFloating);
@@ -450,7 +460,7 @@
   function rebuildTrapQueue(doShuffle) {
     const ch = U.$('#chapterFilter')?.value || 'all';
     const list = (D.QUESTIONS || []).filter((q) => (ch === 'all' || q.ch === ch) && isTrapQuestion(q));
-    trapQueue = doShuffle ? U.shuffle(list) : list;
+    trapQueue = doShuffle ? U.shuffle(list.slice()) : list;
     trapIdx = 0; trapPendingMS.clear(); if (doShuffle) trapOrders = {};
     renderTrapQuestion();
   }
@@ -488,7 +498,7 @@
         if (q.type === 'MS') { if (isRight && picked) cls.push('correct'); else if (picked && !isRight) cls.push('wrong'); else if (isRight && !picked) cls.push('selected'); }
         else { if (isRight) cls.push('correct'); else if (picked) cls.push('wrong'); }
       } else if (q.type === 'MS' && trapPendingMS.has(origIdx)) cls.push('selected');
-      const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : letters[dispIdx];
+      const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
       return `<button type="button" class="${cls.join(' ')}" data-torig="${origIdx}"${ansState ? ' disabled' : ''}><span class="opt-key">${keyLbl}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`;
     }).join('');
     U.$$('[data-torig]', optsEl).forEach((b) => b.addEventListener('click', () => {
@@ -667,6 +677,7 @@
     const qsQs = U.shuffle((D.QUESTIONS || []).slice()).slice(0, 5).map((q) => ({ kind: 'q', item: q }));
     const qsFcs = U.shuffle((D.FLASHCARDS || []).slice()).slice(0, 3).map((c) => ({ kind: 'fc', item: c }));
     qsQueue = U.shuffle(qsQs.concat(qsFcs));
+    if (!qsQueue.length) { U.toast('Sem questões ou flashcards disponíveis para a sessão.'); return; }
     qsOrders = {}; qsIdx = 0; qsHits = 0; qsTotal = 0; qsXp = 0; qsRemain = 300; qsStartTime = Date.now(); qsPendingMS.clear(); qsAnswered = false; qsFlipped = false;
     if (U.$('#exQsTimer', modal)) U.$('#exQsTimer', modal).textContent = U.formatTime(qsRemain);
     const fill = U.$('#exQsFill', modal); if (fill) { fill.style.width = '100%'; fill.classList.remove('danger'); }
@@ -698,7 +709,7 @@
       return;
     }
     const q = entry.item, order = optionOrderFor(qsOrders, q, true), letters = ['A', 'B', 'C', 'D', 'E'];
-    body.innerHTML = `${progress}<p style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p><div class="opts-list" id="exQsOpts">${order.map((origIdx, dispIdx) => `<button type="button" class="opt-btn${q.type === 'MS' && qsPendingMS.has(origIdx) ? ' selected' : ''}" data-qsorig="${origIdx}"><span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : letters[dispIdx]}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`).join('')}</div>${q.type === 'MS' ? '<button type="button" class="btn btn-primary btn-sm" id="exQsConfirmMS" style="margin-top:8px;">Confirmar seleção</button>' : ''}<div id="exQsFb" class="feedback-box hidden" style="margin-top:10px;"></div><div class="btn-row hidden" id="exQsNextRow" style="margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" id="exQsNext">Próximo →</button></div>`;
+    body.innerHTML = `${progress}<p style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p><div class="opts-list" id="exQsOpts">${order.map((origIdx, dispIdx) => `<button type="button" class="opt-btn${q.type === 'MS' && qsPendingMS.has(origIdx) ? ' selected' : ''}" data-qsorig="${origIdx}"><span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1))}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`).join('')}</div>${q.type === 'MS' ? '<button type="button" class="btn btn-primary btn-sm" id="exQsConfirmMS" style="margin-top:8px;">Confirmar seleção</button>' : ''}<div id="exQsFb" class="feedback-box hidden" style="margin-top:10px;"></div><div class="btn-row hidden" id="exQsNextRow" style="margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" id="exQsNext">Próximo →</button></div>`;
     const commit = (selected) => {
       if (qsAnswered) return; qsAnswered = true;
       const sel = selected.slice().sort((a, b) => a - b), tgt = q.ans.slice().sort((a, b) => a - b);
@@ -746,7 +757,7 @@
     ensureAudioCtx(); const modal = ensureDuelModal(); stopDuelTimers();
     const pool = (D.QUESTIONS || []).filter((q) => q && (q.type === 'ME' || q.type === 'VF') && Array.isArray(q.opts) && Array.isArray(q.ans) && q.ans.length === 1);
     if (!pool.length) { U.toast('Sem questões rápidas disponíveis.'); return; }
-    const shuffled = U.shuffle(pool);
+    const shuffled = U.shuffle(pool.slice());
     try {
       const lastFirst = sessionStorage.getItem(DUEL_LAST_KEY);
       if (shuffled.length > 1 && String(shuffled[0].id) === lastFirst) { const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1)); [shuffled[0], shuffled[swapIdx]] = [shuffled[swapIdx], shuffled[0]]; }
@@ -768,13 +779,13 @@
   }
   function renderDuelQuestion() {
     const body = U.$('#exDuelBody'); if (!body || !duelActive) return;
-    if (duelIdx >= duelQueue.length) { duelQueue = U.shuffle(duelQueue); duelOrders = {}; duelIdx = 0; }
+    if (duelIdx >= duelQueue.length) { duelQueue = U.shuffle(duelQueue.slice()); duelOrders = {}; duelIdx = 0; }
     const q = duelQueue[duelIdx], lastTwo = duelLastCorrectIndices.slice(-2);
     const avoid = q.type !== 'VF' && lastTwo.length === 2 && lastTwo[0] === lastTwo[1] ? lastTwo[0] : -1;
     const order = optionOrderFor(duelOrders, q, true, avoid);
     if (q.type !== 'VF') duelLastCorrectIndices.push(order.indexOf(q.ans[0]));
     const letters = ['A', 'B', 'C', 'D', 'E'];
-    body.innerHTML = `<div class="quiz-head" style="margin-bottom:8px;"><div class="btn-row"><span class="chip teal" id="exDuelScoreChip">Pontos: ${duelScore}</span><span class="chip ${duelCombo >= 2 ? 'gold' : ''}">Combo: x${Math.min(4, Math.max(1, duelCombo))}</span>${duelBrokeRecord ? '<span class="chip ok">Recorde!</span>' : ''}</div><span class="chip">Recorde: ${getDuelBest()}</span></div><p class="readable" style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p><div class="opts-list">${order.map((origIdx, dispIdx) => `<button type="button" class="opt-btn" data-dorig="${origIdx}"><span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || dispIdx + 1)}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`).join('')}</div>`;
+    body.innerHTML = `<div class="quiz-head" style="margin-bottom:8px;"><div class="btn-row"><span class="chip teal" id="exDuelScoreChip">Pontos: ${duelScore}</span><span class="chip ${duelCombo >= 2 ? 'gold' : ''}">Combo: x${Math.min(4, Math.max(1, duelCombo))}</span>${duelBrokeRecord ? '<span class="chip ok">Recorde!</span>' : ''}</div><span class="chip">Recorde: ${getDuelBest()}</span></div><p class="readable" style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p><div class="opts-list">${order.map((origIdx, dispIdx) => `<button type="button" class="opt-btn" data-dorig="${origIdx}"><span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1))}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`).join('')}</div>`;
     U.$$('[data-dorig]', body).forEach((b) => b.addEventListener('click', () => {
       if (!duelActive || duelLocked || duelRemain <= 0) return; duelLocked = true;
       const orig = Number(b.dataset.dorig), ok = q.ans.includes(orig);
