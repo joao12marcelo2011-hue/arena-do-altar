@@ -134,7 +134,7 @@
     return normalized
       .replace(/cabe[cç]alho\s+e\s+reflex[aã]o[:\s-]*/gi, '')
       .replace(/t[oó]pico\s+\d+[:\s-]*/gi, '')
-      .replace(/[•▪►▸★✓✕⚠️🔎]/gu, ' ')
+      .replace(/[•▪►▸★✓✕⚠️🔎]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -823,7 +823,7 @@
     if (!card) { card = document.createElement('div'); card.id = 'examEvoCard'; card.className = 'ex-chart-card'; histEl.parentElement.insertBefore(card, histEl); }
     const state = getState(), hist = (state.examHistory || []).slice(0, 12).reverse(), lastGrade = getApp()?.getLastExamGrade?.() ?? '—';
     if (!hist.length) {
-      card.innerHTML = `<div class="ex-chart-head"><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><p class="muted" style="font-size:0.84rem;">Faça seu primeiro simulado para acompanhar o gráfico de notas (0 a 10).</p>`;
+      card.innerHTML = `<div class="quiz-head" style="align-items:center;margin-bottom:6px;"><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><p class="muted" style="font-size:0.84rem;">Faça seu primeiro simulado para acompanhar o gráfico de notas (0 a 10).</p>`;
       U.$('#exOpenCardPlano', card)?.addEventListener('click', openShareCard); return;
     }
     const W = 560, H = 210, padL = 36, padR = 18, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
@@ -840,7 +840,7 @@
       const color = p.g >= 8 ? 'var(--ok, #22c55e)' : p.g >= 6 ? 'var(--gold, #e5b858)' : 'var(--bad, #ef4444)';
       return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--surface, #0f172a)" stroke-width="2" /><text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text, #f5f1e8)">${p.g.toFixed(1).replace('.', ',')}</text><text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--muted, #94a3b8)">${U.escapeHtml(U.formatDateBR(p.d).slice(0, 5))}</text>`;
     }).join('');
-    card.innerHTML = `<div class="ex-chart-head"><div><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><span class="chip gold" style="margin-left:6px;">Última: ${U.escapeHtml(String(lastGrade))}</span></div><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><svg class="ex-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução das notas de simulados"><defs><linearGradient id="exEvoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dc4b6" stop-opacity="0.32" /><stop offset="100%" stop-color="#2dc4b6" stop-opacity="0.02" /></linearGradient></defs>${gridLines}${areaPath ? `<path d="${areaPath}" fill="url(#exEvoGrad)" />` : ''}${hist.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--teal, #2dc4b6)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />` : ''}${dots}</svg>`;
+    card.innerHTML = `<div class="quiz-head" style="align-items:center;margin-bottom:8px;"><div><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><span class="chip gold" style="margin-left:6px;">Última: ${U.escapeHtml(String(lastGrade))}</span></div><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><svg class="ex-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução das notas de simulados"><defs><linearGradient id="exEvoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dc4b6" stop-opacity="0.32" /><stop offset="100%" stop-color="#2dc4b6" stop-opacity="0.02" /></linearGradient></defs>${gridLines}${areaPath ? `<path d="${areaPath}" fill="url(#exEvoGrad)" />` : ''}${hist.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--teal, #2dc4b6)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />` : ''}${dots}</svg>`;
     U.$('#exOpenCardPlano', card)?.addEventListener('click', openShareCard);
   }
 
@@ -942,15 +942,17 @@
     if (examRes) new MutationObserver(() => { if (!examRes.classList.contains('hidden')) renderExamChart(); }).observe(examRes, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!U.$('#modalQuickSession')?.classList.contains('hidden')) stopQuickTimer();
-        if (!U.$('#modalDuel')?.classList.contains('hidden')) closeDuel();
+        const openModals = U.$$('.modal-backdrop:not(.hidden)');
+        const top = openModals[openModals.length - 1];
+        if (top?.id === 'modalQuickSession') { e.stopPropagation(); closeQuickSession(); }
+        else if (top?.id === 'modalDuel') { e.stopPropagation(); closeDuel(); }
       }
-    });
+    }, true);
   }
 
   window.ALTAR_EXTRAS = {
     __loaded: true, version: '2.3.4',
-    openQuickSession, openDuel, getDuelBest, openShareCard, setTrapMode, renderExamChart
+    openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard, setTrapMode, renderExamChart
   };
 
   function boot() {
