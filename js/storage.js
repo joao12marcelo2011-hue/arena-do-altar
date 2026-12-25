@@ -32,6 +32,10 @@
     'Campeão do Altar'
   ];
 
+  function isPlainObj(val) {
+    return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+  }
+
   function toNonNegInt(val, fallback = 0) {
     const n = Number(val);
     if (!Number.isFinite(n)) return fallback;
@@ -92,33 +96,37 @@
       shortPaid: [],
       flashPaid: []
     };
-    if (!rawClaimed || typeof rawClaimed !== 'object') return base;
+    if (!isPlainObj(rawClaimed)) return base;
     const sameDay = rawClaimed.dailyDate === today;
     return {
-      lessons: Array.isArray(rawClaimed.lessons) ? rawClaimed.lessons : [],
-      schedule: Array.isArray(rawClaimed.schedule) ? rawClaimed.schedule : [],
-      quizFirst: Array.isArray(rawClaimed.quizFirst) ? rawClaimed.quizFirst : [],
+      lessons: Array.isArray(rawClaimed.lessons) ? rawClaimed.lessons.slice() : [],
+      schedule: Array.isArray(rawClaimed.schedule) ? rawClaimed.schedule.slice() : [],
+      quizFirst: Array.isArray(rawClaimed.quizFirst) ? rawClaimed.quizFirst.slice() : [],
       dailyDate: today,
-      pairRounds: sameDay && Array.isArray(rawClaimed.pairRounds) ? rawClaimed.pairRounds : [],
-      chronoRounds: sameDay && Array.isArray(rawClaimed.chronoRounds) ? rawClaimed.chronoRounds : [],
-      shortPaid: sameDay && Array.isArray(rawClaimed.shortPaid) ? rawClaimed.shortPaid : [],
-      flashPaid: sameDay && Array.isArray(rawClaimed.flashPaid) ? rawClaimed.flashPaid : []
+      pairRounds: sameDay && Array.isArray(rawClaimed.pairRounds) ? rawClaimed.pairRounds.slice() : [],
+      chronoRounds: sameDay && Array.isArray(rawClaimed.chronoRounds) ? rawClaimed.chronoRounds.slice() : [],
+      shortPaid: sameDay && Array.isArray(rawClaimed.shortPaid) ? rawClaimed.shortPaid.slice() : [],
+      flashPaid: sameDay && Array.isArray(rawClaimed.flashPaid) ? rawClaimed.flashPaid.slice() : []
     };
   }
 
   function mergeState(raw) {
     const base = defaultState();
     const today = U.todayKey();
-    if (!raw || typeof raw !== 'object') return base;
+    if (!isPlainObj(raw)) return base;
 
-    const rawPrefs = raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {};
+    const rawPrefs = isPlainObj(raw.prefs) ? raw.prefs : {};
     const scaleNum = Number(rawPrefs.fontScale);
     const fontScale = Number.isFinite(scaleNum) ? Math.min(1.25, Math.max(0.85, scaleNum)) : 1;
     const dailyGoal = Math.max(1, toNonNegInt(rawPrefs.dailyGoal, 10));
 
+    const totalAnswered = toNonNegInt(raw.totalAnswered, 0);
+    const totalCorrect = Math.min(totalAnswered, toNonNegInt(raw.totalCorrect, 0));
+    const streak = toNonNegInt(raw.streak, 0);
+    const bestStreak = Math.max(streak, toNonNegInt(raw.bestStreak, 0));
+
     const validSavedExam =
-      raw.savedExam &&
-      typeof raw.savedExam === 'object' &&
+      isPlainObj(raw.savedExam) &&
       Array.isArray(raw.savedExam.questions) &&
       raw.savedExam.questions.length > 0
         ? raw.savedExam
@@ -130,20 +138,20 @@
       ...base,
       version: 4,
       xp: toNonNegInt(raw.xp, 0),
-      streak: toNonNegInt(raw.streak, 0),
-      bestStreak: toNonNegInt(raw.bestStreak, 0),
-      totalAnswered: toNonNegInt(raw.totalAnswered, 0),
-      totalCorrect: toNonNegInt(raw.totalCorrect, 0),
+      streak,
+      bestStreak,
+      totalAnswered,
+      totalCorrect,
       recoveredErrors: toNonNegInt(raw.recoveredErrors, 0),
       goalDate: today,
       goalDone: isSameGoalDay ? toNonNegInt(raw.goalDone, 0) : 0,
-      readLessons: Array.isArray(raw.readLessons) ? raw.readLessons : [],
-      scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone : [],
+      readLessons: Array.isArray(raw.readLessons) ? raw.readLessons.slice() : [],
+      scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone.slice() : [],
       examHistory: Array.isArray(raw.examHistory) ? raw.examHistory.slice(0, 30) : [],
-      chapterStats: raw.chapterStats && typeof raw.chapterStats === 'object' ? raw.chapterStats : {},
-      errors: raw.errors && typeof raw.errors === 'object' ? raw.errors : {},
-      srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
-      pairBest: raw.pairBest && typeof raw.pairBest === 'object' ? raw.pairBest : {},
+      chapterStats: isPlainObj(raw.chapterStats) ? raw.chapterStats : {},
+      errors: isPlainObj(raw.errors) ? raw.errors : {},
+      srs: isPlainObj(raw.srs) ? raw.srs : {},
+      pairBest: isPlainObj(raw.pairBest) ? raw.pairBest : {},
       savedExam: validSavedExam,
       claimed: mergeClaimed(raw.claimed, today),
       prefs: {
@@ -196,9 +204,9 @@
   }
 
   function parseBackup(text) {
-    const parsed = JSON.parse(text);
+    const parsed = JSON.parse(String(text || '').trim());
     const payload = parsed && parsed.state ? parsed.state : parsed;
-    if (!payload || typeof payload !== 'object') throw new Error('Formato inválido');
+    if (!isPlainObj(payload)) throw new Error('Formato inválido');
     return mergeState(payload);
   }
 
@@ -226,7 +234,7 @@
   }
 
   function getReadiness(state, totalLessons = 4, totalSchedule = 8) {
-    const s = state && typeof state === 'object' ? state : {};
+    const s = isPlainObj(state) ? state : {};
     const answered = toNonNegInt(s.totalAnswered, 0);
     const correct = Math.min(answered, toNonNegInt(s.totalCorrect, 0));
     const rawAcc = answered > 0 ? correct / answered : 0;
@@ -256,7 +264,7 @@
 
   function ensureFlashClaimed(state) {
     const today = U.todayKey();
-    if (!state.claimed || typeof state.claimed !== 'object') {
+    if (!isPlainObj(state.claimed)) {
       state.claimed = mergeClaimed(null, today);
       return today;
     }
@@ -274,18 +282,20 @@
 
   function isFlashXpEligible(state, cardId) {
     const today = ensureFlashClaimed(state);
-    const cur = state.srs && typeof state.srs === 'object' ? state.srs[cardId] : null;
+    const cur = isPlainObj(state.srs) ? state.srs[cardId] : null;
     const isDue = !cur || !cur.due || cur.due <= today;
     return isDue && !state.claimed.flashPaid.includes(cardId);
   }
 
   function updateSrs(state, cardId, outcome) {
     const today = ensureFlashClaimed(state);
-    if (!state.srs || typeof state.srs !== 'object') state.srs = {};
+    if (!isPlainObj(state.srs)) state.srs = {};
     const raw = state.srs[cardId];
     const cur = {
-      box: raw && Number.isFinite(Number(raw.box)) ? Math.min(5, Math.max(1, Math.floor(Number(raw.box)))) : 1,
-      due: raw && typeof raw.due === 'string' && raw.due ? raw.due : today
+      box: isPlainObj(raw) && Number.isFinite(Number(raw.box))
+        ? Math.min(5, Math.max(1, Math.floor(Number(raw.box))))
+        : 1,
+      due: isPlainObj(raw) && typeof raw.due === 'string' && raw.due ? raw.due : today
     };
     const wasDue = cur.due <= today;
     const intervals = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
@@ -295,11 +305,13 @@
       cur.box = 1;
       cur.due = today;
     } else if (outcome === 'hard') {
+      // Desce 1 caixa (mín. 1): Caixa 1 revisa hoje; Caixas 2–5 revisam amanhã
       cur.box = Math.max(1, cur.box - 1);
       cur.due = cur.box === 1 ? today : addDaysToToday(1);
     } else if (outcome === 'ok') {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
+      // Trava anti-exploit diária: impede Errei -> Lembrei no mesmo card
       if (wasDue && !state.claimed.flashPaid.includes(cardId)) {
         state.claimed.flashPaid.push(cardId);
         xpEarned = 5;
