@@ -1,9 +1,10 @@
 /* =====================================================================
- * Arena do Altar v2.5 — Persistência local isolada (arena_do_altar_v1)
+ * Arena do Altar v2.8 — Persistência local isolada (arena_do_altar_v1)
  *  - Favoritas / Dúvidas (favorites: [])
+ *  - Histórico de ritmo (answerTimes: []) preservado entre reloads/backups
  *  - Ofensiva de dias integrada ao state (studyDays: {}, migra chave legada)
  *  - Timestamp de último backup (lastBackupAt)
- *  - Histórico de simulados preparado para revisão completa (questionIds, answers, optOrders, filters)
+ *  - Histórico de simulados preparado para revisão completa
  * ===================================================================== */
 (function () {
   'use strict';
@@ -91,6 +92,20 @@
     return Array.from(seen);
   }
 
+  function sanitizeAnswerTimes(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+      .slice(0, 200)
+      .filter((r) => isPlainObj(r) && r.id != null)
+      .map((r) => ({
+        id: String(r.id),
+        ch: typeof r.ch === 'string' ? r.ch : '',
+        ok: Boolean(r.ok),
+        sec: toNonNegInt(r.sec, 0),
+        ts: toNonNegInt(r.ts, Date.now())
+      }));
+  }
+
   function sanitizeExamHistory(rawList) {
     if (!Array.isArray(rawList)) return [];
     return rawList.slice(0, 30).filter((h) => isPlainObj(h)).map((h) => {
@@ -151,6 +166,7 @@
       goalDone: 0,
       readLessons: [],
       favorites: [],
+      answerTimes: [],
       studyDays: {},
       lastBackupAt: '',
       chapterStats: {},
@@ -256,6 +272,7 @@
       goalDone: isSameGoalDay ? toNonNegInt(raw.goalDone, 0) : 0,
       readLessons: Array.isArray(raw.readLessons) ? raw.readLessons.slice() : [],
       favorites: sanitizeFavorites(raw.favorites),
+      answerTimes: sanitizeAnswerTimes(raw.answerTimes),
       studyDays: stateDays,
       lastBackupAt,
       scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone.slice() : [],
