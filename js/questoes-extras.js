@@ -1,4 +1,4 @@
-/* Arena do Altar v2.4 — Banco Extra (Estilo Banca 2025 / Pegadinhas da Apostila) */
+/* Arena do Altar v1.3 — Banco Extra (Estilo Banca 2025 / Pegadinhas da Apostila) */
 (function () {
   'use strict';
 
@@ -30,7 +30,7 @@
     },
     {
       id: 'QX103', ch: 'L1', type: 'ME',
-      q: 'Complete: “A verdadeira adoração a Deus é evidenciada mediante o serviço ______ , santo e ______ ao Reino.”',
+      q: 'Complete: “A verdadeira adoração a Deus é evidenciada mediante o serviço ______, santo e ______ ao Reino.”',
       opts: ['voluntário; amoroso', 'obrigatório; formal', 'frequente; secreto', 'sacerdotal; antigo'],
       ans: [0],
       exp: 'Reflexão exata da Lição 01: “serviço voluntário, santo e amoroso ao Reino”.'
@@ -192,8 +192,7 @@
         ['Levítico (L02)', '“Evangelho do AT”'],
         ['Ageu e Zacarias', 'Motivaram a reconstrução do templo'],
         ['Cl 3.17 (não Fp 3.17)', 'Tudo em nome de Cristo'],
-        ['Bruce, 2010, p. 2026', '2010 = ano • 2026 = página (não é gralha!)']
-      ]
+        ['Bruce, 2010, p. 2026', '2026 é a página (não o ano!)']      ]
     }
   ];
 
