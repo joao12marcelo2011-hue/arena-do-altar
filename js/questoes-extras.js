@@ -192,9 +192,8 @@
         ['Levítico (L02)', '“Evangelho do AT”'],
         ['Ageu e Zacarias', 'Motivaram a reconstrução do templo'],
         ['Cl 3.17 (não Fp 3.17)', 'Tudo em nome de Cristo'],
-        ['Bruce, 2010, p. 2026', '2026 é a página (não o ano!)']
+        ['Bruce, 2010, p. 2026', '2026 é a página (não o ano!)'],
         ['F. F. Bruce (apostila)', '2010 = ano • 2026 = página (não é gralha!)']
-
       ]
     }
   ];
