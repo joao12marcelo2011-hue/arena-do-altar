@@ -315,6 +315,7 @@ body {
   transition: background-color 0.22s var(--ease), color 0.18s var(--ease);
 }
 body:has(.ex-tts-bar:not(.hidden)),
+body:has(.ex-tts-player:not(.hidden)),
 body.ex-tts-open,
 body.ex-tts-visible {
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 96px);
@@ -802,10 +803,15 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
 
 .fc-stage {
   perspective: 1100px;
+  -webkit-perspective: 1100px;
   margin: 12px 0;
   padding: 4px 2px 6px;
   overflow-x: clip;
   isolation: isolate;
+}
+.fc-swipe-wrap {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
 }
 .fc-card {
   position: relative;
@@ -1085,6 +1091,6 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
     --ok: #136844; --bad: #a42626;
   }
   body { background: #fff !important; padding: 0 !important; color: #111 !important; }
-  header, nav, .toast, #updateBar, footer, .btn, .subrail, .modal-backdrop { display: none !important; }
+  header, nav, .toast, #updateBar, footer, .btn, .subrail, .modal-backdrop, .ex-tts-player, .ex-hub-bar, .ex-modal-sticky-bar { display: none !important; }
   .card, .gabarito-item { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
 }
