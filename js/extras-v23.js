@@ -3,6 +3,7 @@
  *  - Áudio procedural via Web Audio API (sem arquivos externos)
  *  - Duelo Relâmpago (60 s) unificado com recorde migrado
  *  - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
+ *    + reset de respostas (#exTrapReset) + eliminar alternativas
  *  - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
  *  - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
  *  - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
@@ -47,6 +48,7 @@
   let activeLessonId = null;
   let ttsQueue = [], ttsIndex = 0, ttsRate = 1.0, ttsActive = false, ttsPaused = false, ttsTitle = '';
   let trapActive = false, trapQueue = [], trapIdx = 0, trapAnswered = {}, trapOrders = {}, trapPendingMS = new Set();
+  let trapElimMode = false, trapEliminated = {};
   let qsTimer = null, qsRemain = 300, qsStartTime = 0, qsQueue = [], qsOrders = {}, qsIdx = 0, qsHits = 0, qsTotal = 0, qsXp = 0, qsPendingMS = new Set(), qsAnswered = false, qsFlipped = false;
   let duelTimer = null, duelNextTimeout = null, duelRemain = 60, duelQueue = [], duelOrders = {}, duelLastCorrectIndices = [], duelIdx = 0, duelScore = 0, duelHits = 0, duelWrong = 0, duelCombo = 0, duelBestCombo = 0, duelPreviousBest = 0, duelBrokeRecord = false, duelLocked = false, duelActive = false;
   let audioCtx = null;
@@ -438,12 +440,14 @@
       <div id="exTrapOptions" class="opts-list"></div>
       <button type="button" class="btn btn-primary btn-sm hidden" id="exTrapConfirmMS" style="margin-top:10px;">Confirmar seleção</button>
       <div id="exTrapFeedback" class="feedback-box hidden" style="margin-top:10px;" aria-live="polite"></div>
-      <div class="btn-row" style="margin-top:12px;justify-content:space-between;">
+      <div class="btn-row" style="margin-top:12px;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         <div class="btn-row">
           <button type="button" class="btn btn-sm" id="exTrapPrev">← Anterior</button>
           <button type="button" class="btn btn-sm" id="exTrapNext">Próxima →</button>
         </div>
-        <div class="btn-row">
+        <div class="btn-row" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="exTrapElimToggle" aria-pressed="false">Eliminar opç.</button>
+          <button type="button" class="btn btn-sm" id="exTrapReset">Zerar respostas</button>
           <button type="button" class="btn btn-sm" id="exTrapShuffle">Embaralhar</button>
           <button type="button" class="btn btn-sm btn-teal" id="exTrapExit">Ver todas</button>
         </div>
@@ -452,16 +456,34 @@
     mcPane.appendChild(panel);
     U.$('#exTrapPrev', panel)?.addEventListener('click', () => { if (trapIdx > 0) { trapIdx -= 1; trapPendingMS.clear(); renderTrapQuestion(); } });
     U.$('#exTrapNext', panel)?.addEventListener('click', () => { if (trapIdx < trapQueue.length - 1) { trapIdx += 1; trapPendingMS.clear(); renderTrapQuestion(); } });
-    U.$('#exTrapShuffle', panel)?.addEventListener('click', () => { rebuildTrapQueue(true); U.toast('Pegadinhas embaralhadas!'); });
+    U.$('#exTrapElimToggle', panel)?.addEventListener('click', () => {
+      trapElimMode = !trapElimMode;
+      const b = U.$('#exTrapElimToggle', panel);
+      if (b) { b.classList.toggle('is-active', trapElimMode); b.setAttribute('aria-pressed', trapElimMode ? 'true' : 'false'); }
+      U.toast(trapElimMode ? 'Modo eliminar ativo: toque no ✕ de uma alternativa.' : 'Modo eliminar desativado.');
+      renderTrapQuestion();
+    });
+    U.$('#exTrapReset', panel)?.addEventListener('click', () => {
+      trapAnswered = {};
+      trapEliminated = {};
+      trapPendingMS.clear();
+      trapIdx = 0;
+      renderTrapQuestion();
+      U.toast('Respostas das pegadinhas zeradas!');
+    });
+    U.$('#exTrapShuffle', panel)?.addEventListener('click', () => { rebuildTrapQueue(true, true); U.toast('Pegadinhas embaralhadas!'); });
     U.$('#exTrapExit', panel)?.addEventListener('click', () => setTrapMode(false));
     U.$('#exTrapConfirmMS', panel)?.addEventListener('click', confirmTrapMS);
     return panel;
   }
-  function rebuildTrapQueue(doShuffle) {
+  function rebuildTrapQueue(doShuffle, resetAnswers = true) {
     const ch = U.$('#chapterFilter')?.value || 'all';
     const list = (D.QUESTIONS || []).filter((q) => (ch === 'all' || q.ch === ch) && isTrapQuestion(q));
     trapQueue = doShuffle ? U.shuffle(list.slice()) : list;
-    trapIdx = 0; trapPendingMS.clear(); if (doShuffle) trapOrders = {};
+    trapIdx = 0;
+    trapPendingMS.clear();
+    if (resetAnswers) { trapAnswered = {}; trapEliminated = {}; }
+    if (doShuffle) trapOrders = {};
     renderTrapQuestion();
   }
   function confirmTrapMS() {
@@ -487,20 +509,38 @@
     }
     trapIdx = Math.max(0, Math.min(trapQueue.length - 1, trapIdx));
     const q = trapQueue[trapIdx], les = D.LESSONS.find((l) => l.id === q.ch), ansState = trapAnswered[q.id];
-    const order = optionOrderFor(trapOrders, q, true), letters = ['A', 'B', 'C', 'D', 'E'];
+    const elimSet = Array.isArray(trapEliminated[q.id]) ? trapEliminated[q.id] : [];
+    const order = optionOrderFor(trapOrders, q, false), letters = ['A', 'B', 'C', 'D', 'E'];
     meta.innerHTML = `<span class="chip warn">Pegadinha</span><span class="chip teal">${U.escapeHtml(les ? `Lição ${les.numero}` : q.ch)}</span><span class="chip">${q.type === 'ME' ? 'Múltipla escolha' : q.type === 'VF' ? 'V / F' : 'Múltipla seleção'}</span>`;
     prog.textContent = `${trapIdx + 1} / ${trapQueue.length}`; qEl.textContent = q.q;
     msHint.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
     btnMS.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
     optsEl.innerHTML = order.map((origIdx, dispIdx) => {
       const cls = ['opt-btn'], isRight = q.ans.includes(origIdx), picked = ansState ? ansState.selected.includes(origIdx) : false;
+      const isElim = !ansState && elimSet.includes(origIdx);
       if (ansState) {
         if (q.type === 'MS') { if (isRight && picked) cls.push('correct'); else if (picked && !isRight) cls.push('wrong'); else if (isRight && !picked) cls.push('selected'); }
         else { if (isRight) cls.push('correct'); else if (picked) cls.push('wrong'); }
-      } else if (q.type === 'MS' && trapPendingMS.has(origIdx)) cls.push('selected');
+      } else {
+        if (isElim) cls.push('eliminated', 'muted');
+        if (q.type === 'MS' && trapPendingMS.has(origIdx)) cls.push('selected');
+      }
       const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
-      return `<button type="button" class="${cls.join(' ')}" data-torig="${origIdx}"${ansState ? ' disabled' : ''}><span class="opt-key">${keyLbl}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`;
+      const elimBtn = (!ansState && q.type !== 'VF')
+        ? `<button type="button" class="icon-btn ex-elim-btn${isElim ? ' is-active' : ''}" data-telim="${origIdx}" title="${isElim ? 'Restaurar alternativa' : 'Eliminar alternativa'}" aria-label="${isElim ? 'Restaurar alternativa' : 'Eliminar alternativa'}" style="margin-left:auto;padding:2px 7px;font-size:0.75rem;">${isElim ? '↺' : '✕'}</button>`
+        : '';
+      return `<div class="opt-row" style="display:flex;align-items:stretch;gap:6px;"><button type="button" class="${cls.join(' ')}" style="flex:1;min-width:0;" data-torig="${origIdx}"${ansState ? ' disabled' : ''}><span class="opt-key">${keyLbl}</span><span style="flex:1;min-width:0;text-align:left;${isElim ? 'text-decoration:line-through;opacity:0.65;' : ''}">${U.escapeHtml(q.opts[origIdx])}</span></button>${elimBtn}</div>`;
     }).join('');
+    U.$$('[data-telim]', optsEl).forEach((eb) => eb.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (trapAnswered[q.id]) return;
+      const orig = Number(eb.dataset.telim);
+      const cur = new Set(trapEliminated[q.id] || []);
+      if (cur.has(orig)) cur.delete(orig); else cur.add(orig);
+      trapEliminated[q.id] = Array.from(cur);
+      trapPendingMS.delete(orig);
+      renderTrapQuestion();
+    }));
     U.$$('[data-torig]', optsEl).forEach((b) => b.addEventListener('click', () => {
       if (trapAnswered[q.id]) return;
       const orig = Number(b.dataset.torig);
@@ -521,15 +561,15 @@
     if (btn) { btn.classList.toggle('is-active', trapActive); btn.setAttribute('aria-pressed', trapActive ? 'true' : 'false'); }
     Array.from(mcPane.children).forEach((child) => { if (child.id !== 'exTrapPanel') child.classList.toggle('ex-trap-suppressed', trapActive); });
     panel.classList.toggle('hidden', !trapActive);
-    if (trapActive) rebuildTrapQueue(false);
+    if (trapActive) rebuildTrapQueue(false, true);
   }
   function initTrapMode() {
     ensureTrapButton();
-    U.$('#chapterFilter')?.addEventListener('change', () => { if (trapActive) rebuildTrapQueue(false); });
+    U.$('#chapterFilter')?.addEventListener('change', () => { if (trapActive) rebuildTrapQueue(false, true); });
     U.$('#typeFilter')?.addEventListener('change', () => { if (trapActive) setTrapMode(false); });
     U.$('#btnShuffle')?.addEventListener('click', (e) => {
       if (trapActive && (getApp()?.getQuizMode?.() || 'mc') === 'mc') {
-        e.stopImmediatePropagation(); rebuildTrapQueue(true); U.toast('Pegadinhas embaralhadas!');
+        e.stopImmediatePropagation(); rebuildTrapQueue(true, true); U.toast('Pegadinhas embaralhadas!');
       }
     }, true);
     document.addEventListener('click', (e) => {
