@@ -314,7 +314,7 @@
     document.body.classList.add('tab-hoje-active');
     setBottomCurrent('hoje');
     renderHoje();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     queueMicrotask(() => { ignoringObserver = false; });
   }
   function openAtlasModule(atlasId) {
@@ -573,7 +573,7 @@
     if (!el) return;
     const txt = el.textContent || '';
     if (/\sB\)\s/.test(txt) && !txt.includes('\nB)')) {
-      el.textContent = txt.replace(/\s+(?=[A-D]\)\s)/g, '\n');
+      el.textContent = txt.replace(/\s+(?=[A-E]\)\s)/g, '\n');
     }
     el.classList.toggle('is-multiline', /\nB\)\s/.test(el.textContent || ''));
   }
@@ -691,7 +691,9 @@
       U.$('#hnFontDec', sheetPrefs)?.addEventListener('click', () => U.$('#btnFontDec')?.click());
       U.$('#hnFontInc', sheetPrefs)?.addEventListener('click', () => U.$('#btnFontInc')?.click());
       U.$('#hnFontToggle', sheetPrefs)?.addEventListener('click', () => {
-        U.$('#btnFontToggle')?.click();
+        const legacyFontBtn = U.$('#btnFontToggle');
+        if (!legacyFontBtn) return;
+        legacyFontBtn.click();
         queueMicrotask(() => {
           const st = U.$('#hnFontState', sheetPrefs);
           if (st) st.textContent = document.documentElement.getAttribute('data-font') === 'serif' ? 'Serif' : 'Sans';
