@@ -1,4 +1,4 @@
-/* Arena do Altar v2.3.5 — Textos de Estudo & Leitura Guiada TTS (com persistência) */
+/* Arena do Altar v2.4 — Textos de Estudo & Leitura Guiada TTS (com persistência) */
 (function () {
   'use strict';
 
@@ -10,17 +10,29 @@
 
   const LIVROS_TTS = {
     'Gn': 'Gênesis', 'Êx': 'Êxodo', 'Ex': 'Êxodo', 'Lv': 'Levítico',
-    'Nm': 'Números', 'Dt': 'Deuteronômio', '1Sm': 'Primeiro Samuel',
-    'Sl': 'Salmos', 'Is': 'Isaías', 'Hc': 'Habacuque', 'Ml': 'Malaquias',
-    'Mt': 'Mateus', 'Lc': 'Lucas', 'Jo': 'João', 'At': 'Atos',
-    'Rm': 'Romanos', '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
-    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses', 'Cl': 'Colossenses',
-    'Hb': 'Hebreus', '1Pe': 'Primeira Pedro'
+    'Nm': 'Números', 'Dt': 'Deuteronômio', 'Js': 'Josué',
+    '1Sm': 'Primeiro Samuel', '2Sm': 'Segundo Samuel',
+    '1Rs': 'Primeiro Reis', '2Rs': 'Segundo Reis',
+    '1Cr': 'Primeiro Crônicas', '2Cr': 'Segundo Crônicas',
+    'Ed': 'Esdras', 'Ne': 'Neemias', 'Jó': 'Jó',
+    'Sl': 'Salmos', 'Ec': 'Eclesiastes', 'Is': 'Isaías',
+    'Os': 'Oséias', 'Am': 'Amós', 'Mq': 'Miquéias',
+    'Hc': 'Habacuque', 'Zc': 'Zacarias', 'Ml': 'Malaquias',
+    'Mt': 'Mateus', 'Mc': 'Marcos', 'Lc': 'Lucas', 'Jo': 'João',
+    'At': 'Atos', 'Rm': 'Romanos',
+    '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
+    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses',
+    'Cl': 'Colossenses', 'Hb': 'Hebreus', '1Pe': 'Primeira Pedro',
+    'Ap': 'Apocalipse'
   };
-  const SIG_PATTERN = Object.keys(LIVROS_TTS).join('|');
-  const RE_CAP_VERS_RANGE = new RegExp(`\\b(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)[–-](\\d+)\\b`, 'g');
-  const RE_CAP_VERS = new RegExp(`\\b(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)\\b`, 'g');
-  const RE_CAP_RANGE = new RegExp(`\\b(${SIG_PATTERN})\\s+(\\d+)[–-](\\d+)\\b`, 'g');
+  const SIG_PATTERN = Object.keys(LIVROS_TTS)
+    .sort((a, b) => b.length - a.length)
+    .join('|');
+  const RE_PREFIX = '(^|[\\s(\\[,;:"“—–-])';
+  const RE_CAP_VERS_RANGE = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)[–-](\\d+)`, 'g');
+  const RE_CAP_VERS_DOT = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)\\.(\\d+)`, 'g');
+  const RE_CAP_VERS = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)`, 'g');
+  const RE_CAP_RANGE = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)[–-](\\d+)(?![.\\d])`, 'g');
 
   let library = [];
   let loaded = false;
@@ -95,12 +107,14 @@
       .replace(/^\s*cabe[cç]alho(?:\s+e\s+reflex[aã]o)?(?:\s*\([^)]*\))?\s*[:—–-]\s*/i, '')
       .replace(/^\s*objetivos?\s*[:—–-]\s*/i, '');
 
-    t = t.replace(RE_CAP_VERS_RANGE, (_, sig, cap, v1, v2) =>
-      `${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
-    t = t.replace(RE_CAP_VERS, (_, sig, cap, v) =>
-      `${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículo ${v}`);
-    t = t.replace(RE_CAP_RANGE, (_, sig, c1, c2) =>
-      `${LIVROS_TTS[sig] || sig}, capítulos ${c1} a ${c2}`);
+    t = t.replace(RE_CAP_VERS_RANGE, (_, pre, sig, cap, v1, v2) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
+    t = t.replace(RE_CAP_VERS_DOT, (_, pre, sig, cap, v1, v2) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
+    t = t.replace(RE_CAP_VERS, (_, pre, sig, cap, v) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículo ${v}`);
+    t = t.replace(RE_CAP_RANGE, (_, pre, sig, c1, c2) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulos ${c1} a ${c2}`);
 
     return t
       .replace(/\ba\.C\./gi, 'antes de Cristo')
@@ -119,7 +133,7 @@
     return normalizarParaTTS(text)
       .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
       .replace(/\bLeuitikón\b/gi, 'Leuiticôn')
-      .replace(/\bOlah\b/gi, 'Olhá')
+      .replace(/\bOlah\b/gi, 'Ôlá')
       .replace(/\bShelami\b/gi, 'Shelamí')
       .replace(/\bShalom\b/gi, 'Shalôm')
       .replace(/\bMalakhyah\b/gi, 'Malaquiá')
@@ -243,6 +257,9 @@
       return;
     }
     if (!activeBlocks.length) return;
+    if (window.ALTAR_TTS && typeof window.ALTAR_TTS.stop === 'function') {
+      try { window.ALTAR_TTS.stop(); } catch (_) { /* noop */ }
+    }
     clearRestartTimer();
     try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
     loadVoices();
@@ -535,6 +552,7 @@
   window.ALTAR_MIDIA = {
     init,
     renderLibrary,
+    formatTextForTts,
     // Mantém o ponto salvo quando outro módulo interrompe o TTS
     stopTts: () => stopTts('Progresso salvo.', false)
   };
