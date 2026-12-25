@@ -12,7 +12,7 @@
  *  - Integração completa com Estudos à parte (busca global, render na aba e reset)
  *  - Patch v2.5: Cola de Revisão PDF (2 col.), Análise Tempo×Acerto, Modo Prova Real e Desafio Offline com Código
  *  - v2.6:
- *    (3) Duelo Relâmpago (Sobrevivência: 3 vidas, 15s/q, recorde por lição)
+ *    (3) Duelo Relâmpago (4 modos: 60s, Hardcore, Sobrevivência, Criativo; recorde por modo/lição)
  *    (4) Mapa de Confiança (Certeza vs. Chutei + filtro ? Chutes no Quiz)
  *    (5) Anotações Pessoais por Lição ("Meu Resumo de Bolso", integrado à Cola PDF)
  *  - NOVO v2.7:
@@ -172,7 +172,15 @@
   let chronoRound = 0;
   let chronoOrder = [];
 
-  // Duelo Relâmpago (Sobrevivência) state — v2.6 (3)
+  // Duelo Relâmpago state — 4 modos (60s, Hardcore, Sobrevivência, Criativo)
+  const DUEL_MODES = {
+    timed60:  { id: 'timed60',  label: '⏱ Duelo 60s',    short: '60s',           kicker: '60 segundos no total • Erros livres',      lives: Infinity, timerPerQ: false, totalSec: 60 },
+    hardcore: { id: 'hardcore', label: '💀 Hardcore',     short: 'Hardcore',      kicker: '1 erro = fim de jogo • 15s/q',             lives: 1,        timerPerQ: true,  totalSec: 15 },
+    survival: { id: 'survival', label: '❤️ Sobrevivência', short: 'Sobrevivência', kicker: '3 vidas • 15s/q',                          lives: 3,        timerPerQ: true,  totalSec: 15 },
+    creative: { id: 'creative', label: '∞ Criativo',      short: 'Criativo',      kicker: 'Erros ilimitados • 15s/q (treino livre)',  lives: Infinity, timerPerQ: true,  totalSec: 15 }
+  };
+
+  let duelMode = 'survival';
   let duelLesson = 'all';
   let duelActive = false;
   let duelLives = 3;
@@ -2755,7 +2763,15 @@
     getDaysSinceBackup: () => (typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null)
   };
 
-  // ==================== DUELO RELÂMPAGO (SOBREVIVÊNCIA) ====================
+  // ==================== DUELO RELÂMPAGO (4 MODOS) ====================
+  function getDuelConfig() {
+    return DUEL_MODES[duelMode] || DUEL_MODES.survival;
+  }
+
+  function getDuelBestKey(mode = duelMode, lesson = duelLesson) {
+    return `${mode}:${lesson}`;
+  }
+
   function stopDuelTimer() {
     if (duelTimerId) {
       clearInterval(duelTimerId);
@@ -2763,9 +2779,25 @@
     }
   }
 
+  function renderDuelLives() {
+    const livesEl = U.$('#duelLives');
+    if (!livesEl) return;
+    const cfg = getDuelConfig();
+    if (!Number.isFinite(cfg.lives)) {
+      livesEl.textContent = cfg.id === 'timed60' ? '⏱ Livre' : '∞ Vidas';
+      livesEl.setAttribute('aria-label', 'Vidas ilimitadas');
+      return;
+    }
+    const alive = Math.max(0, duelLives);
+    const lost = Math.max(0, cfg.lives - alive);
+    livesEl.textContent = '❤️'.repeat(alive) + '🖤'.repeat(lost);
+    livesEl.setAttribute('aria-label', `${alive} de ${cfg.lives} vidas restantes`);
+  }
+
   function ensureDuelUI() {
     const jogoTab = U.$('#tab-jogo');
     if (!jogoTab || U.$('#duelSurvivalCard')) return;
+    const cfg = getDuelConfig();
     const card = document.createElement('div');
     card.id = 'duelSurvivalCard';
     card.className = 'card';
@@ -2773,12 +2805,17 @@
     card.innerHTML = `
       <div class="card-head">
         <div>
-          <span class="kicker">Modo Sobrevivência • 3 Vidas • 15s/q</span>
+          <span class="kicker" id="duelKicker">${U.escapeHtml(cfg.kicker)}</span>
           <h3>⚡ Duelo Relâmpago</h3>
         </div>
         <span class="chip gold" id="duelBestChip">Recorde: 0</span>
       </div>
       <div id="duelSetup">
+        <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Modo de jogo</span>
+        <div class="btn-row" id="duelModeChips" style="margin-bottom:10px;flex-wrap:wrap;">
+          ${Object.values(DUEL_MODES).map((m) => `<button type="button" class="seg-btn${m.id === duelMode ? ' active' : ''}" data-duel-mode="${m.id}">${U.escapeHtml(m.label)}</button>`).join('')}
+        </div>
+        <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Lição</span>
         <div class="btn-row" id="duelLessonChips" style="margin-bottom:10px;flex-wrap:wrap;">
           <button type="button" class="seg-btn active" data-duel-les="all">Todas</button>
           ${(D.LESSONS || []).map((l) => `<button type="button" class="seg-btn" data-duel-les="${U.escapeHtml(l.id)}">L${U.escapeHtml(l.numero)}</button>`).join('')}
@@ -2786,7 +2823,7 @@
         <button type="button" class="btn btn-primary btn-sm" id="btnStartDuel">Iniciar Duelo</button>
       </div>
       <div id="duelPlay" class="hidden">
-        <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
           <span id="duelLives" style="font-size:1.05rem;letter-spacing:2px;" aria-label="Vidas restantes">❤️❤️❤️</span>
           <span class="chip teal" id="duelScoreChip">0 pts</span>
           <span class="chip warn" id="duelTimerChip">15s</span>
@@ -2799,10 +2836,23 @@
       </div>
       <div id="duelEnd" class="hidden">
         <p id="duelEndText" style="font-weight:700;margin-bottom:10px;"></p>
-        <button type="button" class="btn btn-primary btn-sm" id="btnRestartDuel">Jogar novamente</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnRestartDuel">Jogar novamente</button>
+          <button type="button" class="btn btn-sm" id="btnDuelBackSetup">Trocar modo</button>
+        </div>
       </div>
     `;
     jogoTab.appendChild(card);
+
+    U.$$('[data-duel-mode]', card).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        duelMode = btn.dataset.duelMode;
+        U.$$('[data-duel-mode]', card).forEach((b) => b.classList.toggle('active', b === btn));
+        const kickerEl = U.$('#duelKicker', card);
+        if (kickerEl) kickerEl.textContent = getDuelConfig().kicker;
+        updateDuelBestChip();
+      });
+    });
 
     U.$$('[data-duel-les]', card).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2811,19 +2861,58 @@
         updateDuelBestChip();
       });
     });
+
     U.$('#btnStartDuel', card)?.addEventListener('click', startDuel);
-    U.$('#btnStopDuel', card)?.addEventListener('click', () => endDuel(true));
+    U.$('#btnStopDuel', card)?.addEventListener('click', () => endDuel(true, 'manual'));
     U.$('#btnRestartDuel', card)?.addEventListener('click', startDuel);
+    U.$('#btnDuelBackSetup', card)?.addEventListener('click', () => {
+      stopDuelTimer();
+      duelActive = false;
+      U.$('#duelEnd', card)?.classList.add('hidden');
+      U.$('#duelPlay', card)?.classList.add('hidden');
+      U.$('#duelSetup', card)?.classList.remove('hidden');
+      updateDuelBestChip();
+    });
     updateDuelBestChip();
   }
 
   function updateDuelBestChip() {
     const chip = U.$('#duelBestChip');
     if (!chip) return;
+    const cfg = getDuelConfig();
     const bests = getDuelBests();
-    const best = Number(bests[duelLesson]) || 0;
-    const label = duelLesson === 'all' ? 'Geral' : duelLesson.replace(/^licao-?0?/i, 'L');
-    chip.textContent = `Recorde (${label}): ${best}`;
+    const key = getDuelBestKey(duelMode, duelLesson);
+    const legacy = duelMode === 'survival' ? (Number(bests[duelLesson]) || 0) : 0;
+    const best = Math.max(Number(bests[key]) || 0, legacy);
+    const lesLabel = duelLesson === 'all' ? 'Geral' : duelLesson.replace(/^licao-?0?/i, 'L');
+    chip.textContent = `Recorde (${cfg.short} • ${lesLabel}): ${best}`;
+  }
+
+  function startDuelTimer(isGlobal) {
+    stopDuelTimer();
+    const tChip = U.$('#duelTimerChip');
+    if (tChip) {
+      tChip.textContent = `${duelTimeLeft}s`;
+      tChip.className = duelTimeLeft <= (isGlobal ? 10 : 5) ? 'chip bad' : 'chip warn';
+    }
+    duelTimerId = setInterval(() => {
+      if (!duelActive) return;
+      if (!isGlobal && duelLocked) return;
+      duelTimeLeft -= 1;
+      const el = U.$('#duelTimerChip');
+      if (el) {
+        el.textContent = `${Math.max(0, duelTimeLeft)}s`;
+        el.className = duelTimeLeft <= (isGlobal ? 10 : 5) ? 'chip bad' : 'chip warn';
+      }
+      if (duelTimeLeft <= 0) {
+        if (isGlobal) {
+          endDuel(false, 'time');
+        } else {
+          const q = duelQueue[duelIdx];
+          if (q) answerDuel(q, -1, null);
+        }
+      }
+    }, 1000);
   }
 
   function startDuel() {
@@ -2833,34 +2922,44 @@
       U.toast('Sem questões rápidas para esta lição.');
       return;
     }
+    const cfg = getDuelConfig();
     duelQueue = U.shuffle(pool.slice());
     duelIdx = 0;
-    duelLives = 3;
+    duelLives = cfg.lives;
     duelScore = 0;
+    duelTimeLeft = cfg.totalSec;
     duelActive = true;
     duelLocked = false;
     U.$('#duelSetup')?.classList.add('hidden');
     U.$('#duelEnd')?.classList.add('hidden');
     U.$('#duelPlay')?.classList.remove('hidden');
+    if (U.$('#duelKicker')) U.$('#duelKicker').textContent = `${cfg.label} • ${cfg.kicker}`;
     renderDuelQuestion();
+    if (!cfg.timerPerQ) startDuelTimer(true);
   }
 
   function renderDuelQuestion() {
-    stopDuelTimer();
-    if (!duelActive || duelLives <= 0) { endDuel(false); return; }
+    const cfg = getDuelConfig();
+    if (cfg.timerPerQ) stopDuelTimer();
+    if (!duelActive || (Number.isFinite(cfg.lives) && duelLives <= 0)) {
+      endDuel(false, 'lives');
+      return;
+    }
     if (duelIdx >= duelQueue.length) {
       duelQueue = U.shuffle(duelQueue.slice());
       duelIdx = 0;
     }
     const q = duelQueue[duelIdx];
     duelLocked = false;
-    duelTimeLeft = 15;
+    if (cfg.timerPerQ) duelTimeLeft = cfg.totalSec;
 
-    const livesEl = U.$('#duelLives');
-    if (livesEl) livesEl.textContent = '❤️'.repeat(Math.max(0, duelLives)) + '🖤'.repeat(Math.max(0, 3 - duelLives));
+    renderDuelLives();
     if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
     const tChip = U.$('#duelTimerChip');
-    if (tChip) { tChip.textContent = `${duelTimeLeft}s`; tChip.className = 'chip warn'; }
+    if (tChip) {
+      tChip.textContent = `${Math.max(0, duelTimeLeft)}s`;
+      tChip.className = duelTimeLeft <= (cfg.timerPerQ ? 5 : 10) ? 'chip bad' : 'chip warn';
+    }
     if (U.$('#duelQuestion')) U.$('#duelQuestion').textContent = q.q;
 
     const optsEl = U.$('#duelOpts');
@@ -2877,24 +2976,15 @@
       });
     }
 
-    duelTimerId = setInterval(() => {
-      if (!duelActive || duelLocked) return;
-      duelTimeLeft -= 1;
-      const el = U.$('#duelTimerChip');
-      if (el) {
-        el.textContent = `${duelTimeLeft}s`;
-        el.className = duelTimeLeft <= 5 ? 'chip bad' : 'chip warn';
-      }
-      if (duelTimeLeft <= 0) {
-        answerDuel(q, -1, null);
-      }
-    }, 1000);
+    if (cfg.timerPerQ) startDuelTimer(false);
   }
 
   function answerDuel(q, origIdx, clickedBtn) {
     if (duelLocked || !duelActive) return;
+    const cfg = getDuelConfig();
     duelLocked = true;
-    stopDuelTimer();
+    if (cfg.timerPerQ) stopDuelTimer();
+
     const ok = origIdx >= 0 && q.ans.includes(origIdx);
     const optsEl = U.$('#duelOpts');
     if (optsEl) {
@@ -2910,31 +3000,40 @@
       duelScore += 1;
       window.ALTAR_SFX?.play('correct');
     } else {
-      duelLives -= 1;
+      if (Number.isFinite(cfg.lives)) duelLives -= 1;
       window.ALTAR_SFX?.play('wrong');
     }
     if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
-    const livesEl = U.$('#duelLives');
-    if (livesEl) livesEl.textContent = '❤️'.repeat(Math.max(0, duelLives)) + '🖤'.repeat(Math.max(0, 3 - duelLives));
+    renderDuelLives();
 
     setTimeout(() => {
       if (!duelActive) return;
-      if (duelLives <= 0) endDuel(false);
-      else { duelIdx += 1; renderDuelQuestion(); }
-    }, 750);
+      if (Number.isFinite(cfg.lives) && duelLives <= 0) {
+        endDuel(false, 'lives');
+      } else {
+        duelIdx += 1;
+        renderDuelQuestion();
+      }
+    }, cfg.timerPerQ ? 750 : 420);
   }
 
-  function endDuel(manual) {
+  function endDuel(manual, reason = 'lives') {
     stopDuelTimer();
     duelActive = false;
-    const isNew = saveDuelBest(duelLesson, duelScore);
+    const cfg = getDuelConfig();
+    const isNew = saveDuelBest(getDuelBestKey(duelMode, duelLesson), duelScore);
     updateDuelBestChip();
     U.$('#duelPlay')?.classList.add('hidden');
     U.$('#duelSetup')?.classList.add('hidden');
     U.$('#duelEnd')?.classList.remove('hidden');
     const txt = U.$('#duelEndText');
     if (txt) {
-      const prefix = manual ? 'Duelo encerrado.' : 'Fim de jogo — suas 3 vidas acabaram!';
+      let prefix = 'Duelo encerrado.';
+      if (!manual) {
+        if (reason === 'time') prefix = 'Tempo esgotado! (60s)';
+        else if (cfg.id === 'hardcore') prefix = 'Fim de jogo — no Hardcore, 1 erro já elimina!';
+        else prefix = 'Fim de jogo — suas 3 vidas acabaram!';
+      }
       txt.textContent = `${prefix} Você fez ${duelScore} ponto${duelScore === 1 ? '' : 's'}${isNew ? ' 🏆 Novo recorde!' : '.'}`;
     }
   }
