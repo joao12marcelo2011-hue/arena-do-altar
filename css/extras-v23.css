@@ -1,20 +1,27 @@
 /* =====================================================================
-   Arena do Altar v2.3.3 — Fonte única de estilos extras
-   (Toast no topo, Swipe com wrapper 3D, Mini-TTS, Hub, Sticky Modal)
+   Arena do Altar v2.3.4 — Fonte única de estilos extras
+   (Toast no topo s/ colidir, Tabernáculo responsivo + tema,
+    Swipe com fly-out & flip 3D blindado, Mini-TTS, Hub, Sticky Modal)
    Arquivo: ./css/extras-v23.css
    ===================================================================== */
 
-/* ---------- Toast no topo (nunca cobre botões nem barra inferior) ---------- */
+/* ---------- Toast no topo (nunca cobre botões, barra inferior nem #updateBar) ---------- */
 #toast,
 .toast {
   top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 10px);
   bottom: auto;
   z-index: 980;
-  transform: translate(-50%, -10px);
+  transform: translate(-50%, -12px);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease, ease), transform 0.2s var(--ease, ease), top 0.2s var(--ease, ease);
 }
 #toast.show,
 .toast.show {
   transform: translate(-50%, 0);
+}
+body:has(#updateBar:not(.hidden)) #toast,
+body:has(#updateBar:not(.hidden)) .toast {
+  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 86px);
 }
 @media (min-width: 920px) {
   #toast,
@@ -22,6 +29,83 @@
     top: calc(var(--topbar-h, 56px) + 14px);
     bottom: auto;
   }
+  body:has(#updateBar:not(.hidden)) #toast,
+  body:has(#updateBar:not(.hidden)) .toast {
+    top: calc(var(--topbar-h, 56px) + 82px);
+  }
+}
+
+/* ---------- Tabernáculo responsivo & contraste por tema ---------- */
+.tabernacle-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border-radius: 12px;
+  scroll-behavior: smooth;
+}
+.tabernacle-scroll-hint {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gold-bg);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+@media (max-width: 639px) {
+  .tabernacle-svg {
+    min-width: 620px;
+  }
+  .tabernacle-scroll-hint {
+    display: inline-flex;
+  }
+}
+.tabernacle-stage-hint-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+/* Contraste dos rótulos dentro da Tenda escura (corrige modo Pergaminho Claro) */
+.tabernacle-svg .tb-on-dark-main { fill: #F7F3E9; }
+.tabernacle-svg .tb-on-dark-sub { fill: #CBD5E8; }
+.tabernacle-svg .tb-on-dark-zone { fill: #F5CE75; }
+.tabernacle-svg .tb-exterior-zone { fill: #F29B9B; }
+[data-theme="light"] .tabernacle-svg .tb-label-zone:not(.tb-on-dark-zone):not(.tb-exterior-zone) {
+  fill: #7A5A0A;
+}
+[data-theme="light"] .tabernacle-svg .tb-exterior-zone {
+  fill: #A42626;
+}
+[data-theme="light"] .tabernacle-svg .altar-pin .pin-core {
+  fill: #FFFDF8;
+  stroke: #7A5A0A;
+}
+[data-theme="light"] .tabernacle-svg .altar-pin .pin-num {
+  fill: #14233F;
+}
+[data-theme="light"] .tabernacle-svg .altar-pin.active .pin-core {
+  fill: #7A5A0A;
+  stroke: #FFFDF8;
+}
+[data-theme="light"] .tabernacle-svg .altar-pin.active .pin-num {
+  fill: #FFFDF8;
+}
+[data-theme="oled"] .tabernacle-stage {
+  border-color: var(--border-gold);
+}
+[data-theme="oled"] .tabernacle-svg .altar-pin .pin-core {
+  fill: #1A1D24;
+  stroke: #F7C766;
+}
+[data-theme="oled"] .tabernacle-svg .altar-pin.active .pin-core {
+  fill: #F7C766;
+  stroke: #FFFFFF;
 }
 
 /* ---------- Hub de treinos rápidos (Estudo) ---------- */
@@ -66,7 +150,7 @@
   border: 1px solid var(--warn-border, rgba(245, 158, 11, 0.4));
 }
 
-/* ---------- Swipe em wrapper separado (não quebra o flip 3D) ---------- */
+/* ---------- Swipe em wrapper separado (preserva flip 3D + saída suave) ---------- */
 .fc-stage {
   position: relative;
   overflow-x: clip;
@@ -76,11 +160,23 @@
 }
 .fc-swipe-wrap {
   position: relative;
+  perspective: 1100px;
   touch-action: pan-y;
-  will-change: transform;
+  will-change: transform, opacity;
 }
 .fc-swipe-wrap.ex-swiping { transition: none; }
-.fc-swipe-wrap.ex-snap { transition: transform 0.2s var(--ease, ease); }
+.fc-swipe-wrap.ex-snap { transition: transform 0.22s var(--ease, ease), opacity 0.18s ease; }
+.fc-swipe-wrap.ex-fly-left {
+  transition: transform 0.18s ease-out, opacity 0.18s ease-out;
+  transform: translateX(-115%) rotate(-10deg);
+  opacity: 0;
+}
+.fc-swipe-wrap.ex-fly-right {
+  transition: transform 0.18s ease-out, opacity 0.18s ease-out;
+  transform: translateX(115%) rotate(10deg);
+  opacity: 0;
+}
+.fc-swipe-wrap.no-anim { transition: none !important; }
 
 #fcCard,
 #fcCard .fc-face {
@@ -207,7 +303,7 @@ body.ex-tts-visible {
   body.ex-tts-visible { padding-bottom: 92px; }
 }
 
-/* ---------- Controles TTS no modal de leitura (evita "Parar" quebrar linha) ---------- */
+/* ---------- Controles TTS no modal de leitura ---------- */
 .tts-controls {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
