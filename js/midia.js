@@ -7,6 +7,7 @@
 
   const TTS_POS_KEY = 'arena_do_altar_tts_pos_v1';
   const TTS_PREFS_KEY = 'arena_do_altar_tts_prefs_v1';
+  const ALLOWED_RATES = [0.85, 1, 1.2, 1.4];
 
   const LIVROS_TTS = {
     'Gn': 'Gênesis', 'Êx': 'Êxodo', 'Ex': 'Êxodo', 'Lv': 'Levítico',
@@ -15,24 +16,24 @@
     '1Rs': 'Primeiro Reis', '2Rs': 'Segundo Reis',
     '1Cr': 'Primeiro Crônicas', '2Cr': 'Segundo Crônicas',
     'Ed': 'Esdras', 'Ne': 'Neemias', 'Jó': 'Jó',
-    'Sl': 'Salmos', 'Ec': 'Eclesiastes', 'Is': 'Isaías',
-    'Os': 'Oséias', 'Am': 'Amós', 'Mq': 'Miquéias',
+    'Sl': 'Salmos', 'Ec': 'Eclesiastes', 'Is': 'Isaías', 'Dn': 'Daniel',
+    'Os': 'Oséias', 'Am': 'Amós', 'Mq': 'Miqueias',
     'Hc': 'Habacuque', 'Zc': 'Zacarias', 'Ml': 'Malaquias',
-    'Mt': 'Mateus', 'Mc': 'Marcos', 'Lc': 'Lucas', 'Jo': 'João',
-    'At': 'Atos', 'Rm': 'Romanos',
-    '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
-    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses',
-    'Cl': 'Colossenses', 'Hb': 'Hebreus', '1Pe': 'Primeira Pedro',
-    'Ap': 'Apocalipse'
+    'Mt': 'Mateus', 'Mc': 'Marcos', 'Lc': 'Lucas', 'Jo': 'João', 'At': 'Atos',
+    'Rm': 'Romanos', '1Co': 'Primeira Coríntios', '2Co': 'Segunda Coríntios',
+    'Gl': 'Gálatas', 'Ef': 'Efésios', 'Fp': 'Filipenses', 'Cl': 'Colossenses',
+    'Hb': 'Hebreus', '1Pe': 'Primeira Pedro', 'Ap': 'Apocalipse'
   };
+
   const SIG_PATTERN = Object.keys(LIVROS_TTS)
     .sort((a, b) => b.length - a.length)
     .join('|');
-  const RE_PREFIX = '(^|[\\s(\\[,;:"“—–-])';
-  const RE_CAP_VERS_RANGE = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)[–-](\\d+)`, 'g');
-  const RE_CAP_VERS_DOT = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)\\.(\\d+)`, 'g');
-  const RE_CAP_VERS = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)`, 'g');
-  const RE_CAP_RANGE = new RegExp(`${RE_PREFIX}(${SIG_PATTERN})\\s+(\\d+)[–-](\\d+)(?![.\\d])`, 'g');
+  const RE_PRE = '(^|[^\\p{L}\\p{N}_])';
+  const RE_CAP_VERS_DOT = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)\\.(\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
+  const RE_CAP_VERS_RANGE = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)[–-](\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
+  const RE_CAP_VERS = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)\\.(\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
+  const RE_CAP_RANGE = new RegExp(`${RE_PRE}(${SIG_PATTERN})\\s+(\\d+)[–-](\\d+)(?![\\p{L}\\p{N}_])`, 'gu');
+  const RE_WORD_CHAR = /[\p{L}\p{N}_]/u;
 
   let library = [];
   let loaded = false;
@@ -46,6 +47,7 @@
   let currentVoiceName = '';
   let voices = [];
   let restartTimer = null;
+  let lastPosSavedAt = 0;
 
   function loadJson(key, fallback) {
     try {
@@ -59,10 +61,19 @@
     try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) { /* noop */ }
   }
 
+  function snapRate(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return 1;
+    let best = ALLOWED_RATES[0];
+    for (const r of ALLOWED_RATES) {
+      if (Math.abs(r - num) < Math.abs(best - num)) best = r;
+    }
+    return best;
+  }
+
   function loadTtsPrefs() {
     const p = loadJson(TTS_PREFS_KEY, {});
-    const r = Number(p.rate);
-    if (Number.isFinite(r) && r >= 0.7 && r <= 1.8) currentRate = r;
+    currentRate = snapRate(p.rate);
     if (typeof p.voiceName === 'string') currentVoiceName = p.voiceName;
   }
   function saveTtsPrefs() {
@@ -80,13 +91,16 @@
       updatedAt: Number(entry.updatedAt) || 0
     };
   }
-  function savePos(id, idx, charOffset = 0) {
+  function savePos(id, idx, charOffset = 0, force = false) {
     if (!id) return;
+    const now = Date.now();
+    if (!force && now - lastPosSavedAt < 350) return;
+    lastPosSavedAt = now;
     const map = loadJson(TTS_POS_KEY, {});
     map[id] = {
       idx: Math.max(0, Math.floor(idx)),
       charOffset: Math.max(0, Math.floor(charOffset)),
-      updatedAt: Date.now()
+      updatedAt: now
     };
     saveJson(TTS_POS_KEY, map);
   }
@@ -103,13 +117,12 @@
 
   function normalizarParaTTS(texto) {
     let t = String(texto || '')
-      // Remove rótulos editoriais no início do parágrafo (ex.: "Cabeçalho e reflexão (Lv 27.28-34):")
       .replace(/^\s*cabe[cç]alho(?:\s+e\s+reflex[aã]o)?(?:\s*\([^)]*\))?\s*[:—–-]\s*/i, '')
       .replace(/^\s*objetivos?\s*[:—–-]\s*/i, '');
 
-    t = t.replace(RE_CAP_VERS_RANGE, (_, pre, sig, cap, v1, v2) =>
-      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
     t = t.replace(RE_CAP_VERS_DOT, (_, pre, sig, cap, v1, v2) =>
+      `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
+    t = t.replace(RE_CAP_VERS_RANGE, (_, pre, sig, cap, v1, v2) =>
       `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículos ${v1} a ${v2}`);
     t = t.replace(RE_CAP_VERS, (_, pre, sig, cap, v) =>
       `${pre}${LIVROS_TTS[sig] || sig}, capítulo ${cap}, versículo ${v}`);
@@ -117,8 +130,9 @@
       `${pre}${LIVROS_TTS[sig] || sig}, capítulos ${c1} a ${c2}`);
 
     return t
-      .replace(/\ba\.C\./gi, 'antes de Cristo')
-      .replace(/\bd\.C\./gi, 'depois de Cristo')
+      .replace(/(^|[^\p{L}])a\.C\./giu, '$1antes de Cristo')
+      .replace(/(^|[^\p{L}])d\.C\./giu, '$1depois de Cristo')
+      .replace(/(,\s*)s\/?d\b/gi, '$1sem data')
       .replace(/\bNT\b/g, 'Novo Testamento')
       .replace(/\bAT\b/g, 'Antigo Testamento')
       .replace(/\bARC\b/g, 'Almeida Revista e Corrigida')
@@ -133,7 +147,7 @@
     return normalizarParaTTS(text)
       .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
       .replace(/\bLeuitikón\b/gi, 'Leuiticôn')
-      .replace(/\bOlah\b/gi, 'Ôlá')
+      .replace(/\bOlah\b/gi, 'Olhá')
       .replace(/\bShelami\b/gi, 'Shelamí')
       .replace(/\bShalom\b/gi, 'Shalôm')
       .replace(/\bMalakhyah\b/gi, 'Malaquiá')
@@ -142,6 +156,8 @@
       .replace(/\bPorneia\b/gi, 'Pornéia')
       .replace(/\bArtaxerxes\b/gi, 'Artachércis')
       .replace(/\bLongímano\b/gi, 'Lonjímano')
+      .replace(/\bElissen\b/gi, 'Élissen')
+      .replace(/\bChamplin\b/gi, 'Châmplin')
       .replace(/\bCOUADEPE\b/g, 'Couadépe');
   }
 
@@ -180,6 +196,12 @@
 
   function clearRestartTimer() {
     if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+  }
+
+  function stopExternalTts() {
+    if (window.ALTAR_TTS && typeof window.ALTAR_TTS.stop === 'function' && window.ALTAR_TTS.isPlaying?.()) {
+      try { window.ALTAR_TTS.stop(); } catch (_) { /* noop */ }
+    }
   }
 
   function highlightBlock(idx, shouldScroll = true) {
@@ -230,7 +252,7 @@
       clearPos(activeItemId);
       highlightBlock(-1, false);
     } else if (activeItemId && activeBlocks.length) {
-      savePos(activeItemId, activeIdx, activeCharOffset);
+      savePos(activeItemId, activeIdx, activeCharOffset, true);
     }
     const st = U.$('#ttsStatus');
     if (st && statusMsg) st.textContent = statusMsg;
@@ -242,7 +264,7 @@
     clearRestartTimer();
     isSpeaking = false;
     isPaused = true;
-    savePos(activeItemId, activeIdx, activeCharOffset);
+    savePos(activeItemId, activeIdx, activeCharOffset, true);
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
     }
@@ -251,22 +273,29 @@
     updateTtsControls();
   }
 
+  function safeWordOffset(text, rawOffset) {
+    if (rawOffset <= 0 || rawOffset >= text.length - 2) return 0;
+    let pos = rawOffset;
+    if (RE_WORD_CHAR.test(text[pos - 1] || '') && RE_WORD_CHAR.test(text[pos] || '')) {
+      while (pos > 0 && RE_WORD_CHAR.test(text[pos - 1])) pos -= 1;
+    }
+    return pos;
+  }
+
   function speakFrom(idx, reason = '', startOffset = 0) {
     if (!('speechSynthesis' in window)) {
       U.toast('Sem suporte a TTS neste navegador.');
       return;
     }
     if (!activeBlocks.length) return;
-    if (window.ALTAR_TTS && typeof window.ALTAR_TTS.stop === 'function') {
-      try { window.ALTAR_TTS.stop(); } catch (_) { /* noop */ }
-    }
     clearRestartTimer();
+    stopExternalTts();
     try { window.speechSynthesis.cancel(); } catch (_) { /* noop */ }
     loadVoices();
 
     activeIdx = Math.max(0, Math.min(activeBlocks.length - 1, idx));
     activeCharOffset = Math.max(0, Math.floor(startOffset));
-    savePos(activeItemId, activeIdx, activeCharOffset);
+    savePos(activeItemId, activeIdx, activeCharOffset, true);
 
     isSpeaking = true;
     isPaused = false;
@@ -282,15 +311,18 @@
 
       highlightBlock(activeIdx, true);
       updateTtsControls();
-      savePos(activeItemId, activeIdx, activeCharOffset);
 
       const fullFormatted = formatTextForTts(activeBlocks[activeIdx]);
-      const baseOffset = Math.min(activeCharOffset, Math.max(0, fullFormatted.length - 1));
-      let chunk = fullFormatted.slice(baseOffset);
-      // Ajusta para não começar no meio de uma palavra
-      if (baseOffset > 0 && /\w/.test(fullFormatted[baseOffset - 1] || '')) {
-        const nextSpace = chunk.indexOf(' ');
-        if (nextSpace >= 0 && nextSpace < 24) chunk = chunk.slice(nextSpace + 1);
+      const baseOffset = safeWordOffset(fullFormatted, activeCharOffset);
+      activeCharOffset = baseOffset;
+      savePos(activeItemId, activeIdx, activeCharOffset, true);
+      const chunk = fullFormatted.slice(baseOffset).trim();
+
+      if (!chunk) {
+        activeIdx += 1;
+        activeCharOffset = 0;
+        playStep();
+        return;
       }
 
       const st = U.$('#ttsStatus');
@@ -315,7 +347,7 @@
         if (!isSpeaking) return;
         if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
           activeCharOffset = baseOffset + ev.charIndex;
-          savePos(activeItemId, activeIdx, activeCharOffset);
+          savePos(activeItemId, activeIdx, activeCharOffset, false);
         }
       };
 
@@ -323,7 +355,7 @@
         if (!isSpeaking) return;
         activeIdx += 1;
         activeCharOffset = 0;
-        savePos(activeItemId, activeIdx, 0);
+        savePos(activeItemId, activeIdx, 0, true);
         playStep();
       };
 
@@ -331,7 +363,7 @@
         if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
         isSpeaking = false;
         isPaused = false;
-        savePos(activeItemId, activeIdx, activeCharOffset);
+        savePos(activeItemId, activeIdx, activeCharOffset, true);
         if (st) st.textContent = 'Não foi possível reproduzir este trecho.';
         updateTtsControls();
       };
@@ -358,7 +390,7 @@
 
   function openStudyReader(item) {
     loadTtsPrefs();
-    // Pausa o anterior mantendo o progresso salvo no localStorage
+    stopExternalTts();
     if (activeItemId && (isSpeaking || isPaused)) stopTts('', false);
 
     activeItemId = item.id;
@@ -436,7 +468,7 @@
       renderLibrary();
     });
     U.$('#ttsRateSelect')?.addEventListener('change', (e) => {
-      currentRate = Number(e.target.value) || 1;
+      currentRate = snapRate(e.target.value);
       saveTtsPrefs();
       scheduleRestart(`Velocidade ${currentRate}×`);
     });
@@ -512,7 +544,6 @@
   }
 
   function closeModalPreservingProgress() {
-    // Salva posição em vez de zerar!
     stopTts('Progresso salvo.', false);
     U.closeModal('#modalStudyText');
     renderLibrary();
@@ -542,7 +573,11 @@
     });
 
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+      } else {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
       loadVoices();
     }
 
@@ -553,8 +588,10 @@
     init,
     renderLibrary,
     formatTextForTts,
-    // Mantém o ponto salvo quando outro módulo interrompe o TTS
-    stopTts: () => stopTts('Progresso salvo.', false)
+    stopTts: () => {
+      stopTts('Progresso salvo.', false);
+      renderLibrary();
+    }
   };
   document.addEventListener('DOMContentLoaded', init);
 })();
