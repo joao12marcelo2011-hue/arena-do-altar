@@ -104,7 +104,7 @@
     { id: 'S305', ch: 'L3', q: 'Em que ano (a.C.) o Templo foi reconstruído (L03, item 2.2)?', accepted: ['516', '516 ac', '516 a c'], hint: '21 anos após 537 a.C.', exp: '516 a.C.' },
     { id: 'S306', ch: 'L3', q: 'Palavra grega para “prostituição” na exceção conjugal citada por Jesus (Mt 19.9):', accepted: ['porneia'], hint: '7 letras, começa com P.', exp: 'Porneia.' },
     // L4
-    { id: 'S401', ch: 'L4', q: 'Qual é o texto base (referência) da Lição 04?', accepted: ['ml 3 10 11', 'ml3 10 11', 'ml 310 11', 'malaquias 3 10 11', 'ml 3.10-11'], hint: 'Capítulo 3 de Malaquias, dois versículos.', exp: 'Ml 3.10-11.' },
+    { id: 'S401', ch: 'L4', q: 'Qual é o texto base (referência) da Lição 04?', accepted: ['ml 3 10 11', 'ml3 10 11', 'ml 310 11', 'malaquias 3 10 11', 'ml 3.10-11', '3 10 11', '3.10-11'], hint: 'Capítulo 3 de Malaquias, dois versículos.', exp: 'Ml 3.10-11.' },
     { id: 'S402', ch: 'L4', q: 'Qual palavra usada por Lopes (2026) completa: “o culto é bíblico ou é ______”?', accepted: ['anatema'], hint: 'Começa com A.', exp: 'Anátema.' },
     { id: 'S403', ch: 'L4', q: 'Termo que designa o erro oposto à adoração teocêntrica (homem no centro):', accepted: ['antropocentrico', 'antropocentrica', 'antropocentrismo'], hint: 'Começa com “antropo”.', exp: 'Antropocêntrico.' },
     { id: 'S404', ch: 'L4', q: 'Característica da adoração que independe de circunstâncias favoráveis:', accepted: ['ultracircunstancial'], hint: 'Começa com “ultra”.', exp: 'Ultracircunstancial.' },
