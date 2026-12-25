@@ -83,3 +83,42 @@
 @media (max-width: 600px) {
   .tts-controls .tts-select { flex: 1 1 130px; }
 }
+
+/* Painel TTS fixo ao rolar o texto */
+.tts-panel.tts-panel-sticky {
+  position: sticky;
+  top: -1px;
+  z-index: 8;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--teal-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.tts-controls.tts-controls-grid {
+  display: grid;
+  grid-template-columns: minmax(104px, 1.3fr) repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tts-controls.tts-controls-grid .tts-btn-play {
+  min-width: 102px;
+  white-space: nowrap;
+}
+
+.tts-controls.tts-controls-grid .tts-select {
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+
+#ttsRateSelect { grid-column: 1 / 2; }
+#ttsVoiceSelect { grid-column: 2 / -1; }
+
+@media (max-width: 420px) {
+  .tts-controls.tts-controls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #ttsRateSelect { grid-column: 1 / 2; }
+  #ttsVoiceSelect { grid-column: 1 / -1; }
+}
