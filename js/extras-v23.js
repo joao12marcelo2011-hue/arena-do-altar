@@ -1,12 +1,11 @@
 /* =====================================================================
- * Arena do Altar v2.4.2 — Módulo de Extras (100% Offline-First)
+ * Arena do Altar v2.5 — Módulo de Extras (100% Offline-First)
  * - Áudio procedural via Web Audio API (sem arquivos externos)
- * - Duelo Relâmpago (60 s) unificado com recorde migrado + atalhos
- * - Sessão Rápida (5 min) com atalhos de teclado
- * - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
- * - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
+ * - Duelo Relâmpago (60 s) unificado com recorde migrado
+ * - Sessão Rápida (5 min) com cronômetro e resumo
+ * - Embaralhamento real de opções ME em Sessão Rápida e Duelo
  * - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
- * - Mini-player TTS fixo (velocidades 0.9x–2.0x + pular bloco)
+ * - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
  * - Gestos de swipe com fly-out suave no .fc-swipe-wrap (preserva flip 3D)
  * - Auto-wrap + centralização do Tabernáculo responsivo no mobile
  * - Gráfico SVG de evolução dos simulados (#tab-plano)
@@ -257,15 +256,13 @@
     bar.innerHTML = `
       <span class="ex-tts-meta" id="exTtsMeta">Leitura em voz alta</span>
       <button type="button" class="ex-tts-btn" id="exTtsToggle" aria-label="Pausar ou retomar leitura">⏸</button>
-      <button type="button" class="ex-tts-btn" id="exTtsNext" aria-label="Próximo bloco">⏭</button>
       <button type="button" class="ex-tts-btn" id="exTtsRate" aria-label="Velocidade da leitura">1.0x</button>
       <button type="button" class="ex-tts-btn" id="exTtsStop" aria-label="Parar leitura">✕</button>
     `;
     document.body.appendChild(bar);
     U.$('#exTtsToggle', bar)?.addEventListener('click', () => { if (!ttsActive) return; if (ttsPaused) TTS.resume(); else TTS.pause(); });
-    U.$('#exTtsNext', bar)?.addEventListener('click', () => { if (ttsActive) TTS.next(); });
     U.$('#exTtsRate', bar)?.addEventListener('click', () => {
-      const rates = [0.9, 1.0, 1.2, 1.4, 1.6, 2.0];
+      const rates = [0.9, 1.0, 1.2, 1.4];
       ttsRate = rates[(rates.indexOf(ttsRate) + 1) % rates.length];
       U.$('#exTtsRate', bar).textContent = `${ttsRate.toFixed(1)}x`;
       if (ttsActive && !ttsPaused) { try { window.speechSynthesis.cancel(); } catch (_) {} speakCurrentChunk(); }
@@ -316,14 +313,6 @@
       ttsQueue = splitSpeechChunks(text, 240);
       if (!ttsQueue.length) { U.toast('Sem texto para ler.'); return; }
       ttsTitle = String(title || 'Lição'); ttsIndex = 0; ttsActive = true; ttsPaused = false;
-      speakCurrentChunk();
-    },
-    next() {
-      if (!ttsActive || !('speechSynthesis' in window)) return;
-      try { window.speechSynthesis.cancel(); } catch (_) {}
-      ttsIndex += 1;
-      if (ttsIndex >= ttsQueue.length) { TTS.stop(); U.toast('Leitura concluída.'); return; }
-      ttsPaused = false;
       speakCurrentChunk();
     },
     pause() { if (!ttsActive || !('speechSynthesis' in window)) return; ttsPaused = true; try { window.speechSynthesis.cancel(); } catch (_) {} updateTtsUI(); },
@@ -754,7 +743,7 @@
       ctx.fillStyle = st.color; ctx.font = '700 42px system-ui, -apple-system, sans-serif'; ctx.fillText(st.value, x + boxW / 2, y + 104, boxW - 28);
     });
     ctx.fillStyle = pal.muted; ctx.font = '500 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.4.2`, 540, 976, 880);
+    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.5`, 540, 976, 880);
     return canvas;
   }
   function ensureShareModal() {
@@ -791,7 +780,7 @@
     const studyTab = U.$('#tab-estudo');
     if (studyTab && !U.$('#exHubBar')) {
       const bar = document.createElement('div'); bar.id = 'exHubBar'; bar.className = 'ex-hub-bar';
-      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.4.2</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
+      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.5</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
       studyTab.insertBefore(bar, studyTab.firstChild);
       U.$('#exBtnQuick5', bar)?.addEventListener('click', openQuickSession);
       U.$('#exBtnDuel60', bar)?.addEventListener('click', openDuel);
@@ -803,75 +792,23 @@
       b.addEventListener('click', openShareCard); resShare.parentElement.appendChild(b);
     }
   }
-
-  // ==================== ATALHOS DE TECLADO (DESKTOP) ====================
-  function isTypingTarget(el) {
-    if (!el) return false;
-    const tag = (el.tagName || '').toLowerCase();
-    return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
-  }
-
   function observeDynamicTabs() {
     const plano = U.$('#tab-plano');
     if (plano) new MutationObserver(() => { if (!plano.classList.contains('hidden')) renderExamChart(); }).observe(plano, { attributes: true, attributeFilter: ['class'] });
     const examRes = U.$('#examResult');
     if (examRes) new MutationObserver(() => { if (!examRes.classList.contains('hidden')) renderExamChart(); }).observe(examRes, { attributes: true, attributeFilter: ['class'] });
-
     document.addEventListener('keydown', (e) => {
-      if (isTypingTarget(e.target)) return;
-      const openModals = U.$$('.modal-backdrop:not(.hidden)');
-      const top = openModals[openModals.length - 1];
-
       if (e.key === 'Escape') {
+        const openModals = U.$$('.modal-backdrop:not(.hidden)');
+        const top = openModals[openModals.length - 1];
         if (top?.id === 'modalQuickSession') { e.stopPropagation(); closeQuickSession(); }
         else if (top?.id === 'modalDuel') { e.stopPropagation(); closeDuel(); }
-        return;
-      }
-
-      if (top?.id === 'modalDuel' && duelActive && !duelLocked) {
-        const key = e.key.toLowerCase();
-        const opts = U.$$('#exDuelBody [data-dorig]');
-        if (/^[1-5]$/.test(key)) {
-          const btn = opts[Number(key) - 1];
-          if (btn) { e.preventDefault(); btn.click(); }
-        } else if (key === 'v' || key === 'f') {
-          const targetOrig = key === 'v' ? '0' : '1';
-          const btn = opts.find((b) => b.dataset.dorig === targetOrig);
-          if (btn) { e.preventDefault(); btn.click(); }
-        }
-        return;
-      }
-
-      if (top?.id === 'modalQuickSession') {
-        if (e.key === 'Enter') {
-          const nextBtn = U.$('#exQsNext');
-          const revealBtn = U.$('#exQsReveal');
-          if (nextBtn && !U.$('#exQsNextRow')?.classList.contains('hidden')) { e.preventDefault(); nextBtn.click(); }
-          else if (revealBtn) { e.preventDefault(); revealBtn.click(); }
-        } else if (/^[1-5]$/.test(e.key) && !qsAnswered) {
-          const btn = U.$$('#exQsOpts [data-qsorig]')[Number(e.key) - 1];
-          if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
-        }
-        return;
-      }
-
-      if (!top) {
-        const fcCard = U.$('#fcCard');
-        if (fcCard && fcCard.offsetParent !== null) {
-          if (e.key === ' ') {
-            e.preventDefault();
-            fcCard.click();
-          } else if (fcCard.classList.contains('flipped')) {
-            if (e.key === 'ArrowRight') { e.preventDefault(); U.$('#btnFcOk')?.click(); }
-            else if (e.key === 'ArrowLeft') { e.preventDefault(); U.$('#btnFcFail')?.click(); }
-          }
-        }
       }
     }, true);
   }
 
   window.ALTAR_EXTRAS = {
-    __loaded: true, version: '2.4.2',
+    __loaded: true, version: '2.5',
     openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard,
     setTrapMode: (on) => getApp()?.setTrapMode?.(Boolean(on)), renderExamChart
   };
