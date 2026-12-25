@@ -11,7 +11,6 @@
  *  - Preserva 100% dos recursos v2.4 (riscar opções, Explicar na IA, Volta por cima, Trap, TTS)
  *  - Integração completa com Estudos à parte (busca global, render na aba e reset)
  *  - Patch v2.5: Cola de Revisão PDF (2 col.), Análise Tempo×Acerto, Modo Prova Real e Desafio Offline com Código
- *  - Patch v2.5.1: Versículos clicáveis nos Números-Chave e Lições + Accordion "Ver pegadinha clássica"
  * ===================================================================== */
 (function () {
   'use strict';
@@ -29,7 +28,7 @@
     },
     {
       id: 'light', label: 'Pergaminho', full: 'Pergaminho Claro', meta: '#F5EFE3',
-      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>'
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
     },
     {
       id: 'emerald', label: 'Esmeralda', full: 'Esmeralda & Ouro', meta: '#07120F',
@@ -444,6 +443,7 @@
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
+    // Aguarda o navegador renderizar a cola antes de abrir o diálogo de impressão
     requestAnimationFrame(() => {
       setTimeout(() => {
         window.print();
@@ -1089,33 +1089,12 @@
   function renderKeyNumbers() {
     const grid = U.$('#keyNumbersGrid');
     if (!grid) return;
-    grid.innerHTML = D.KEY_NUMBERS.map((n) => {
-      const refBtn = n.ref
-        ? `<button type="button" class="ref-chip kn-ref-btn" data-open-ref="${U.escapeHtml(n.ref)}" style="margin-top:6px;font-size:0.72rem;padding:2px 8px;">${U.escapeHtml(n.ref)}</button>`
-        : '';
-      return `
-        <div class="kpi kn-card"${n.ref ? ` data-open-ref="${U.escapeHtml(n.ref)}" role="button" tabindex="0"` : ''}>
-          <span class="kpi-val gold" style="font-size:1.05rem;">${U.escapeHtml(n.val)}</span>
-          <span class="kpi-lbl" style="font-size:0.68rem;text-transform:none;letter-spacing:0;">${U.escapeHtml(n.lbl)}</span>
-          ${refBtn}
-        </div>
-      `;
-    }).join('');
-
-    U.$$('[data-open-ref]', grid).forEach((el) => {
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openRefModal(el.dataset.openRef);
-      });
-      if (el.getAttribute('role') === 'button') {
-        el.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            openRefModal(el.dataset.openRef);
-          }
-        });
-      }
-    });
+    grid.innerHTML = D.KEY_NUMBERS.map((n) => `
+      <div class="kpi">
+        <span class="kpi-val gold" style="font-size:1.05rem;">${U.escapeHtml(n.val)}</span>
+        <span class="kpi-lbl" style="font-size:0.68rem;text-transform:none;letter-spacing:0;">${U.escapeHtml(n.lbl)}</span>
+      </div>
+    `).join('');
   }
 
   function renderLessons() {
@@ -1123,25 +1102,11 @@
     if (!grid) return;
     grid.innerHTML = D.LESSONS.map((l) => {
       const isRead = state.readLessons.includes(l.id);
-      const trapText = l.alerta || l.pegadinha || '';
-      const refsHtml = Array.isArray(l.refs) && l.refs.length
-        ? `<div class="btn-row" style="gap:6px;margin-top:2px;">
-            ${l.refs.map((r) => `<button type="button" class="ref-chip" data-open-ref="${U.escapeHtml(r)}">${U.escapeHtml(r)}</button>`).join('')}
-          </div>`
-        : '';
-
-      const trapHtml = trapText
-        ? `<details class="lesson-trap-details">
-            <summary class="lesson-trap-summary">Ver pegadinha clássica</summary>
-            <div class="lesson-trap-body">${U.escapeHtml(trapText)}</div>
-          </details>`
-        : '';
-
       return `
         <article class="lesson-card${isRead ? ' is-read' : ''}">
           <div class="quiz-head">
             <span class="lesson-num">Lição ${U.escapeHtml(l.numero)} • ${U.escapeHtml(l.livro)}</span>
-            <button type="button" class="chip ${isRead ? 'ok' : 'teal'}" data-open-ref="${U.escapeHtml(l.referencia)}" style="border:0;cursor:pointer;">${isRead ? '✓ Lida' : U.escapeHtml(l.referencia)}</button>
+            <span class="chip ${isRead ? 'ok' : 'teal'}">${isRead ? '✓ Lida' : U.escapeHtml(l.referencia)}</span>
           </div>
           <h3>${U.escapeHtml(l.titulo)}</h3>
           <p class="muted" style="font-size:0.87rem;">${U.escapeHtml(l.resumo)}</p>
@@ -1150,8 +1115,6 @@
             <strong>${U.escapeHtml(l.hebraico.termo)}</strong>
             ${l.hebraico.glifo ? `<span class="hebrew-glyph"> ${U.escapeHtml(l.hebraico.glifo)}</span>` : ''} — ${U.escapeHtml(l.hebraico.significado)}
           </div>
-          ${refsHtml}
-          ${trapHtml}
           <div class="btn-row" style="margin-top:auto;padding-top:6px;">
             <button type="button" class="btn btn-primary btn-sm" data-open-lesson="${U.escapeHtml(l.id)}">Estudar lição</button>
             <button type="button" class="btn btn-sm ${isRead ? 'btn-ok' : ''}" data-toggle-read="${U.escapeHtml(l.id)}">${isRead ? '✓ Concluída' : 'Marcar lida'}</button>
@@ -1161,9 +1124,6 @@
       `;
     }).join('');
 
-    U.$$('[data-open-ref]', grid).forEach((btn) => {
-      btn.addEventListener('click', () => openRefModal(btn.dataset.openRef));
-    });
     U.$$('[data-open-lesson]', grid).forEach((btn) => {
       btn.addEventListener('click', () => openLessonModal(btn.dataset.openLesson));
     });
@@ -2985,53 +2945,52 @@
       }).join('');
       U.$$('[data-sched]', schedEl).forEach((chk) => {
         chk.addEventListener('change', () => {
-          ensureToday();
           const id = chk.dataset.sched;
-          if (chk.checked) {
-            if (!state.scheduleDone.includes(id)) state.scheduleDone.push(id);
+          const idx = state.scheduleDone.indexOf(id);
+          if (chk.checked && idx === -1) {
+            state.scheduleDone.push(id);
             if (!state.claimed.schedule.includes(id)) {
               state.claimed.schedule.push(id); state.xp += 15; U.toast('Etapa concluída! +15 XP');
-            }
-          } else {
-            state.scheduleDone = state.scheduleDone.filter((x) => x !== id);
-          }
+            } else U.toast('Etapa remarcada.');
+          } else if (!chk.checked && idx !== -1) state.scheduleDone.splice(idx, 1);
           persist(); renderPlanoTab();
         });
       });
     }
-    const medalsEl = U.$('#medalsGrid');
-    if (medalsEl) {
-      medalsEl.innerHTML = D.MEDALS.map((m) => {
-        const unlocked = m.check(state);
-        return `
-          <div class="medal-card${unlocked ? ' unlocked' : ''}">
-            <span class="chip ${unlocked ? 'gold' : ''}" style="margin-bottom:6px;">${unlocked ? '★ Conquistada' : 'Bloqueada'}</span>
-            <h3 style="font-size:0.93rem;">${U.escapeHtml(m.title)}</h3>
-            <p class="muted" style="font-size:0.8rem;margin-top:3px;">${U.escapeHtml(m.desc)}</p>
-          </div>
-        `;
+    if (U.$('#scheduleProgress')) U.$('#scheduleProgress').textContent = `${state.scheduleDone.length}/${D.SCHEDULE_ITEMS.length}`;
+
+    const medEl = U.$('#medalsGrid');
+    if (medEl) {
+      medEl.innerHTML = D.MEDALS.map((m) => {
+        const ok = m.check(state);
+        return `<div class="medal-card${ok ? ' unlocked' : ''}"><div style="font-size:1.5rem;margin-bottom:4px;">${U.escapeHtml(m.icon)}</div><strong style="font-size:0.88rem;display:block;">${U.escapeHtml(m.title)}</strong><span class="muted" style="font-size:0.77rem;">${U.escapeHtml(m.desc)}</span></div>`;
       }).join('');
     }
+
     const histEl = U.$('#examHistory');
     if (histEl) {
       if (!state.examHistory.length) {
-        histEl.innerHTML = `<p class="muted" style="font-size:0.86rem;">Nenhum simulado finalizado ainda.</p>`;
+        histEl.innerHTML = `<p class="muted" style="font-size:0.86rem;">Nenhum simulado entregue ainda.</p>`;
       } else {
-        histEl.innerHTML = state.examHistory.map((h, i) => {
+        histEl.innerHTML = state.examHistory.map((h, idx) => {
+          const gradeNum = Number(h.grade || 0);
           const canReview = Array.isArray(h.questionIds) && h.questionIds.length > 0;
           const avg = h.avgSec != null ? h.avgSec : Math.round(h.seconds / Math.max(1, h.total));
           return `
             <div class="history-row">
-              <span><strong>Nota ${Number(h.grade).toFixed(1).replace('.', ',')}</strong> • ${h.correct}/${h.total} acertos • ${avg}s/q</span>
-              <div class="btn-row" style="gap:6px;align-items:center;">
-                <span class="muted">${U.escapeHtml(U.formatDateBR(h.date))} • ${U.escapeHtml(U.formatTime(h.seconds))}</span>
-                ${canReview ? `<button type="button" class="btn btn-sm" data-rev-exam="${i}">Revisar</button>` : ''}
-              </div>
+              <strong>${U.formatDateBR(h.date)}</strong>
+              <span>${h.correct}/${h.total} acertos • ${U.formatTime(h.seconds)} (${avg}s/q)</span>
+              <span class="history-row-actions">
+                <span class="chip ${gradeNum >= 8 ? 'ok' : gradeNum >= 6 ? 'gold' : 'bad'}">Nota ${gradeNum.toFixed(1).replace('.', ',')}</span>
+                ${canReview
+                  ? `<button type="button" class="btn btn-sm btn-teal" data-rev-exam="${idx}">Revisar</button>`
+                  : `<span class="chip" title="Salvo antes da v2.5">Antigo</span>`}
+              </span>
             </div>
           `;
         }).join('');
-        U.$$('[data-rev-exam]', histEl).forEach((btn) => {
-          btn.addEventListener('click', () => openExamReview(Number(btn.dataset.revExam)));
+        U.$$('[data-rev-exam]', histEl).forEach((b) => {
+          b.addEventListener('click', () => openExamReview(Number(b.dataset.revExam)));
         });
       }
     }
@@ -3040,69 +2999,97 @@
   }
 
   function updateDiagnostics() {
-    if (U.$('#diagAppVersion')) U.$('#diagAppVersion').textContent = '2.5.0';
-    if (U.$('#diagContentVersion')) U.$('#diagContentVersion').textContent = D.META.contentVersion || '—';
-    if (U.$('#diagSwStatus')) {
-      U.$('#diagSwStatus').textContent = navigator.serviceWorker?.controller ? 'Ativo (Offline)' : 'Padrão';
+    if (U.$('#diagOnline')) U.$('#diagOnline').textContent = navigator.onLine ? 'Online' : 'Offline';
+    if (U.$('#diagSize')) U.$('#diagSize').textContent = `${S.sizeKB()} KB`;
+  }
+
+  function syncAllAfterStateReplace() {
+    stopExamTimer(); stopFreeTimer(); stopQuestionTimer(); pausePairsTimer();
+    setRealExamMode(false);
+    exam = null; examEliminated = {}; lastExamResult = null;
+    mcAnsweredMap = {}; mcOptionOrder = {}; mcEliminated = {}; mcSessionTimes = [];
+    mcPendingMS.clear();
+    shortAnsweredSet.clear(); shortRevealedSet.clear(); shortAttempts = {};
+    practiceErrorsOnly = false; trapOnly = false; favOnly = false;
+    syncTrapButton(); syncFavFilterButton();
+    state.prefs.theme = getValidTheme(state.prefs.theme);
+    try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
+    persist(); applyPrefs(); renderLessons();
+    rebuildMcQueue(); rebuildShortQueue(); renderShort();
+    rebuildFlashQueue(); renderFlash();
+    initPairsRound(0); initChronoRound(0, true);
+    U.$('#examActive')?.classList.add('hidden');
+    U.$('#examResult')?.classList.add('hidden');
+    U.$('#examSetup')?.classList.remove('hidden');
+    U.$('#btnResumeExam')?.classList.toggle('hidden', !state.savedExam);
+    updateExamAvailability();
+    renderErrorsTab(); renderPlanoTab();
+    window.ALTAR_ESTUDOS_APARTE?.render?.();
+    window.ALTAR_HOJE?.render?.();
+  }
+
+  // ==================== BACKUP & COMPARTILHAR ====================
+  async function copyBackup() {
+    const prevBackup = state.lastBackupAt;
+    if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
+    const json = S.exportJSON(state);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(json);
+      copied = true;
+      U.toast('Backup copiado!');
+    } catch (_) {
+      const res = window.prompt('Copie o JSON de backup abaixo:', json);
+      copied = res !== null;
     }
-    if (U.$('#diagStorageBytes')) {
-      const bytes = S.estimateBytes();
-      U.$('#diagStorageBytes').textContent = bytes > 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
-    }
-    if (U.$('#diagOnline')) {
-      U.$('#diagOnline').textContent = navigator.onLine ? 'Online' : 'Offline';
+    if (!copied) state.lastBackupAt = prevBackup;
+    safeSave();
+    renderBackupStatus();
+    window.ALTAR_HOJE?.render?.();
+  }
+
+  async function pasteBackup() {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt) throw new Error('vazio');
+      state = S.parseBackup(txt);
+      syncAllAfterStateReplace();
+      U.toast('Backup restaurado!');
+    } catch (_) {
+      const manual = window.prompt('Cole aqui o texto JSON do backup:');
+      if (!manual) return;
+      try {
+        state = S.parseBackup(manual);
+        syncAllAfterStateReplace();
+        U.toast('Backup restaurado!');
+      } catch (_) {
+        U.toast('JSON inválido.');
+      }
     }
   }
 
-  // ==================== BACKUP, IMPORTAÇÃO & RESET ====================
   function exportJson() {
-    state.lastBackupAt = new Date().toISOString();
+    if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
     safeSave();
     renderBackupStatus();
-    const blob = new Blob([S.exportString(state)], { type: 'application/json' });
+    const blob = new Blob([S.exportJSON(state)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `arena-do-altar-backup-${U.todayKey()}.json`;
-    document.body.appendChild(a);
     a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    U.toast('Backup .JSON baixado!');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    U.toast('.JSON baixado!');
+    window.ALTAR_HOJE?.render?.();
   }
 
-  function applyImportedState(rawText) {
-    const imported = S.importString(rawText);
-    state = imported;
-    if (state.prefs?.theme) {
-      try { localStorage.setItem(THEME_KEY, getValidTheme(state.prefs.theme)); } catch (_) { /* noop */ }
-    }
-    persist(); applyPrefs(); renderLessons(); renderPlanoTab(); renderErrorsTab();
-    window.ALTAR_ESTUDOS_APARTE?.render?.();
-    if (currentQuizMode === 'mc') renderMC();
-    if (currentQuizMode === 'flash') { rebuildFlashQueue(); renderFlash(); }
-    U.toast('Backup importado com sucesso!');
-  }
-
-  function updateAccountBadge() {
-    const btn = U.$('#btnAccount');
-    const session = A.getSession();
-    if (btn) {
-      btn.classList.toggle('is-local', Boolean(session));
-      btn.title = session ? `Perfil local: ${session.name}` : 'Perfil local (opcional)';
-    }
-    const status = U.$('#authStatus');
-    const outBtn = U.$('#btnAuthLogout');
-    const nameEl = U.$('#authName');
-    const emailEl = U.$('#authEmail');
-    if (session) {
-      if (status) status.innerHTML = `Perfil ativo neste aparelho: <strong>${U.escapeHtml(session.name)}</strong> (${U.escapeHtml(session.email)}).`;
-      if (nameEl) nameEl.value = session.name;
-      if (emailEl) emailEl.value = session.email;
-      outBtn?.classList.remove('hidden');
+  function shareText(text) {
+    if (navigator.share) {
+      navigator.share({ title: 'Arena do Altar', text, url: location.href }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(`${text}\n${location.href}`).then(() => U.toast('Link copiado!'));
     } else {
-      if (status) status.textContent = 'Nenhum perfil ativo — você já está usando o modo local offline completo.';
-      outBtn?.classList.add('hidden');
+      U.toast('Copie o endereço do navegador.');
     }
   }
 
@@ -3110,431 +3097,111 @@
   function bindKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
-      if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+      const tgt = e.target;
+      if (tgt && (/^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName) || tgt.isContentEditable)) return;
+      if (U.$$('.modal-backdrop:not(.hidden)').length > 0) return;
+      if (U.$('#hnSheetBackdrop.is-open')) return;
 
-      const key = e.key.toLowerCase();
-      const tabQuizOpen = !U.$('#tab-quiz')?.classList.contains('hidden');
-      const tabProvaOpen = !U.$('#tab-prova')?.classList.contains('hidden');
-      const examActiveOpen = tabProvaOpen && !U.$('#examActive')?.classList.contains('hidden') && exam;
+      const key = e.key;
+      const lower = key.toLowerCase();
+      const quizVisible = !U.$('#tab-quiz')?.classList.contains('hidden');
+      const provaVisible = !U.$('#tab-prova')?.classList.contains('hidden');
+      const examActiveVisible = provaVisible && !U.$('#examActive')?.classList.contains('hidden');
 
-      if (examActiveOpen) {
-        const q = exam.questions[exam.cur];
-        if (!q) return;
-        const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
-        if (key === 'arrowleft') { e.preventDefault(); exam.cur = Math.max(0, exam.cur - 1); renderExamQuestion(); return; }
-        if (key === 'arrowright') { e.preventDefault(); exam.cur = Math.min(exam.questions.length - 1, exam.cur + 1); renderExamQuestion(); return; }
-        if (q.type === 'VF' && (key === 'v' || key === 'f')) {
-          e.preventDefault(); selectExamOption(q, key === 'v' ? 0 : 1); return;
-        }
-        if (key === 'f' && q.type !== 'VF') { e.preventDefault(); U.$('#btnExamFlag')?.click(); return; }
-        const numIdx = ['1', '2', '3', '4', '5'].indexOf(key);
-        const letIdx = ['a', 'b', 'c', 'd', 'e'].indexOf(key);
-        const pick = numIdx >= 0 ? numIdx : letIdx;
-        if (pick >= 0 && pick < order.length) {
-          e.preventDefault(); selectExamOption(q, order[pick]);
-        }
-        return;
-      }
-
-      if (tabQuizOpen && currentQuizMode === 'mc' && mcQueue.length) {
+      // Quiz MC
+      if (quizVisible && currentQuizMode === 'mc' && mcQueue.length) {
         const q = mcQueue[mcIdx];
-        if (!q) return;
-        const ansState = mcAnsweredMap[q.id];
-        const order = getOptionOrder(q, state.prefs.shuffleOpts);
-
-        if (key === 'arrowleft') { e.preventDefault(); mcIdx = (mcIdx - 1 + mcQueue.length) % mcQueue.length; mcPendingMS.clear(); renderMC(); return; }
-        if (key === 'arrowright') { e.preventDefault(); mcIdx = (mcIdx + 1) % mcQueue.length; mcPendingMS.clear(); renderMC(); return; }
-        if (key === 'enter') {
-          e.preventDefault();
-          if (ansState) { mcIdx = (mcIdx + 1) % mcQueue.length; mcPendingMS.clear(); renderMC(); }
-          else if (q.type === 'MS') confirmMS();
+        const ansState = q ? mcAnsweredMap[q.id] : null;
+        if (key === 'ArrowRight') {
+          if (mcIdx < mcQueue.length - 1) { e.preventDefault(); mcIdx += 1; mcPendingMS.clear(); renderMC(); }
           return;
         }
-        if (q.type === 'VF' && !ansState && (key === 'v' || key === 'f')) {
-          e.preventDefault(); commitSingleMcAnswer(q, key === 'v' ? 0 : 1); return;
+        if (key === 'ArrowLeft') {
+          if (mcIdx > 0) { e.preventDefault(); mcIdx -= 1; mcPendingMS.clear(); renderMC(); }
+          return;
         }
-        if (key === 'f' && q.type !== 'VF') { e.preventDefault(); toggleFavorite(q.id); return; }
-        if (!ansState) {
-          const numIdx = ['1', '2', '3', '4', '5'].indexOf(key);
-          const letIdx = ['a', 'b', 'c', 'd', 'e'].indexOf(key);
-          const pick = numIdx >= 0 ? numIdx : letIdx;
-          if (pick >= 0 && pick < order.length) {
-            e.preventDefault();
-            const orig = order[pick];
-            if (q.type === 'MS') {
-              if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
-              else mcPendingMS.add(orig);
-              renderMC();
-            } else {
-              commitSingleMcAnswer(q, orig);
+        if (key === 'Enter' && q) {
+          if (!ansState && q.type === 'MS' && mcPendingMS.size > 0) { e.preventDefault(); confirmMS(); }
+          else if (ansState && mcIdx < mcQueue.length - 1) { e.preventDefault(); mcIdx += 1; mcPendingMS.clear(); renderMC(); }
+          return;
+        }
+        if (lower === 'f' && q && q.type !== 'VF') {
+          e.preventDefault(); toggleFavorite(q.id); return;
+        }
+        if (!ansState && q) {
+          const order = getOptionOrder(q, state.prefs.shuffleOpts);
+          if (q.type === 'VF') {
+            if (lower === 'v' || key === '1') { e.preventDefault(); commitSingleMcAnswer(q, 0); return; }
+            if (lower === 'f' || key === '2') { e.preventDefault(); commitSingleMcAnswer(q, 1); return; }
+          } else {
+            const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
+            const dispIdx = idxMap[lower];
+            if (dispIdx !== undefined && dispIdx < order.length) {
+              e.preventDefault();
+              const orig = order[dispIdx];
+              if (q.type === 'MS') {
+                if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
+                else mcPendingMS.add(orig);
+                renderMC();
+              } else {
+                commitSingleMcAnswer(q, orig);
+              }
+              return;
             }
           }
         }
-        return;
       }
 
-      if (tabQuizOpen && currentQuizMode === 'flash' && fcQueue.length) {
-        if (e.code === 'Space') { e.preventDefault(); U.$('#fcCard')?.classList.toggle('flipped'); return; }
-        if (key === 'arrowleft') { e.preventDefault(); fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length; renderFlash(); return; }
-        if (key === 'arrowright') { e.preventDefault(); fcIdx = (fcIdx + 1) % fcQueue.length; renderFlash(); return; }
-        if (key === '1') { e.preventDefault(); rateFlash('fail'); return; }
-        if (key === '2') { e.preventDefault(); rateFlash('hard'); return; }
-        if (key === '3') { e.preventDefault(); rateFlash('ok'); return; }
+      // Flashcards
+      if (quizVisible && currentQuizMode === 'flash' && fcQueue.length) {
+        const card = U.$('#fcCard');
+        const flipped = Boolean(card && card.classList.contains('flipped'));
+        if (key === ' ' || key === 'Enter') {
+          if (tgt === card) return;
+          e.preventDefault(); card?.click(); return;
+        }
+        if (key === 'ArrowRight') { e.preventDefault(); fcIdx = (fcIdx + 1) % fcQueue.length; renderFlash(); return; }
+        if (key === 'ArrowLeft') { e.preventDefault(); fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length; renderFlash(); return; }
+        if (flipped) {
+          if (key === '1') { e.preventDefault(); rateFlash('fail'); return; }
+          if (key === '2') { e.preventDefault(); rateFlash('hard'); return; }
+          if (key === '3') { e.preventDefault(); rateFlash('ok'); return; }
+        }
+      }
+
+      // Simulado ativo
+      if (examActiveVisible && exam) {
+        const q = exam.questions[exam.cur];
+        if (!q) return;
+        if (key === 'ArrowRight' && exam.cur < exam.questions.length - 1) {
+          e.preventDefault(); exam.cur += 1; renderExamQuestion(); return;
+        }
+        if (key === 'ArrowLeft' && exam.cur > 0) {
+          e.preventDefault(); exam.cur -= 1; renderExamQuestion(); return;
+        }
+        if (lower === 'f' && q.type !== 'VF') {
+          e.preventDefault(); U.$('#btnExamFlag')?.click(); return;
+        }
+        if (q.type === 'VF') {
+          if (lower === 'v' || key === '1') { e.preventDefault(); selectExamOption(q, 0); return; }
+          if (lower === 'f' || key === '2') { e.preventDefault(); selectExamOption(q, 1); return; }
+        } else {
+          const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
+          const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
+          const dispIdx = idxMap[lower];
+          if (dispIdx !== undefined && dispIdx < order.length) {
+            e.preventDefault(); selectExamOption(q, order[dispIdx]); return;
+          }
+        }
       }
     });
   }
 
   // ==================== SERVICE WORKER & PWA ====================
-  function registerServiceWorker() {
-    if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      swRegistration = reg;
-      if (reg.waiting) showUpdateBar();
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
-        });
-      });
-    }).catch(() => { /* offline file:// ou erro silenciado */ });
-
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    });
-  }
-
-  function showUpdateBar() {
-    U.$('#updateBar')?.classList.remove('hidden');
-  }
-
-  // ==================== BINDINGS ====================
-  function bindEvents() {
-    U.$$('.nav-btn[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-    U.$$('.subrail [data-atlas]').forEach((btn) => {
-      btn.addEventListener('click', () => switchAtlas(btn.dataset.atlas));
-    });
-
-    U.$('#btnThemeToggle')?.addEventListener('click', cycleTheme);
-    U.$('#btnFontDec')?.addEventListener('click', () => {
-      state.prefs.fontScale = Math.max(0.85, Math.round(((Number(state.prefs.fontScale) || 1) - 0.06) * 100) / 100);
-      applyPrefs(); safeSave();
-    });
-    U.$('#btnFontInc')?.addEventListener('click', () => {
-      state.prefs.fontScale = Math.min(1.25, Math.round(((Number(state.prefs.fontScale) || 1) + 0.06) * 100) / 100);
-      applyPrefs(); safeSave();
-    });
-    U.$('#btnAccount')?.addEventListener('click', () => { updateAccountBadge(); U.openModal('#modalAuth'); });
-    U.$('#btnCloseAuth')?.addEventListener('click', () => U.closeModal('#modalAuth'));
-    U.$('#btnCloseLesson')?.addEventListener('click', () => U.closeModal('#modalLesson'));
-    U.$('#btnCloseRef')?.addEventListener('click', () => U.closeModal('#modalRef'));
-    U.$$('.modal-backdrop').forEach((bd) => {
-      bd.addEventListener('click', (e) => {
-        if (e.target === bd && bd.id !== 'modalConfirm') U.closeModal(bd);
-      });
-    });
-
-    U.$('#btnAuthSave')?.addEventListener('click', () => {
-      const name = (U.$('#authName')?.value || '').trim();
-      const email = (U.$('#authEmail')?.value || '').trim();
-      if (!name || !email.includes('@')) { U.toast('Preencha nome e e-mail válido.'); return; }
-      A.saveLocalProfile({ name, email });
-      updateAccountBadge(); U.toast('Perfil local salvo!');
-    });
-    U.$('#btnAuthLogout')?.addEventListener('click', () => {
-      A.clearLocalProfile(); updateAccountBadge(); U.toast('Perfil removido.');
-    });
-
-    U.$('#globalSearchInput')?.addEventListener('input', U.debounce(runGlobalSearch, 180));
-    U.$('#btnClearGlobalSearch')?.addEventListener('click', () => {
-      if (U.$('#globalSearchInput')) U.$('#globalSearchInput').value = '';
-      hideGlobalSearchResults();
-    });
-    U.$$('.altar-pin').forEach((pin) => {
-      pin.addEventListener('click', () => renderAltar(pin.dataset.place));
-      pin.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderAltar(pin.dataset.place); }
-      });
-    });
-    U.$$('[data-tlfilter]').forEach((b) => {
-      b.addEventListener('click', () => {
-        U.$$('[data-tlfilter]').forEach((x) => x.classList.toggle('active', x === b));
-        renderTimeline(b.dataset.tlfilter);
-      });
-    });
-    U.$('#glossarySearch')?.addEventListener('input', U.debounce(renderGlossary, 160));
-    U.$('#glossaryFilter')?.addEventListener('change', renderGlossary);
-
-    U.$$('[data-qmode]').forEach((b) => {
-      b.addEventListener('click', () => switchQuizMode(b.dataset.qmode));
-    });
-    U.$('#chapterFilter')?.addEventListener('change', () => {
-      rebuildMcQueue(); rebuildShortQueue(); rebuildFlashQueue();
-      if (currentQuizMode === 'short') renderShort();
-      if (currentQuizMode === 'flash') renderFlash();
-    });
-    U.$('#typeFilter')?.addEventListener('change', () => rebuildMcQueue());
-    U.$('#chkShuffleOpts')?.addEventListener('change', (e) => {
-      state.prefs.shuffleOpts = e.target.checked;
-      applyPrefs(); safeSave();
-      Object.keys(mcOptionOrder).forEach((qid) => {
-        if (!mcAnsweredMap[qid]) delete mcOptionOrder[qid];
-      });
-      renderMC();
-    });
-    U.$('#exTrapBtn')?.addEventListener('click', () => setTrapMode(!trapOnly));
-    U.$('#btnFavFilter')?.addEventListener('click', () => setFavMode(!favOnly));
-    U.$('#btnShuffleQuiz')?.addEventListener('click', () => {
-      if (currentQuizMode === 'mc') rebuildMcQueue(true);
-      if (currentQuizMode === 'short') { rebuildShortQueue(true); renderShort(); }
-      if (currentQuizMode === 'flash') { rebuildFlashQueue(true); renderFlash(); }
-      U.toast('Ordem embaralhada!');
-    });
-    U.$('#btnConfirmMS')?.addEventListener('click', confirmMS);
-    U.$('#btnPrevQ')?.addEventListener('click', () => {
-      if (!mcQueue.length) return;
-      mcIdx = (mcIdx - 1 + mcQueue.length) % mcQueue.length;
-      mcPendingMS.clear(); renderMC();
-    });
-    U.$('#btnNextQ')?.addEventListener('click', () => {
-      if (!mcQueue.length) return;
-      mcIdx = (mcIdx + 1) % mcQueue.length;
-      mcPendingMS.clear(); renderMC();
-    });
-
-    U.$('#btnCheckShort')?.addEventListener('click', checkShort);
-    U.$('#shortInput')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); checkShort(); }
-    });
-    U.$('#btnRevealShort')?.addEventListener('click', () => {
-      const s = shortQueue[shortIdx]; if (!s) return;
-      const sid = getShortId(s);
-      if (!shortAnsweredSet.has(sid)) shortRevealedSet.add(sid);
-      const fb = U.$('#shortFeedback');
-      if (fb) {
-        fb.classList.remove('hidden', 'ok', 'bad');
-        fb.innerHTML = `<strong>Resposta esperada:</strong> ${U.escapeHtml(s.accepted[0])} — ${U.escapeHtml(s.exp)}`;
-      }
-    });
-    U.$('#btnPrevShort')?.addEventListener('click', () => {
-      if (!shortQueue.length) return;
-      shortIdx = (shortIdx - 1 + shortQueue.length) % shortQueue.length;
-      renderShort();
-    });
-    U.$('#btnNextShort')?.addEventListener('click', () => {
-      if (!shortQueue.length) return;
-      shortIdx = (shortIdx + 1) % shortQueue.length;
-      renderShort();
-    });
-
-    U.$$('[data-fcsrc]').forEach((b) => {
-      b.addEventListener('click', () => {
-        fcSource = b.dataset.fcsrc;
-        U.$$('[data-fcsrc]').forEach((x) => x.classList.toggle('active', x === b));
-        rebuildFlashQueue(); renderFlash();
-      });
-    });
-    U.$('#fcCard')?.addEventListener('click', () => U.$('#fcCard')?.classList.toggle('flipped'));
-    U.$('#fcCard')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); U.$('#fcCard')?.classList.toggle('flipped'); }
-    });
-    U.$('#btnFcPrev')?.addEventListener('click', () => {
-      if (!fcQueue.length) return;
-      fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length;
-      renderFlash();
-    });
-    U.$('#btnFcNext')?.addEventListener('click', () => {
-      if (!fcQueue.length) return;
-      fcIdx = (fcIdx + 1) % fcQueue.length;
-      renderFlash();
-    });
-    U.$('#btnFcFail')?.addEventListener('click', () => rateFlash('fail'));
-    U.$('#btnFcHard')?.addEventListener('click', () => rateFlash('hard'));
-    U.$('#btnFcOk')?.addEventListener('click', () => rateFlash('ok'));
-
-    U.$$('[data-gmode]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const m = b.dataset.gmode;
-        U.$$('[data-gmode]').forEach((x) => x.classList.toggle('active', x === b));
-        U.$('#gameMode-pairs')?.classList.toggle('hidden', m !== 'pairs');
-        U.$('#gameMode-chrono')?.classList.toggle('hidden', m !== 'chrono');
-        if (m === 'pairs') ensurePairsTimerRunning();
-        else pausePairsTimer();
-      });
-    });
-    U.$('#btnPairNew')?.addEventListener('click', () => initPairsRound(pairRound));
-    U.$('#btnPairNext')?.addEventListener('click', () => initPairsRound(pairRound + 1));
-    U.$('#btnChronoShuffle')?.addEventListener('click', () => initChronoRound(chronoRound, true));
-    U.$('#btnChronoCheck')?.addEventListener('click', checkChrono);
-    U.$('#btnChronoNext')?.addEventListener('click', () => initChronoRound(chronoRound + 1, true));
-
-    U.$$('[data-pmode]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const m = b.dataset.pmode;
-        U.$$('[data-pmode]').forEach((x) => x.classList.toggle('active', x === b));
-        U.$('#provaMode-simulado')?.classList.toggle('hidden', m !== 'simulado');
-        U.$('#provaMode-livre')?.classList.toggle('hidden', m !== 'livre');
-      });
-    });
-    U.$$('[data-elen]').forEach((b) => {
-      b.addEventListener('click', () => {
-        examLen = Number(b.dataset.elen);
-        U.$$('[data-elen]').forEach((x) => x.classList.toggle('active', x === b));
-        updateExamAvailability();
-      });
-    });
-    U.$('#btnStartExam')?.addEventListener('click', () => startExam(null));
-    U.$('#btnResumeExam')?.addEventListener('click', () => { if (state.savedExam) startExam(state.savedExam); });
-    U.$('#btnExamPrev')?.addEventListener('click', () => {
-      if (!exam) return; exam.cur = Math.max(0, exam.cur - 1); renderExamQuestion();
-    });
-    U.$('#btnExamNext')?.addEventListener('click', () => {
-      if (!exam) return; exam.cur = Math.min(exam.questions.length - 1, exam.cur + 1); renderExamQuestion();
-    });
-    U.$('#btnExamFlag')?.addEventListener('click', () => {
-      if (!exam) return;
-      const qid = exam.questions[exam.cur].id;
-      const i = exam.flags.indexOf(qid);
-      if (i === -1) exam.flags.push(qid);
-      else exam.flags.splice(i, 1);
-      state.savedExam = exam; safeSave(); renderExamQuestion();
-    });
-    U.$('#btnSubmitExam')?.addEventListener('click', async () => {
-      if (!exam) return;
-      const unans = exam.questions.length - Object.values(exam.answers).filter((a) => a.length > 0).length;
-      if (unans > 0) {
-        const ok = await confirmDialog({
-          kicker: 'Simulado em andamento', title: 'Entregar simulado agora?',
-          message: `Há ${unans} questão${unans === 1 ? '' : 'ões'} em branco. Deseja finalizar e corrigir mesmo assim?`,
-          confirmLabel: 'Entregar agora', cancelLabel: 'Voltar'
-        });
-        if (!ok) return;
-      }
-      submitExam(false);
-    });
-    U.$('#btnGabAll')?.addEventListener('click', () => { gabFilter = 'all'; renderGabarito(); });
-    U.$('#btnGabWrong')?.addEventListener('click', () => { gabFilter = 'wrong'; renderGabarito(); });
-    U.$('#btnPrintExam')?.addEventListener('click', () => window.print());
-    U.$('#btnNewExam')?.addEventListener('click', () => {
-      setRealExamMode(false);
-      U.$('#examResult')?.classList.add('hidden');
-      U.$('#examSetup')?.classList.remove('hidden');
-      U.$('#btnResumeExam')?.classList.add('hidden');
-      updateExamAvailability();
-    });
-
-    U.$$('[data-freepreset]').forEach((b) => {
-      b.addEventListener('click', () => {
-        stopFreeTimer();
-        freePresetSec = Number(b.dataset.freepreset);
-        freeRemainSec = freePresetSec;
-        U.$$('[data-freepreset]').forEach((x) => x.classList.toggle('active', x === b));
-        updateFreeTimerDisplay();
-      });
-    });
-    U.$('#btnFreeStart')?.addEventListener('click', toggleFreeTimer);
-    U.$('#btnFreeReset')?.addEventListener('click', () => {
-      stopFreeTimer(); freeRemainSec = freePresetSec; updateFreeTimerDisplay();
-    });
-
-    U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
-    U.$('#btnPracticeErrors')?.addEventListener('click', () => {
-      if (!Object.keys(state.errors).length) { U.toast('Nenhum erro para revisar.'); return; }
-      practiceErrorsOnly = true; trapOnly = false; favOnly = false;
-      syncTrapButton(); syncFavFilterButton();
-      if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
-      if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
-      rebuildMcQueue(true); switchTab('quiz'); switchQuizMode('mc');
-    });
-    U.$('#btnClearErrors')?.addEventListener('click', async () => {
-      if (!Object.keys(state.errors).length) return;
-      const ok = await confirmDialog({
-        kicker: 'Caderno de Erros', title: 'Limpar erros ativos?',
-        message: 'Todos os erros salvos e anotações pessoais serão removidos da lista.',
-        confirmLabel: 'Limpar tudo', cancelLabel: 'Cancelar', danger: true
-      });
-      if (!ok) return;
-      state.errors = {}; persist(); renderErrorsTab(); U.toast('Caderno de erros limpo.');
-    });
-
-    U.$('#themeSelect')?.addEventListener('change', (e) => setTheme(e.target.value, true, true));
-    U.$('#fontSelect')?.addEventListener('change', (e) => {
-      state.prefs.font = e.target.value; applyPrefs(); safeSave();
-    });
-    U.$('#dailyGoalSelect')?.addEventListener('change', (e) => {
-      state.prefs.dailyGoal = Number(e.target.value); persist();
-    });
-    U.$('#examDateInput')?.addEventListener('change', (e) => {
-      state.prefs.examDate = e.target.value; applyPrefs(); safeSave();
-    });
-    U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; safeSave(); });
-    U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; safeSave(); });
-    U.$('#prefShuffleOpts')?.addEventListener('change', (e) => {
-      state.prefs.shuffleOpts = e.target.checked; applyPrefs(); safeSave();
-    });
-
-    U.$('#btnExport')?.addEventListener('click', exportJson);
-    U.$('#btnCopyJson')?.addEventListener('click', async () => {
-      state.lastBackupAt = new Date().toISOString();
-      safeSave();
-      renderBackupStatus();
-      const str = S.exportString(state);
-      try { await navigator.clipboard.writeText(str); U.toast('Backup copiado!'); }
-      catch (_) { window.prompt('Copie o backup abaixo:', str); }
-    });
-    U.$('#fileImport')?.addEventListener('change', (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try { applyImportedState(String(reader.result)); }
-        catch (_) { U.toast('Arquivo .JSON inválido.'); }
-        e.target.value = '';
-      };
-      reader.readAsText(f);
-    });
-    U.$('#btnPasteImport')?.addEventListener('click', () => {
-      const txt = window.prompt('Cole o conteúdo do backup .JSON:');
-      if (!txt) return;
-      try { applyImportedState(txt); }
-      catch (_) { U.toast('JSON inválido.'); }
-    });
-    U.$('#btnForceUpdate')?.addEventListener('click', () => {
-      if (swRegistration?.waiting) swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      else window.location.reload();
-    });
-    U.$('#btnReloadUpdate')?.addEventListener('click', () => {
-      if (swRegistration?.waiting) swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      else window.location.reload();
-    });
-    U.$('#btnResetAll')?.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        kicker: 'Ação irreversível', title: 'Apagar todo o progresso?',
-        message: 'XP, lições lidas, simulados, favoritas e caderno de erros serão apagados deste aparelho.',
-        confirmLabel: 'Apagar tudo', cancelLabel: 'Cancelar', danger: true
-      });
-      if (!ok) return;
-      S.reset(); state = S.load();
-      practiceErrorsOnly = false; trapOnly = false; favOnly = false;
-      mcAnsweredMap = {}; mcOptionOrder = {}; mcEliminated = {}; mcSessionTimes = [];
-      shortAnsweredSet = new Set(); shortRevealedSet = new Set(); shortAttempts = {};
-      syncTrapButton(); syncFavFilterButton();
-      try { localStorage.setItem(THEME_KEY, getValidTheme(state.prefs.theme)); } catch (_) { /* noop */ }
-      persist(); applyPrefs(); renderLessons(); renderPlanoTab(); renderErrorsTab();
-      window.ALTAR_ESTUDOS_APARTE?.render?.();
-      rebuildMcQueue(); rebuildShortQueue(); rebuildFlashQueue();
-      U.toast('Progresso reiniciado.');
-    });
-
+  function initPWA() {
     window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault(); deferredInstallPrompt = e;
+      e.preventDefault();
+      deferredInstallPrompt = e;
       U.$('#btnInstall')?.classList.remove('hidden');
     });
     U.$('#btnInstall')?.addEventListener('click', async () => {
@@ -3547,15 +3214,348 @@
     window.addEventListener('online', updateDiagnostics);
     window.addEventListener('offline', updateDiagnostics);
 
+    const swEl = U.$('#diagSw');
+    if (!('serviceWorker' in navigator)) {
+      if (swEl) swEl.textContent = 'Indisponível';
+      return;
+    }
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => {
+        swRegistration = reg;
+        if (swEl) swEl.textContent = reg.active ? 'Ativo (Offline)' : 'Instalando…';
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              U.$('#updateBar')?.classList.remove('hidden');
+            }
+            if (swEl && reg.active) swEl.textContent = 'Ativo (Offline)';
+          });
+        });
+      })
+      .catch(() => { if (swEl) swEl.textContent = 'Erro no SW'; });
+  }
+
+  // ==================== BIND DE EVENTOS ====================
+  function bindEvents() {
+    U.$$('.nav-btn[data-tab]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    U.$$('.subrail [data-atlas]').forEach((btn) => btn.addEventListener('click', () => switchAtlas(btn.dataset.atlas)));
+
+    // Topbar
+    U.$('#btnFontDec')?.addEventListener('click', () => {
+      state.prefs.fontScale = Math.max(0.85, Number(((state.prefs.fontScale || 1) - 0.05).toFixed(2)));
+      applyPrefs(); safeSave();
+    });
+    U.$('#btnFontInc')?.addEventListener('click', () => {
+      state.prefs.fontScale = Math.min(1.25, Number(((state.prefs.fontScale || 1) + 0.05).toFixed(2)));
+      applyPrefs(); safeSave();
+    });
+    U.$('#btnFontToggle')?.addEventListener('click', () => {
+      state.prefs.font = state.prefs.font === 'serif' ? 'sans' : 'serif';
+      applyPrefs(); safeSave();
+      U.toast(state.prefs.font === 'serif' ? 'Fonte Serif' : 'Fonte Sans');
+    });
+    U.$('#btnThemeToggle')?.addEventListener('click', cycleTheme);
+    U.$('#btnAccount')?.addEventListener('click', () => { A.renderAccountModal(state); U.openModal('#modalAccount'); });
+    U.$('#btnShareApp')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
+    U.$('#btnShareApp2')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
+
+    // Modais
+    U.$('#btnCloseLesson')?.addEventListener('click', () => U.closeModal('#modalLesson'));
+    U.$('#btnCloseRef')?.addEventListener('click', () => U.closeModal('#modalRef'));
+    U.$('#btnCloseAccount')?.addEventListener('click', () => U.closeModal('#modalAccount'));
+    ['modalLesson', 'modalRef', 'modalAccount'].forEach((id) => {
+      U.$('#' + id)?.addEventListener('click', (e) => { if (e.target.id === id) U.closeModal('#' + id); });
+    });
+
+    // Busca global
+    U.$('#globalSearchInput')?.addEventListener('input', U.debounce(runGlobalSearch, 140));
+    U.$('#globalSearchInput')?.addEventListener('focus', () => {
+      if ((U.$('#globalSearchInput')?.value || '').trim().length >= 2) runGlobalSearch();
+    });
+    U.$('#btnClearSearch')?.addEventListener('click', () => {
+      if (U.$('#globalSearchInput')) U.$('#globalSearchInput').value = '';
+      hideGlobalSearchResults();
+    });
+
+    // Diagrama do Altar
+    U.$$('.altar-pin').forEach((pin) => {
+      pin.addEventListener('click', () => renderAltar(pin.dataset.place));
+      pin.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderAltar(pin.dataset.place); }
+      });
+    });
+
+    // Timeline filter
+    U.$$('[data-tl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        U.$$('[data-tl]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderTimeline(btn.dataset.tl);
+      });
+    });
+
+    // Glossário
+    U.$('#glossarySearch')?.addEventListener('input', U.debounce(renderGlossary, 120));
+    U.$('#glossaryFilter')?.addEventListener('change', renderGlossary);
+
+    // Quiz
+    U.$$('[data-qmode]').forEach((btn) => btn.addEventListener('click', () => switchQuizMode(btn.dataset.qmode)));
+    U.$('#chapterFilter')?.addEventListener('change', () => {
+      practiceErrorsOnly = false;
+      rebuildMcQueue(); rebuildShortQueue(); renderShort(); rebuildFlashQueue(); renderFlash();
+    });
+    U.$('#typeFilter')?.addEventListener('change', () => { practiceErrorsOnly = false; rebuildMcQueue(); });
+    U.$('#exTrapBtn')?.addEventListener('click', () => setTrapMode(!trapOnly));
+    U.$('#btnFavFilter')?.addEventListener('click', () => setFavMode(!favOnly));
+    U.$('#btnShuffle')?.addEventListener('click', () => {
+      if (currentQuizMode === 'short') { rebuildShortQueue(true); renderShort(); U.toast('Desafios embaralhados!'); }
+      else if (currentQuizMode === 'flash') { rebuildFlashQueue(true); renderFlash(); U.toast('Cards embaralhados!'); }
+      else { rebuildMcQueue(true); U.toast('Questões embaralhadas!'); }
+    });
+    U.$('#chkShuffleOpts')?.addEventListener('change', (e) => {
+      state.prefs.shuffleOpts = e.target.checked;
+      mcOptionOrder = {}; safeSave(); applyPrefs(); renderMC();
+    });
+    U.$('#btnConfirmMS')?.addEventListener('click', confirmMS);
+    U.$('#btnPrevQ')?.addEventListener('click', () => { if (mcIdx > 0) { mcIdx -= 1; mcPendingMS.clear(); renderMC(); } });
+    U.$('#btnNextQ')?.addEventListener('click', () => { if (mcIdx < mcQueue.length - 1) { mcIdx += 1; mcPendingMS.clear(); renderMC(); } });
+
+    // Resposta curta
+    U.$('#btnCheckShort')?.addEventListener('click', checkShort);
+    U.$('#shortInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkShort(); });
+    U.$('#btnHintShort')?.addEventListener('click', () => { const s = shortQueue[shortIdx]; if (s) U.toast(`Dica: ${s.hint}`); });
+    U.$('#btnRevealShort')?.addEventListener('click', () => {
+      const s = shortQueue[shortIdx], fb = U.$('#shortFeedback');
+      if (!s || !fb) return;
+      const sid = getShortId(s);
+      if (shortAnsweredSet.has(sid)) {
+        fb.classList.remove('hidden', 'ok', 'bad');
+        fb.innerHTML = `<strong>Resposta:</strong> ${U.escapeHtml(s.exp)}`;
+        return;
+      }
+      shortRevealedSet.add(sid);
+      fb.classList.remove('hidden', 'ok', 'bad');
+      fb.innerHTML = `<strong>Resposta (0 XP):</strong> ${U.escapeHtml(s.exp)}`;
+    });
+    U.$('#btnPrevShort')?.addEventListener('click', () => {
+      if (!shortQueue.length) return;
+      shortIdx = (shortIdx - 1 + shortQueue.length) % shortQueue.length; renderShort();
+    });
+    U.$('#btnNextShort')?.addEventListener('click', () => {
+      if (!shortQueue.length) return;
+      shortIdx = (shortIdx + 1) % shortQueue.length; renderShort();
+    });
+
+    // Flashcards
+    U.$$('[data-fcsource]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-fcsource]').forEach((x) => x.classList.toggle('active', x === b));
+        fcSource = b.dataset.fcsource;
+        rebuildFlashQueue(); renderFlash();
+      });
+    });
+    const flipCard = () => {
+      const card = U.$('#fcCard'); if (!card) return;
+      clearFcResetAnim(); card.classList.remove('no-anim'); void card.offsetWidth; card.classList.toggle('flipped');
+    };
+    U.$('#fcCard')?.addEventListener('click', flipCard);
+    U.$('#fcCard')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(); }
+    });
+    U.$('#btnFcFail')?.addEventListener('click', () => rateFlash('fail'));
+    U.$('#btnFcHard')?.addEventListener('click', () => rateFlash('hard'));
+    U.$('#btnFcOk')?.addEventListener('click', () => rateFlash('ok'));
+    U.$('#btnFcPrev')?.addEventListener('click', () => {
+      if (!fcQueue.length) return;
+      fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length; renderFlash();
+    });
+    U.$('#btnFcNext')?.addEventListener('click', () => {
+      if (!fcQueue.length) return;
+      fcIdx = (fcIdx + 1) % fcQueue.length; renderFlash();
+    });
+
+    // Jogos
+    U.$$('[data-gmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-gmode]').forEach((x) => x.classList.toggle('active', x === b));
+        const mode = b.dataset.gmode;
+        U.$('#gameMode-pairs')?.classList.toggle('hidden', mode !== 'pairs');
+        U.$('#gameMode-chrono')?.classList.toggle('hidden', mode !== 'chrono');
+        if (mode === 'pairs') ensurePairsTimerRunning(); else pausePairsTimer();
+      });
+    });
+    U.$('#btnPairsReset')?.addEventListener('click', () => initPairsRound(pairRound));
+    U.$('#btnPairsNext')?.addEventListener('click', () => initPairsRound(pairRound + 1));
+    U.$('#btnChronoShuffle')?.addEventListener('click', () => initChronoRound(chronoRound, true));
+    U.$('#btnChronoCheck')?.addEventListener('click', checkChrono);
+    U.$('#btnChronoNext')?.addEventListener('click', () => initChronoRound(chronoRound + 1, true));
+
+    // Prova & Cronômetro
+    U.$$('[data-pmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-pmode]').forEach((x) => x.classList.toggle('active', x === b));
+        U.$('#provaMode-exam')?.classList.toggle('hidden', b.dataset.pmode !== 'exam');
+        U.$('#provaMode-timer')?.classList.toggle('hidden', b.dataset.pmode !== 'timer');
+      });
+    });
+    U.$$('[data-elen]').forEach((b) => {
+      b.addEventListener('click', () => {
+        U.$$('[data-elen]').forEach((x) => x.classList.toggle('active', x === b));
+        examLen = Number(b.dataset.elen) || 10;
+        updateExamAvailability();
+      });
+    });
+    U.$('#btnStartExam')?.addEventListener('click', () => startExam(null));
+    U.$('#btnResumeExam')?.addEventListener('click', () => { if (state.savedExam) startExam(state.savedExam); });
+    U.$('#btnExamFlag')?.addEventListener('click', () => {
+      if (!exam) return;
+      const id = exam.questions[exam.cur].id;
+      const idx = exam.flags.indexOf(id);
+      if (idx === -1) exam.flags.push(id); else exam.flags.splice(idx, 1);
+      state.savedExam = exam; safeSave(); renderExamQuestion();
+    });
+    U.$('#btnExamPrev')?.addEventListener('click', () => { if (exam && exam.cur > 0) { exam.cur -= 1; renderExamQuestion(); } });
+    U.$('#btnExamNext')?.addEventListener('click', () => { if (exam && exam.cur < exam.questions.length - 1) { exam.cur += 1; renderExamQuestion(); } });
+    U.$('#btnSubmitExam')?.addEventListener('click', async () => {
+      if (!exam) return;
+      const answered = Object.values(exam.answers).filter((a) => a.length > 0).length;
+      if (answered < exam.questions.length) {
+        const ok = await confirmDialog({
+          kicker: 'Entregar Simulado', title: 'Questões em branco',
+          message: `Você respondeu ${answered} de ${exam.questions.length} questões. Deseja entregar e corrigir agora mesmo?`,
+          confirmLabel: 'Entregar agora', cancelLabel: 'Continuar prova'
+        });
+        if (!ok || !exam) return;
+      }
+      submitExam(false);
+    });
+    U.$('#btnGabAll')?.addEventListener('click', () => { gabFilter = 'all'; renderGabarito(); });
+    U.$('#btnGabWrong')?.addEventListener('click', () => { gabFilter = 'wrong'; renderGabarito(); });
+    U.$('#btnNewExam')?.addEventListener('click', () => {
+      U.$('#examResult')?.classList.add('hidden');
+      U.$('#examSetup')?.classList.remove('hidden');
+      U.$('#btnResumeExam')?.classList.toggle('hidden', !state.savedExam);
+      updateExamAvailability();
+    });
+    U.$('#btnPrintResult')?.addEventListener('click', () => window.print());
+    U.$('#btnShareResult')?.addEventListener('click', () => {
+      if (!lastExamResult) return;
+      shareText(`Tirei nota ${lastExamResult.grade.toFixed(1).replace('.', ',')} (${lastExamResult.correct}/${lastExamResult.total}) no simulado Arena do Altar!`);
+    });
+
+    // Cronômetro livre
+    U.$$('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (freeRunning) toggleFreeTimer();
+        freePresetSec = (Number(b.dataset.preset) || 60) * 60;
+        freeRemainSec = freePresetSec; updateFreeTimerDisplay();
+      });
+    });
+    U.$('#btnFreeStart')?.addEventListener('click', toggleFreeTimer);
+    U.$('#btnFreeReset')?.addEventListener('click', () => {
+      if (freeRunning) toggleFreeTimer();
+      freeRemainSec = freePresetSec; updateFreeTimerDisplay();
+    });
+
+    // Erros
+    U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
+    U.$('#btnPracticeErrors')?.addEventListener('click', () => {
+      const errIds = Object.keys(state.errors);
+      if (!errIds.length) { U.toast('Sem erros ativos!'); return; }
+      errIds.forEach((id) => delete mcAnsweredMap[id]);
+      practiceErrorsOnly = true; trapOnly = false; favOnly = false;
+      syncTrapButton(); syncFavFilterButton();
+      if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
+      if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
+      rebuildMcQueue(true);
+      switchTab('quiz'); switchQuizMode('mc');
+    });
+
+    // Preferências
+    U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); safeSave(); });
+    U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Math.max(1, Number(e.target.value) || 10); persist(); });
+    U.$('#themeSelect')?.addEventListener('change', (e) => setTheme(e.target.value, true, false));
+    U.$('#fontSelect')?.addEventListener('change', (e) => { state.prefs.font = e.target.value; applyPrefs(); safeSave(); });
+    U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; safeSave(); });
+    U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; safeSave(); });
+    U.$('#prefShuffleOpts')?.addEventListener('change', (e) => {
+      state.prefs.shuffleOpts = e.target.checked; mcOptionOrder = {}; applyPrefs(); safeSave(); renderMC();
+    });
+
+    // Backup & Reset
+    U.$('#btnCopyBackup')?.addEventListener('click', copyBackup);
+    U.$('#btnPasteBackup')?.addEventListener('click', pasteBackup);
+    U.$('#btnExport')?.addEventListener('click', exportJson);
+    U.$('#importJsonInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { state = S.parseBackup(String(reader.result || '')); syncAllAfterStateReplace(); U.toast('.JSON importado!'); }
+        catch (_) { U.toast('Arquivo inválido.'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+    U.$('#btnResetAll')?.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        kicker: 'Atenção', title: 'Resetar todo o progresso?',
+        message: 'Isso apaga XP, lições lidas, favoritas, ofensiva, histórico de simulados e caderno de erros salvos neste aparelho. Essa ação não pode ser desfeita.',
+        confirmLabel: 'Apagar tudo', cancelLabel: 'Manter dados', danger: true
+      });
+      if (!ok) return;
+      try { localStorage.removeItem('arena_do_altar_ep_done_v1'); } catch (_) { /* noop */ }
+      state = S.resetAll(); syncAllAfterStateReplace(); U.toast('Progresso reiniciado.');
+    });
+
+    // Update Bar & Force Update
+    U.$('#btnApplyUpdate')?.addEventListener('click', () => {
+      if ('serviceWorker' in navigator && swRegistration && swRegistration.waiting) {
+        let reloaded = false;
+        const doReload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+        navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        setTimeout(doReload, 1200);
+      } else { location.reload(); }
+    });
+    U.$('#btnDismissUpdate')?.addEventListener('click', () => U.$('#updateBar')?.classList.add('hidden'));
+    U.$('#btnForceUpdate')?.addEventListener('click', async () => {
+      try {
+        if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); }
+        if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); }
+        U.toast('Cache limpo! Recarregando…');
+        setTimeout(() => location.reload(), 450);
+      } catch (_) { location.reload(); }
+    });
+
+    // Escape fecha apenas o modal do topo (ou sai do Modo Prova Real)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const openModals = U.$$('.modal-backdrop:not(.hidden)');
+        if (openModals.length) {
+          const top = openModals[openModals.length - 1];
+          if (top.id === 'modalConfirm') { resolveConfirm(false); return; }
+          if (top.id === 'modalStudyText' && window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
+            window.ALTAR_MIDIA.stopTts();
+          }
+          U.closeModal(top);
+          return;
+        }
+        if (realExamActive) setRealExamMode(false);
+      }
+    });
+
     bindKeyboardShortcuts();
   }
 
   // ==================== INICIALIZAÇÃO ====================
-  function init() {
+  function boot() {
     ensureToday();
     syncInitialTheme();
+    if (typeof state.prefs.shuffleOpts !== 'boolean') { state.prefs.shuffleOpts = true; safeSave(); }
     applyPrefs();
     renderHeaderKPIs();
+    populateChapterFilters();
     renderKeyNumbers();
     renderLessons();
     renderAltar('altar-holocausto');
@@ -3565,29 +3565,24 @@
     renderGlossary();
     renderAuthors();
     renderAlerts();
-    populateChapterFilters();
-    injectKeyboardHints();
     syncTrapButton();
     syncFavFilterButton();
-    ensureExamCustomUI();
-    updateExamAvailability();
-    injectCheatSheetButtonInPlano();
     rebuildMcQueue();
     rebuildShortQueue();
     rebuildFlashQueue();
+    switchQuizMode('mc');
     initPairsRound(0);
     initChronoRound(0, true);
     updateFreeTimerDisplay();
-    updateAccountBadge();
-    renderBackupStatus();
-    if (state.savedExam && Array.isArray(state.savedExam.questions) && state.savedExam.questions.length) {
-      U.$('#btnResumeExam')?.classList.remove('hidden');
-    }
+    if (state.savedExam) U.$('#btnResumeExam')?.classList.remove('hidden');
+    ensureExamCustomUI();
+    updateExamAvailability();
+    injectKeyboardHints();
+    renderPlanoTab();
     bindEvents();
-    registerServiceWorker();
-    updateDiagnostics();
+    initPWA();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
