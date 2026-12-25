@@ -1,16 +1,15 @@
 /* =====================================================================
- * Arena do Altar v2.4 — Módulo de Extras (100% Offline-First)
- *  - Áudio procedural via Web Audio API (sem arquivos externos)
- *  - Duelo Relâmpago (60 s) unificado com recorde migrado
- *  - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
- *    + reset de respostas (#exTrapReset) + eliminar alternativas
- *  - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
- *  - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
- *  - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
- *  - Gestos de swipe com fly-out suave no .fc-swipe-wrap (preserva flip 3D)
- *  - Auto-wrap + centralização do Tabernáculo responsivo no mobile
- *  - Gráfico SVG de evolução dos simulados (#tab-plano)
- *  - Gerador de Card de Conquista PNG 1080×1080 via Canvas (paleta unificada)
+ * Arena do Altar v2.4.1 — Módulo de Extras (100% Offline-First)
+ * - Áudio procedural via Web Audio API (sem arquivos externos)
+ * - Duelo Relâmpago (60 s) unificado com recorde migrado
+ * - Filtro "Só Pegadinhas" (#exTrapBtn) sincronizado com #btnShuffle
+ * - Embaralhamento real de opções ME em Sessão Rápida, Duelo e Pegadinhas
+ * - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
+ * - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
+ * - Gestos de swipe com fly-out suave no .fc-swipe-wrap (preserva flip 3D)
+ * - Auto-wrap + centralização do Tabernáculo responsivo no mobile
+ * - Gráfico SVG de evolução dos simulados (#tab-plano)
+ * - Gerador de Card de Conquista PNG 1080×1080 via Canvas (paleta unificada)
  * ===================================================================== */
 (function () {
   'use strict';
@@ -47,8 +46,6 @@
   let U = null, D = null, S = null;
   let activeLessonId = null;
   let ttsQueue = [], ttsIndex = 0, ttsRate = 1.0, ttsActive = false, ttsPaused = false, ttsTitle = '';
-  let trapActive = false, trapQueue = [], trapIdx = 0, trapAnswered = {}, trapOrders = {}, trapPendingMS = new Set();
-  let trapElimMode = false, trapEliminated = {};
   let qsTimer = null, qsRemain = 300, qsStartTime = 0, qsQueue = [], qsOrders = {}, qsIdx = 0, qsHits = 0, qsTotal = 0, qsXp = 0, qsPendingMS = new Set(), qsAnswered = false, qsFlipped = false;
   let duelTimer = null, duelNextTimeout = null, duelRemain = 60, duelQueue = [], duelOrders = {}, duelLastCorrectIndices = [], duelIdx = 0, duelScore = 0, duelHits = 0, duelWrong = 0, duelCombo = 0, duelBestCombo = 0, duelPreviousBest = 0, duelBrokeRecord = false, duelLocked = false, duelActive = false;
   let audioCtx = null;
@@ -92,14 +89,6 @@
     document.dispatchEvent(new CustomEvent('altar:duel-updated', { detail: { best: getDuelBest() } }));
   }
 
-  function isTrapQuestion(q) {
-    if (!q) return false;
-    if (q.trap === true || q.pegadinha === true) return true;
-    if (Array.isArray(q.tags) && q.tags.some((t) => /pegadinha|trap|alerta/i.test(String(t)))) return true;
-    if (q.type === 'MS') return true;
-    const text = U.normalizeText(`${q.q || ''} ${q.exp || ''}`);
-    return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund|divergen|gralha)\b/.test(text);
-  }
   function optionOrderFor(map, q, forceShuffle, avoidPos) {
     if (!map[q.id]) {
       const idxs = q.opts.map((_, i) => i);
@@ -118,6 +107,7 @@
     }
     return map[q.id];
   }
+
   function renderMcFeedbackHtml(q, order, selected, ok, xpEarned, comboBonus) {
     const letters = ['A', 'B', 'C', 'D', 'E'];
     const xpTxt = comboBonus ? `+${xpEarned} XP (combo!)` : `+${xpEarned || 0} XP`;
@@ -130,13 +120,14 @@
     }
     return `<strong>${ok ? `✓ Correta! (${xpTxt})` : '✕ Incorreta — foi para Erros'}</strong><br>${msLine}${U.escapeHtml(q.exp || '')}`;
   }
+
   function cleanTextForTts(raw) {
     const normalized = (window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.formatTextForTts === 'function')
       ? window.ALTAR_MIDIA.formatTextForTts(raw) : String(raw || '');
     return normalized
       .replace(/cabe[cç]alho\s+e\s+reflex[aã]o[:\s-]*/gi, '')
       .replace(/t[oó]pico\s+\d+[:\s-]*/gi, '')
-      .replace(/[•▪►▸★✓✕⚠️🔎]/g, ' ')
+      .replace(/[•▪►▸★✓✕⚠️\u{1F50E}]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -401,180 +392,6 @@
         requestAnimationFrame(updateLessonScrollBar);
       }
     }).observe(refs.modal, { attributes: true, attributeFilter: ['class'] });
-  }
-
-  // ==================== FILTRO "SÓ PEGADINHAS" (#exTrapBtn) ====================
-  function ensureTrapButton() {
-    let btn = U.$('#exTrapBtn');
-    if (!btn) {
-      const anchor = U.$('#chkShuffleOptsWrap') || U.$('#typeFilter') || U.$('#btnShuffle');
-      if (!anchor || !anchor.parentElement) return null;
-      btn = document.createElement('button');
-      btn.type = 'button'; btn.id = 'exTrapBtn'; btn.className = 'btn btn-sm ex-trap-btn';
-      btn.textContent = 'Só Pegadinhas'; btn.setAttribute('aria-pressed', 'false');
-      anchor.parentElement.appendChild(btn);
-    } else btn.classList.add('ex-trap-btn');
-
-    const syncVisibility = (mode) => {
-      const m = mode || getApp()?.getQuizMode?.() || 'mc';
-      btn.classList.toggle('hidden', m !== 'mc');
-      if (m !== 'mc' && trapActive) setTrapMode(false);
-    };
-    syncVisibility();
-    U.$$('[data-qmode]').forEach((t) => t.addEventListener('click', () => setTimeout(() => syncVisibility(t.dataset.qmode), 0)));
-    btn.addEventListener('click', () => setTrapMode(!trapActive));
-    return btn;
-  }
-  function ensureTrapPanel() {
-    const mcPane = U.$('#quizMode-mc'); if (!mcPane) return null;
-    let panel = U.$('#exTrapPanel', mcPane); if (panel) return panel;
-    panel = document.createElement('div');
-    panel.id = 'exTrapPanel'; panel.className = 'ex-trap-panel hidden';
-    panel.innerHTML = `
-      <div class="quiz-head" style="margin-bottom:8px;">
-        <div class="btn-row" id="exTrapMeta"></div>
-        <span class="chip warn" id="exTrapProgress">0 / 0</span>
-      </div>
-      <p id="exTrapQuestion" class="readable" style="font-weight:700;font-size:1.02rem;margin-bottom:10px;"></p>
-      <p id="exTrapMsHint" class="ms-banner hidden">Múltipla seleção: marque todas as corretas e toque em Confirmar.</p>
-      <div id="exTrapOptions" class="opts-list"></div>
-      <button type="button" class="btn btn-primary btn-sm hidden" id="exTrapConfirmMS" style="margin-top:10px;">Confirmar seleção</button>
-      <div id="exTrapFeedback" class="feedback-box hidden" style="margin-top:10px;" aria-live="polite"></div>
-      <div class="btn-row" style="margin-top:12px;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-        <div class="btn-row">
-          <button type="button" class="btn btn-sm" id="exTrapPrev">← Anterior</button>
-          <button type="button" class="btn btn-sm" id="exTrapNext">Próxima →</button>
-        </div>
-        <div class="btn-row" style="flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" id="exTrapElimToggle" aria-pressed="false">Eliminar opç.</button>
-          <button type="button" class="btn btn-sm" id="exTrapReset">Zerar respostas</button>
-          <button type="button" class="btn btn-sm" id="exTrapShuffle">Embaralhar</button>
-          <button type="button" class="btn btn-sm btn-teal" id="exTrapExit">Ver todas</button>
-        </div>
-      </div>
-    `;
-    mcPane.appendChild(panel);
-    U.$('#exTrapPrev', panel)?.addEventListener('click', () => { if (trapIdx > 0) { trapIdx -= 1; trapPendingMS.clear(); renderTrapQuestion(); } });
-    U.$('#exTrapNext', panel)?.addEventListener('click', () => { if (trapIdx < trapQueue.length - 1) { trapIdx += 1; trapPendingMS.clear(); renderTrapQuestion(); } });
-    U.$('#exTrapElimToggle', panel)?.addEventListener('click', () => {
-      trapElimMode = !trapElimMode;
-      const b = U.$('#exTrapElimToggle', panel);
-      if (b) { b.classList.toggle('is-active', trapElimMode); b.setAttribute('aria-pressed', trapElimMode ? 'true' : 'false'); }
-      U.toast(trapElimMode ? 'Modo eliminar ativo: toque no ✕ de uma alternativa.' : 'Modo eliminar desativado.');
-      renderTrapQuestion();
-    });
-    U.$('#exTrapReset', panel)?.addEventListener('click', () => {
-      trapAnswered = {};
-      trapEliminated = {};
-      trapPendingMS.clear();
-      trapIdx = 0;
-      renderTrapQuestion();
-      U.toast('Respostas das pegadinhas zeradas!');
-    });
-    U.$('#exTrapShuffle', panel)?.addEventListener('click', () => { rebuildTrapQueue(true, true); U.toast('Pegadinhas embaralhadas!'); });
-    U.$('#exTrapExit', panel)?.addEventListener('click', () => setTrapMode(false));
-    U.$('#exTrapConfirmMS', panel)?.addEventListener('click', confirmTrapMS);
-    return panel;
-  }
-  function rebuildTrapQueue(doShuffle, resetAnswers = true) {
-    const ch = U.$('#chapterFilter')?.value || 'all';
-    const list = (D.QUESTIONS || []).filter((q) => (ch === 'all' || q.ch === ch) && isTrapQuestion(q));
-    trapQueue = doShuffle ? U.shuffle(list.slice()) : list;
-    trapIdx = 0;
-    trapPendingMS.clear();
-    if (resetAnswers) { trapAnswered = {}; trapEliminated = {}; }
-    if (doShuffle) trapOrders = {};
-    renderTrapQuestion();
-  }
-  function confirmTrapMS() {
-    const q = trapQueue[trapIdx];
-    if (!q || q.type !== 'MS' || trapAnswered[q.id]) return;
-    if (!trapPendingMS.size) { U.toast('Marque ao menos uma opção.'); return; }
-    const sel = Array.from(trapPendingMS).sort((a, b) => a - b);
-    const tgt = q.ans.slice().sort((a, b) => a - b);
-    const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
-    const res = getApp()?.recordQuickAnswer?.(q, ok) || { xpEarned: 0, comboBonus: false };
-    trapAnswered[q.id] = { selected: sel, ok, xpEarned: res.xpEarned, comboBonus: res.comboBonus };
-    trapPendingMS.clear();
-    SFX.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
-    renderTrapQuestion();
-  }
-  function renderTrapQuestion() {
-    const panel = ensureTrapPanel(); if (!panel) return;
-    const meta = U.$('#exTrapMeta', panel), prog = U.$('#exTrapProgress', panel), qEl = U.$('#exTrapQuestion', panel), optsEl = U.$('#exTrapOptions', panel), msHint = U.$('#exTrapMsHint', panel), btnMS = U.$('#exTrapConfirmMS', panel), fb = U.$('#exTrapFeedback', panel);
-    if (!trapQueue.length) {
-      meta.innerHTML = '<span class="chip warn">Só Pegadinhas</span>'; prog.textContent = '0 / 0';
-      qEl.textContent = 'Nenhuma pegadinha encontrada para este filtro de lição.';
-      optsEl.innerHTML = ''; msHint.classList.add('hidden'); btnMS.classList.add('hidden'); fb.classList.add('hidden'); return;
-    }
-    trapIdx = Math.max(0, Math.min(trapQueue.length - 1, trapIdx));
-    const q = trapQueue[trapIdx], les = D.LESSONS.find((l) => l.id === q.ch), ansState = trapAnswered[q.id];
-    const elimSet = Array.isArray(trapEliminated[q.id]) ? trapEliminated[q.id] : [];
-    const order = optionOrderFor(trapOrders, q, false), letters = ['A', 'B', 'C', 'D', 'E'];
-    meta.innerHTML = `<span class="chip warn">Pegadinha</span><span class="chip teal">${U.escapeHtml(les ? `Lição ${les.numero}` : q.ch)}</span><span class="chip">${q.type === 'ME' ? 'Múltipla escolha' : q.type === 'VF' ? 'V / F' : 'Múltipla seleção'}</span>`;
-    prog.textContent = `${trapIdx + 1} / ${trapQueue.length}`; qEl.textContent = q.q;
-    msHint.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
-    btnMS.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
-    optsEl.innerHTML = order.map((origIdx, dispIdx) => {
-      const cls = ['opt-btn'], isRight = q.ans.includes(origIdx), picked = ansState ? ansState.selected.includes(origIdx) : false;
-      const isElim = !ansState && elimSet.includes(origIdx);
-      if (ansState) {
-        if (q.type === 'MS') { if (isRight && picked) cls.push('correct'); else if (picked && !isRight) cls.push('wrong'); else if (isRight && !picked) cls.push('selected'); }
-        else { if (isRight) cls.push('correct'); else if (picked) cls.push('wrong'); }
-      } else {
-        if (isElim) cls.push('eliminated', 'muted');
-        if (q.type === 'MS' && trapPendingMS.has(origIdx)) cls.push('selected');
-      }
-      const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
-      const elimBtn = (!ansState && q.type !== 'VF')
-        ? `<button type="button" class="icon-btn ex-elim-btn${isElim ? ' is-active' : ''}" data-telim="${origIdx}" title="${isElim ? 'Restaurar alternativa' : 'Eliminar alternativa'}" aria-label="${isElim ? 'Restaurar alternativa' : 'Eliminar alternativa'}" style="margin-left:auto;padding:2px 7px;font-size:0.75rem;">${isElim ? '↺' : '✕'}</button>`
-        : '';
-      return `<div class="opt-row" style="display:flex;align-items:stretch;gap:6px;"><button type="button" class="${cls.join(' ')}" style="flex:1;min-width:0;" data-torig="${origIdx}"${ansState ? ' disabled' : ''}><span class="opt-key">${keyLbl}</span><span style="flex:1;min-width:0;text-align:left;${isElim ? 'text-decoration:line-through;opacity:0.65;' : ''}">${U.escapeHtml(q.opts[origIdx])}</span></button>${elimBtn}</div>`;
-    }).join('');
-    U.$$('[data-telim]', optsEl).forEach((eb) => eb.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      if (trapAnswered[q.id]) return;
-      const orig = Number(eb.dataset.telim);
-      const cur = new Set(trapEliminated[q.id] || []);
-      if (cur.has(orig)) cur.delete(orig); else cur.add(orig);
-      trapEliminated[q.id] = Array.from(cur);
-      trapPendingMS.delete(orig);
-      renderTrapQuestion();
-    }));
-    U.$$('[data-torig]', optsEl).forEach((b) => b.addEventListener('click', () => {
-      if (trapAnswered[q.id]) return;
-      const orig = Number(b.dataset.torig);
-      if (q.type === 'MS') { if (trapPendingMS.has(orig)) trapPendingMS.delete(orig); else trapPendingMS.add(orig); renderTrapQuestion(); }
-      else {
-        const ok = q.ans.includes(orig), res = getApp()?.recordQuickAnswer?.(q, ok) || { xpEarned: 0, comboBonus: false };
-        trapAnswered[q.id] = { selected: [orig], ok, xpEarned: res.xpEarned, comboBonus: res.comboBonus };
-        SFX.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong'); renderTrapQuestion();
-      }
-    }));
-    if (ansState) { fb.classList.remove('hidden', 'ok', 'bad'); fb.classList.add(ansState.ok ? 'ok' : 'bad'); fb.innerHTML = renderMcFeedbackHtml(q, order, ansState.selected, ansState.ok, ansState.xpEarned, ansState.comboBonus); }
-    else fb.classList.add('hidden');
-  }
-  function setTrapMode(on) {
-    const mcPane = U.$('#quizMode-mc'), btn = U.$('#exTrapBtn'), panel = ensureTrapPanel();
-    if (!mcPane || !panel) return;
-    trapActive = Boolean(on);
-    if (btn) { btn.classList.toggle('is-active', trapActive); btn.setAttribute('aria-pressed', trapActive ? 'true' : 'false'); }
-    Array.from(mcPane.children).forEach((child) => { if (child.id !== 'exTrapPanel') child.classList.toggle('ex-trap-suppressed', trapActive); });
-    panel.classList.toggle('hidden', !trapActive);
-    if (trapActive) rebuildTrapQueue(false, true);
-  }
-  function initTrapMode() {
-    ensureTrapButton();
-    U.$('#chapterFilter')?.addEventListener('change', () => { if (trapActive) rebuildTrapQueue(false, true); });
-    U.$('#typeFilter')?.addEventListener('change', () => { if (trapActive) setTrapMode(false); });
-    U.$('#btnShuffle')?.addEventListener('click', (e) => {
-      if (trapActive && (getApp()?.getQuizMode?.() || 'mc') === 'mc') {
-        e.stopImmediatePropagation(); rebuildTrapQueue(true, true); U.toast('Pegadinhas embaralhadas!');
-      }
-    }, true);
-    document.addEventListener('click', (e) => {
-      if (trapActive && e.target.closest('#btnPracticeErrors, [data-quiz-lesson], #modalGoQuizBtn, #hnQuickQuiz')) setTrapMode(false);
-    }, true);
   }
 
   // ==================== SWIPE NOS FLASHCARDS (FLY-OUT + FLIP 3D BLINDADO) ====================
@@ -926,7 +743,7 @@
       ctx.fillStyle = st.color; ctx.font = '700 42px system-ui, -apple-system, sans-serif'; ctx.fillText(st.value, x + boxW / 2, y + 104, boxW - 28);
     });
     ctx.fillStyle = pal.muted; ctx.font = '500 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.4`, 540, 976, 880);
+    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.4.1`, 540, 976, 880);
     return canvas;
   }
   function ensureShareModal() {
@@ -963,7 +780,7 @@
     const studyTab = U.$('#tab-estudo');
     if (studyTab && !U.$('#exHubBar')) {
       const bar = document.createElement('div'); bar.id = 'exHubBar'; bar.className = 'ex-hub-bar';
-      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.4</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
+      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.4.1</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
       studyTab.insertBefore(bar, studyTab.firstChild);
       U.$('#exBtnQuick5', bar)?.addEventListener('click', openQuickSession);
       U.$('#exBtnDuel60', bar)?.addEventListener('click', openDuel);
@@ -991,8 +808,8 @@
   }
 
   window.ALTAR_EXTRAS = {
-    __loaded: true, version: '2.4',
-    openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard, setTrapMode, renderExamChart
+    __loaded: true, version: '2.4.1',
+    openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard, setTrapMode: (on) => getApp()?.setTrapMode?.(Boolean(on)), renderExamChart
   };
 
   function boot() {
@@ -1000,7 +817,7 @@
     if (!U || !D || !S) return;
     setDuelBest(getDuelBest());
     bindAudioHooks(); injectLaunchers(); initTabernacleResponsive();
-    initLessonSync(); initTrapMode(); initFlashSwipe();
+    initLessonSync(); initFlashSwipe();
     renderExamChart(); observeDynamicTabs();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
