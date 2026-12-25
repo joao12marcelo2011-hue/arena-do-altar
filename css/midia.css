@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v1.1 — Módulo Textos de Estudo & Leitura Guiada TTS
+ * Arena do Altar v2.4 — Módulo Textos de Estudo & Leitura Guiada TTS
  * Arquivo: ./css/midia.css
  * ===================================================================== */
 .media-card {
@@ -19,8 +19,8 @@
 .tts-panel {
   padding: 12px;
   border-radius: 12px;
-  border: 1px solid var(--teal-border);
-  background: var(--teal-soft);
+  border: 1px solid var(--border-gold);
+  background: var(--gold-bg);
 }
 .tts-controls {
   display: flex;
@@ -91,7 +91,7 @@
   z-index: 8;
   margin-bottom: 12px;
   background: var(--surface);
-  border: 1px solid var(--teal-border);
+  border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-sm);
 }
 
@@ -104,6 +104,16 @@
 .tts-controls.tts-controls-grid .tts-btn-play {
   min-width: 102px;
   white-space: nowrap;
+  background: var(--gold);
+  color: #1f1606;
+  border: 1px solid var(--border-gold);
+  font-weight: 800;
+}
+
+.tts-controls.tts-controls-grid .btn:not(.tts-btn-play) {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
 }
 
 .tts-controls.tts-controls-grid .tts-select {
