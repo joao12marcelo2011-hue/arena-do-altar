@@ -456,3 +456,58 @@ body.tab-hoje-active .wrap > .hero { display: none; }
   border-left-color: var(--gold-bright);
   color: var(--text);
 }
+
+/* === PATCH v2.3.5 — Correções do vídeo === */
+
+/* 1. Fim do vazamento horizontal em 00:50 */
+html, body { overflow-x: clip; max-width: 100%; }
+.map-layout { grid-template-columns: minmax(0, 1fr); }
+.map-layout > *, .card, #main-content > section, .atlas-pane { min-width: 0; }
+
+/* 2. Filtros do Quiz sem corte e sem 5º item órfão */
+.quiz-filters {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#chapterFilter { grid-column: 1 / -1; }
+#tab-quiz.hn-flash-focus #chapterFilter { grid-column: 1 / 2; }
+#tab-quiz.hn-flash-focus .quiz-filters { grid-template-columns: minmax(0, 1fr) auto; }
+#chkShuffleOptsWrap { justify-content: center; }
+
+/* 3. Dica mais limpa no flashcard (sem "Espaço" no touch) */
+@media (pointer: coarse) {
+  .fc-face.front > span.muted { font-size: 0.75rem !important; }
+}
+
+/* 4. Badge da barra inferior sem encostar no texto "Mais" */
+.hn-nav-badge {
+  top: 2px;
+  right: calc(50% - 23px);
+  min-width: 17px;
+  height: 17px;
+  font-size: 0.61rem;
+  padding: 0 4px;
+}
+
+/* 5. Jogo de Pares: alturas alinhadas */
+.pair-grid .tile {
+  min-height: 62px;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+#pairsLeft, #pairsRight {
+  display: grid !important;
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+
+/* 6. Cronologia compacta + barra de verificar visível sem rolar */
+.chrono-item { padding: 8px 10px; }
+#btnChronoCheck { flex: 1 1 180px; }
+
+/* 7. Medalhas bloqueadas realmente apagadas (inclusive emoji ✅) */
+.medal-card:not(.unlocked) > div:first-child {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
