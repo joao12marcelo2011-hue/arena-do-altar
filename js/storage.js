@@ -1,8 +1,15 @@
-/* Arena do Altar v2.4.1 — Persistência local isolada (arena_do_altar_v1) */
+/* =====================================================================
+ * Arena do Altar v2.5 — Persistência local isolada (arena_do_altar_v1)
+ *  - Favoritas / Dúvidas (favorites: [])
+ *  - Ofensiva de dias integrada ao state (studyDays: {}, migra chave legada)
+ *  - Timestamp de último backup (lastBackupAt)
+ *  - Histórico de simulados preparado para revisão completa (questionIds, answers, optOrders, filters)
+ * ===================================================================== */
 (function () {
   'use strict';
 
   const KEY = 'arena_do_altar_v1';
+  const LEGACY_DAYS_KEY = 'arena_do_altar_days_v1';
   const U = window.ALTAR_UTILS;
   const VALID_THEMES = ['dark', 'light', 'emerald', 'oled'];
 
@@ -42,10 +49,98 @@
     return Math.max(0, Math.floor(n));
   }
 
+  function dateKeyFromDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function sanitizeStudyDays(rawDays) {
+    const out = {};
+    const cutoff = new Date();
+    cutoff.setHours(12, 0, 0, 0);
+    cutoff.setDate(cutoff.getDate() - 90);
+    const minKey = dateKeyFromDate(cutoff);
+    if (!isPlainObj(rawDays)) return out;
+    Object.keys(rawDays).forEach((k) => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= minKey) {
+        const n = toNonNegInt(rawDays[k], 0);
+        if (n > 0) out[k] = n;
+      }
+    });
+    return out;
+  }
+
+  function readLegacyDays() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LEGACY_DAYS_KEY) || '{}');
+      return sanitizeStudyDays(parsed);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function sanitizeFavorites(rawFavs) {
+    if (!Array.isArray(rawFavs)) return [];
+    const seen = new Set();
+    rawFavs.forEach((id) => {
+      const clean = String(id ?? '').trim();
+      if (clean) seen.add(clean);
+    });
+    return Array.from(seen);
+  }
+
+  function sanitizeExamHistory(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList.slice(0, 30).filter((h) => isPlainObj(h)).map((h) => {
+      const entry = {
+        date: typeof h.date === 'string' ? h.date : new Date().toISOString(),
+        total: Math.max(1, toNonNegInt(h.total, 1)),
+        correct: toNonNegInt(h.correct, 0),
+        grade: Number.isFinite(Number(h.grade)) ? Math.max(0, Math.min(10, Number(h.grade))) : 0,
+        seconds: Math.max(1, toNonNegInt(h.seconds, 1))
+      };
+      if (Number.isFinite(Number(h.avgSec))) entry.avgSec = Math.max(0, Math.round(Number(h.avgSec)));
+      if (Number.isFinite(Number(h.paceTargetSec))) entry.paceTargetSec = Math.max(0, Math.round(Number(h.paceTargetSec)));
+      if (Array.isArray(h.questionIds) && h.questionIds.length) {
+        entry.questionIds = h.questionIds.map((x) => String(x));
+      }
+      if (isPlainObj(h.answers)) {
+        const cleanAns = {};
+        Object.keys(h.answers).forEach((qid) => {
+          if (Array.isArray(h.answers[qid])) {
+            cleanAns[qid] = h.answers[qid].map((n) => toNonNegInt(n, 0));
+          }
+        });
+        entry.answers = cleanAns;
+      }
+      if (isPlainObj(h.optOrders)) {
+        const cleanOrd = {};
+        Object.keys(h.optOrders).forEach((qid) => {
+          if (Array.isArray(h.optOrders[qid])) {
+            cleanOrd[qid] = h.optOrders[qid].map((n) => toNonNegInt(n, 0));
+          }
+        });
+        entry.optOrders = cleanOrd;
+      }
+      if (isPlainObj(h.filters)) {
+        entry.filters = {
+          lessons: Array.isArray(h.filters.lessons) ? h.filters.lessons.map(String) : [],
+          types: Array.isArray(h.filters.types) ? h.filters.types.map(String) : [],
+          trapOnly: Boolean(h.filters.trapOnly),
+          favOnly: Boolean(h.filters.favOnly),
+          prioritizeErrors: Boolean(h.filters.prioritizeErrors)
+        };
+      }
+      return entry;
+    });
+  }
+
   function defaultState() {
     const today = U.todayKey();
     return {
-      version: 4,
+      version: 5,
       xp: 0,
       streak: 0,
       bestStreak: 0,
@@ -55,6 +150,9 @@
       goalDate: today,
       goalDone: 0,
       readLessons: [],
+      favorites: [],
+      studyDays: {},
+      lastBackupAt: '',
       chapterStats: {},
       errors: {},
       srs: {},
@@ -85,19 +183,6 @@
     };
   }
 
-  function mergeChapterStats(rawStats) {
-    const clean = {};
-    if (!isPlainObj(rawStats)) return clean;
-    Object.keys(rawStats).forEach((ch) => {
-      const entry = rawStats[ch];
-      if (!isPlainObj(entry)) return;
-      const answered = toNonNegInt(entry.answered, 0);
-      const correct = Math.min(answered, toNonNegInt(entry.correct, 0));
-      clean[ch] = { answered, correct };
-    });
-    return clean;
-  }
-
   function mergeClaimed(rawClaimed, today) {
     const base = {
       lessons: [],
@@ -123,7 +208,7 @@
     };
   }
 
-  function mergeState(raw) {
+  function mergeState(raw, includeLegacyDays = true) {
     const base = defaultState();
     const today = U.todayKey();
     if (!isPlainObj(raw)) return base;
@@ -146,10 +231,21 @@
         : null;
 
     const isSameGoalDay = raw.goalDate === today;
+    const stateDays = sanitizeStudyDays(raw.studyDays);
+    if (includeLegacyDays) {
+      const legacy = readLegacyDays();
+      Object.keys(legacy).forEach((k) => {
+        stateDays[k] = Math.max(stateDays[k] || 0, legacy[k]);
+      });
+    }
+
+    const lastBackupAt = typeof raw.lastBackupAt === 'string' && raw.lastBackupAt && !Number.isNaN(new Date(raw.lastBackupAt).getTime())
+      ? raw.lastBackupAt
+      : '';
 
     return {
       ...base,
-      version: 4,
+      version: 5,
       xp: toNonNegInt(raw.xp, 0),
       streak,
       bestStreak,
@@ -159,9 +255,12 @@
       goalDate: today,
       goalDone: isSameGoalDay ? toNonNegInt(raw.goalDone, 0) : 0,
       readLessons: Array.isArray(raw.readLessons) ? raw.readLessons.slice() : [],
+      favorites: sanitizeFavorites(raw.favorites),
+      studyDays: stateDays,
+      lastBackupAt,
       scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone.slice() : [],
-      examHistory: Array.isArray(raw.examHistory) ? raw.examHistory.slice(0, 30) : [],
-      chapterStats: mergeChapterStats(raw.chapterStats),
+      examHistory: sanitizeExamHistory(raw.examHistory),
+      chapterStats: isPlainObj(raw.chapterStats) ? raw.chapterStats : {},
       errors: isPlainObj(raw.errors) ? raw.errors : {},
       srs: isPlainObj(raw.srs) ? raw.srs : {},
       pairBest: isPlainObj(raw.pairBest) ? raw.pairBest : {},
@@ -184,7 +283,7 @@
     try {
       const str = localStorage.getItem(KEY);
       if (!str) return defaultState();
-      return mergeState(JSON.parse(str));
+      return mergeState(JSON.parse(str), true);
     } catch (_) {
       return defaultState();
     }
@@ -193,6 +292,10 @@
   function save(state) {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
+      // Mantém espelho leve na chave legada para compatibilidade
+      if (isPlainObj(state.studyDays)) {
+        try { localStorage.setItem(LEGACY_DAYS_KEY, JSON.stringify(sanitizeStudyDays(state.studyDays))); } catch (_) { /* noop */ }
+      }
       return true;
     } catch (_) {
       return false;
@@ -210,7 +313,7 @@
 
   function exportJSON(state) {
     return JSON.stringify(
-      { app: 'arena_do_altar_v1', exportedAt: new Date().toISOString(), state },
+      { app: 'arena_do_altar_v1', version: 5, exportedAt: new Date().toISOString(), state },
       null,
       2
     );
@@ -220,13 +323,76 @@
     const parsed = JSON.parse(String(text || '').trim());
     const payload = parsed && parsed.state ? parsed.state : parsed;
     if (!isPlainObj(payload)) throw new Error('Formato inválido');
-    return mergeState(payload);
+    // Backup restaurado prevalece sobre dias locais antigos
+    return mergeState(payload, false);
   }
 
   function resetAll() {
     const fresh = defaultState();
     try { localStorage.removeItem(KEY); } catch (_) { /* noop */ }
+    try { localStorage.removeItem(LEGACY_DAYS_KEY); } catch (_) { /* noop */ }
     return fresh;
+  }
+
+  function isFavorite(state, qid) {
+    if (!state || !qid) return false;
+    return Array.isArray(state.favorites) && state.favorites.includes(String(qid));
+  }
+
+  function toggleFavorite(state, qid) {
+    if (!state || !qid) return false;
+    const id = String(qid);
+    if (!Array.isArray(state.favorites)) state.favorites = [];
+    const idx = state.favorites.indexOf(id);
+    if (idx === -1) {
+      state.favorites.push(id);
+      return true;
+    }
+    state.favorites.splice(idx, 1);
+    return false;
+  }
+
+  function syncStudyDay(state, doneCount) {
+    if (!isPlainObj(state)) return {};
+    state.studyDays = sanitizeStudyDays(state.studyDays);
+    const today = U.todayKey();
+    const count = Math.max(0, toNonNegInt(doneCount, state.goalDone || 0));
+    if (count > 0) {
+      state.studyDays[today] = Math.max(state.studyDays[today] || 0, count);
+    }
+    return state.studyDays;
+  }
+
+  function getStudyStreak(state) {
+    const days = isPlainObj(state?.studyDays) ? state.studyDays : {};
+    let streak = 0;
+    const now = new Date();
+    now.setHours(12, 0, 0, 0);
+    const todayDone = (days[dateKeyFromDate(now)] || 0) > 0;
+    const startOffset = todayDone ? 0 : 1;
+    for (let i = startOffset; i < 90; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      if ((days[dateKeyFromDate(d)] || 0) > 0) streak += 1;
+      else break;
+    }
+    return streak;
+  }
+
+  function markBackupNow(state) {
+    const iso = new Date().toISOString();
+    if (isPlainObj(state)) state.lastBackupAt = iso;
+    return iso;
+  }
+
+  function getDaysSinceBackup(state) {
+    const raw = state?.lastBackupAt;
+    if (!raw) return null;
+    const dt = new Date(raw);
+    if (Number.isNaN(dt.getTime())) return null;
+    const now = new Date();
+    const d0 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const d1 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((d1.getTime() - d0.getTime()) / 86400000));
   }
 
   function getLevelInfo(totalXp) {
@@ -251,7 +417,6 @@
     const answered = toNonNegInt(s.totalAnswered, 0);
     const correct = Math.min(answered, toNonNegInt(s.totalCorrect, 0));
     const rawAcc = answered > 0 ? correct / answered : 0;
-    // Fator de confiança evita que 1/1 acerto infle a Prontidão para ~38%
     const accConfidence = Math.min(1, answered / 20);
     const acc = rawAcc * accConfidence;
     const vol = Math.min(1, answered / 60);
@@ -269,10 +434,7 @@
     const d = new Date();
     d.setHours(12, 0, 0, 0);
     d.setDate(d.getDate() + days);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return dateKeyFromDate(d);
   }
 
   function ensureFlashClaimed(state) {
@@ -318,13 +480,11 @@
       cur.box = 1;
       cur.due = today;
     } else if (outcome === 'hard') {
-      // Desce 1 caixa (mín. 1): Caixa 1 revisa hoje; Caixas 2–5 revisam amanhã
       cur.box = Math.max(1, cur.box - 1);
       cur.due = cur.box === 1 ? today : addDaysToToday(1);
     } else if (outcome === 'ok') {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
-      // Trava anti-exploit diária: impede Errei -> Lembrei no mesmo card
       if (wasDue && !state.claimed.flashPaid.includes(cardId)) {
         state.claimed.flashPaid.push(cardId);
         xpEarned = 5;
@@ -337,6 +497,7 @@
 
   window.ALTAR_STORAGE = {
     KEY,
+    LEGACY_DAYS_KEY,
     LEVEL_THRESHOLDS,
     defaultState,
     load,
@@ -345,6 +506,12 @@
     exportJSON,
     parseBackup,
     resetAll,
+    isFavorite,
+    toggleFavorite,
+    syncStudyDay,
+    getStudyStreak,
+    markBackupNow,
+    getDaysSinceBackup,
     getLevelInfo,
     getReadiness,
     isFlashXpEligible,
