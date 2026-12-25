@@ -1381,3 +1381,86 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   .pcs-item strong { display: block; font-size: 8.8pt; color: #000; }
   .pcs-item p { margin: 2px 0 0 0; color: #333; }
 }
+
+/* Duelo Relâmpago v2.8 — Destaque & Dinâmica */
+.duel-hero-card {
+  border: 1.5px solid var(--gold, #eab308);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+  margin-bottom: 14px;
+}
+
+.duel-timer-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2, rgba(128, 128, 128, 0.18));
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.duel-timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--teal, #14b8a6);
+  transition: width 0.25s linear, background-color 0.25s ease;
+}
+
+.duel-timer-fill.is-warn { background: var(--gold, #eab308); }
+.duel-timer-fill.is-bad  { background: var(--bad, #ef4444); }
+
+.duel-stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.duel-combo-badge {
+  font-weight: 800;
+  transition: transform 0.18s ease;
+}
+
+.duel-combo-badge.is-pop {
+  transform: scale(1.18);
+}
+
+.duel-mini-fb {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.duel-mini-fb.is-ok  { border-color: var(--ok-border, #22c55e); background: var(--ok-bg, rgba(34,197,94,0.1)); }
+.duel-mini-fb.is-bad { border-color: var(--bad-border, #ef4444); background: var(--bad-bg, rgba(239,68,68,0.1)); }
+
+.duel-end-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.duel-end-stat {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-align: center;
+}
+
+.duel-end-stat strong {
+  display: block;
+  font-size: 1.15rem;
+}
+
+.duel-end-stat span {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
