@@ -1297,3 +1297,87 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   word-break: break-all;
   margin: 10px 0;
 }
+
+/* Garante que a cola fique oculta fora da impressão */
+.print-cheat-sheet {
+  display: none;
+}
+
+@media print {
+  body.is-printing-cheat {
+    background: #ffffff !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Esconde todo o restante do app */
+  body.is-printing-cheat > *:not(#printCheatSheet) {
+    display: none !important;
+  }
+
+  /* Mostra apenas a Cola de Revisão */
+  body.is-printing-cheat #printCheatSheet {
+    display: block !important;
+    width: 100% !important;
+    padding: 12px 16px !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .pcs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #222;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .pcs-header h1 { font-size: 16pt; margin: 0; color: #111; }
+  .pcs-meta { font-size: 9pt; color: #444; }
+
+  .pcs-nums {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .pcs-num-box {
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 8pt;
+    line-height: 1.25;
+  }
+  .pcs-num-box b { display: block; font-size: 10pt; color: #000; }
+
+  .pcs-columns {
+    column-count: 2;
+    column-gap: 14px;
+  }
+  .pcs-section {
+    break-inside: avoid;
+    margin-bottom: 10px;
+  }
+  .pcs-section h2 {
+    font-size: 10.5pt;
+    border-bottom: 1px solid #999;
+    padding-bottom: 2px;
+    margin: 0 0 6px 0;
+    color: #111;
+  }
+  .pcs-item {
+    border-left: 3px solid #666;
+    padding: 3px 0 3px 7px;
+    margin-bottom: 6px;
+    font-size: 8.5pt;
+    line-height: 1.3;
+    break-inside: avoid;
+  }
+  .pcs-item.is-err { border-left-color: #c62828; }
+  .pcs-item.is-alert { border-left-color: #d97706; }
+  .pcs-item strong { display: block; font-size: 8.8pt; color: #000; }
+  .pcs-item p { margin: 2px 0 0 0; color: #333; }
+}
