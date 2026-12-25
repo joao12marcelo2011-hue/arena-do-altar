@@ -1121,18 +1121,5 @@
     TYPOLOGY_CARDS, MANJARES_ELEMENTS, WORSHIP_COMPARE,
     TIMELINE, GLOSSARY, AUTHORS, ALERTS, BIBLICAL_REFS,
     ESTUDO_APARTE
-    text: {
-      meta: {
-        app: "Arena do Altar v2.6",
-        fonte: "Manual do Vestibular Bíblico 2027 (25º Congresso IEADPE · COUADEPE) + Guia Complementar",
-        versaoBiblicaPadrao: "ARC"
-      },
-      textosBaseArc: {
-        L1: "Lv 27.28-34 — Consagração (herem), dízimo da terra (+1/5), dízimo do gado e fecho no Sinai.",
-        L2: "Lv 9.15-24 (grafado Lv 9.15.24 na apostila) — Sacrifícios inaugurais, bênção, glória e fogo do céu.",
-        L3: "Ml 1.1; 2.10-16 — Massa/oráculo, aliança conjugal, mulher da mocidade e repúdio.",
-        L4: "Ml 3.10-11 — Dízimos na casa do tesouro, janelas do céu e repreensão ao devorador."
-      }
-    }
   };
 })();
