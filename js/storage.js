@@ -1,4 +1,4 @@
-/* Arena do Altar v1.2 — Persistência local isolada (arena_do_altar_v1) */
+/* Arena do Altar v1.3 — Persistência local isolada (arena_do_altar_v1) */
 (function () {
   'use strict';
 
@@ -224,16 +224,27 @@
   }
 
   function getReadiness(state, totalLessons = 4, totalSchedule = 8) {
-    const acc = state.totalAnswered > 0 ? state.totalCorrect / state.totalAnswered : 0;
-    const vol = Math.min(1, state.totalAnswered / 60);
-    const reads = Math.min(1, state.readLessons.length / Math.max(1, totalLessons));
-    const sched = Math.min(1, state.scheduleDone.length / Math.max(1, totalSchedule));
-    const exams = Math.min(1, state.examHistory.length / 2);
-    return Math.round((acc * 0.38 + vol * 0.20 + reads * 0.20 + sched * 0.12 + exams * 0.10) * 100);
+    const s = state && typeof state === 'object' ? state : {};
+    const answered = toNonNegInt(s.totalAnswered, 0);
+    const correct = Math.min(answered, toNonNegInt(s.totalCorrect, 0));
+    const rawAcc = answered > 0 ? correct / answered : 0;
+    // Fator de confiança evita que 1/1 acerto infle a Prontidão para ~38%
+    const accConfidence = Math.min(1, answered / 20);
+    const acc = rawAcc * accConfidence;
+    const vol = Math.min(1, answered / 60);
+    const readsCount = Array.isArray(s.readLessons) ? new Set(s.readLessons).size : 0;
+    const schedCount = Array.isArray(s.scheduleDone) ? new Set(s.scheduleDone).size : 0;
+    const examsCount = Array.isArray(s.examHistory) ? s.examHistory.length : 0;
+    const reads = Math.min(1, readsCount / Math.max(1, toNonNegInt(totalLessons, 4)));
+    const sched = Math.min(1, schedCount / Math.max(1, toNonNegInt(totalSchedule, 8)));
+    const exams = Math.min(1, examsCount / 2);
+    const score = (acc * 0.38 + vol * 0.20 + reads * 0.20 + sched * 0.12 + exams * 0.10) * 100;
+    return Math.max(0, Math.min(100, Math.round(score)));
   }
 
   function addDaysToToday(days) {
     const d = new Date();
+    d.setHours(12, 0, 0, 0);
     d.setDate(d.getDate() + days);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -261,13 +272,14 @@
 
   function isFlashXpEligible(state, cardId) {
     const today = ensureFlashClaimed(state);
-    const cur = state.srs[cardId];
+    const cur = state.srs && typeof state.srs === 'object' ? state.srs[cardId] : null;
     const isDue = !cur || !cur.due || cur.due <= today;
     return isDue && !state.claimed.flashPaid.includes(cardId);
   }
 
   function updateSrs(state, cardId, outcome) {
     const today = ensureFlashClaimed(state);
+    if (!state.srs || typeof state.srs !== 'object') state.srs = {};
     const raw = state.srs[cardId];
     const cur = {
       box: raw && Number.isFinite(Number(raw.box)) ? Math.min(5, Math.max(1, Math.floor(Number(raw.box)))) : 1,
@@ -281,16 +293,17 @@
       cur.box = 1;
       cur.due = today;
     } else if (outcome === 'hard') {
-      cur.box = Math.max(1, cur.box);
-      cur.due = addDaysToToday(1);
-    } else {
+      // Desce 1 caixa (mín. 1): Caixa 1/2 revisa hoje; Caixas 3–5 revisam amanhã
+      cur.box = Math.max(1, cur.box - 1);
+      cur.due = cur.box === 1 ? today : addDaysToToday(1);
+    } else if (outcome === 'ok') {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
       // Trava anti-exploit diária: impede Errei → Lembrei no mesmo card
       if (wasDue && !state.claimed.flashPaid.includes(cardId)) {
         state.claimed.flashPaid.push(cardId);
         xpEarned = 5;
-        state.xp += xpEarned;
+        state.xp = toNonNegInt(state.xp, 0) + xpEarned;
       }
     }
     state.srs[cardId] = cur;
