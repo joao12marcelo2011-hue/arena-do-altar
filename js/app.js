@@ -1,12 +1,11 @@
 /* =====================================================================
- * Arena do Altar v2.3 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.4 — Controlador Principal (100% Offline-First)
+ *  - Riscar / eliminar alternativas (× / desfazer) no Quiz e Simulado
+ *  - Cronômetro por questão no Quiz
+ *  - Botão "Explicar na IA" (copia prompt pronto p/ ChatGPT/Gemini)
+ *  - Erros recuperados ("Volta por cima") persistido em state
  *  - Tema unificado (dark, light, emerald, oled) via window.ALTAR_THEME
- *  - Ponte window.ALTAR_APP p/ extras-v23.js (Sessão 5m, Card, Pegadinhas)
- *  - Modal de confirmação próprio (substitui window.confirm)
- *  - Resposta curta sem spoiler no 1º erro + Revelar consistente
- *  - Botão de lição lida sincronizado sem resetar scroll do modal
- *  - Grade 2×2 simétrica nos botões do Tabernáculo
- *  - Embaralhamento A–D ativado por padrão (shuffleOpts = true)
+ *  - Ponte window.ALTAR_APP p/ extras-v23.js
  * ===================================================================== */
 (function () {
   'use strict';
@@ -36,6 +35,50 @@
     }
   ];
 
+  // Injeta estilos dos novos recursos (riscar alternativa, timer por questão, IA, trilha)
+  function injectFeatureStyles() {
+    if (document.getElementById('altarV24Styles')) return;
+    const style = document.createElement('style');
+    style.id = 'altarV24Styles';
+    style.textContent = `
+      .opt-row { display:flex; align-items:stretch; gap:8px; width:100%; }
+      .opt-row .opt-btn { flex:1; min-width:0; }
+      .opt-btn.is-eliminated { opacity:0.45; }
+      .opt-btn.is-eliminated .opt-text { text-decoration:line-through; text-decoration-thickness:2px; }
+      .opt-elim-btn {
+        flex:0 0 40px; min-height:44px; border-radius:12px;
+        border:1px solid var(--border, rgba(255,255,255,.16));
+        background:var(--surface, rgba(255,255,255,.04));
+        color:var(--text-soft, #94a3b8); cursor:pointer;
+        font-size:0.95rem; font-weight:700; transition:all .15s ease;
+        display:flex; align-items:center; justify-content:center;
+      }
+      .opt-elim-btn:hover { border-color:var(--warn-border, #f59e0b); color:var(--text, #fff); }
+      .opt-elim-btn.is-active { background:var(--bad-bg, rgba(239,68,68,.15)); border-color:var(--bad-border, rgba(239,68,68,.5)); color:var(--bad, #f87171); }
+      .opt-elim-btn:disabled { opacity:.35; cursor:default; }
+      .q-timer-chip { font-variant-numeric:tabular-nums; }
+      .ai-help-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+      .hn-trail { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:10px; }
+      .hn-trail-step {
+        padding:8px 4px; border-radius:10px; text-align:center;
+        border:1px solid var(--border, rgba(255,255,255,.12));
+        background:var(--surface, rgba(255,255,255,.03));
+        font-size:0.68rem; line-height:1.2; color:var(--text-soft, #94a3b8);
+      }
+      .hn-trail-step strong { display:block; font-size:0.74rem; color:var(--text, #fff); margin-bottom:2px; }
+      .hn-trail-step.is-done { border-color:var(--ok-border, rgba(34,197,94,.45)); background:var(--ok-bg, rgba(34,197,94,.12)); }
+      .hn-trail-step.is-current { border-color:var(--gold-bright, #f59e0b); background:rgba(245,158,11,.14); }
+      .hn-recovered-bar {
+        display:flex; align-items:center; justify-content:space-between; gap:10px;
+        margin-top:10px; padding:10px 12px; border-radius:12px;
+        border:1px solid var(--ok-border, rgba(34,197,94,.35));
+        background:var(--ok-bg, rgba(34,197,94,.08));
+        font-size:0.82rem;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   let state = S.load();
   let storageWarned = false;
 
@@ -46,7 +89,13 @@
   let mcAnsweredMap = {};
   let mcOptionOrder = {};
   let mcPendingMS = new Set();
+  let mcEliminated = {}; // { [qid]: Set<origIdx> }
   let practiceErrorsOnly = false;
+
+  // Per-question timer state
+  let qTimerId = null;
+  let qTimerQid = null;
+  let qElapsedSec = 0;
 
   // Short answer state
   let shortQueue = [];
@@ -78,6 +127,7 @@
   // Exam state
   let examLen = 10;
   let exam = null;
+  let examEliminated = {}; // { [qid]: Set<origIdx> }
   let examTimerId = null;
   let lastExamResult = null;
   let gabFilter = 'all';
@@ -136,6 +186,68 @@
     set: (id, feedback = false) => setTheme(id, true, feedback),
     cycle: cycleTheme
   };
+
+  // ==================== HELPERS DE IA & CRONÔMETRO POR QUESTÃO ====================
+  function buildAiPrompt(qObj, selectedOrigIndices) {
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+    const les = D.LESSONS.find((l) => l.id === qObj.ch);
+    const lesLabel = les ? `Lição ${les.numero} (${les.livro} - ${les.titulo})` : qObj.ch;
+    const optsTxt = (qObj.opts || []).map((opt, i) => {
+      const lbl = qObj.type === 'VF' ? (i === 0 ? 'V' : 'F') : (letters[i] || String(i + 1));
+      return `${lbl}) ${opt}`;
+    }).join('\n');
+    const pickedTxt = (selectedOrigIndices || []).map((i) => qObj.opts[i]).filter(Boolean).join(' / ') || 'nenhuma';
+    const ansTxt = (qObj.ans || []).map((i) => qObj.opts[i]).filter(Boolean).join(' / ');
+    return [
+      `Estou estudando ${lesLabel} para o Vestibular Bíblico 2027 (IEADPE).`,
+      `Me explique de forma clara e objetiva esta questão, por que a resposta correta está certa e por que as outras (ou minha escolha) estão erradas:`,
+      ``,
+      `Questão: ${qObj.q}`,
+      optsTxt,
+      ``,
+      `O que eu marquei: ${pickedTxt}`,
+      `Gabarito oficial: ${ansTxt}`,
+      qObj.exp ? `Resumo da apostila: ${qObj.exp}` : ''
+    ].filter(Boolean).join('\n');
+  }
+
+  async function copyAndOpenAi(promptText, target) {
+    try {
+      await navigator.clipboard.writeText(promptText);
+      U.toast('Prompt copiado! Cole na IA.');
+    } catch (_) {
+      window.prompt('Copie o prompt abaixo e cole na IA:', promptText);
+    }
+    if (target === 'chatgpt') {
+      window.open('https://chatgpt.com/', '_blank', 'noopener');
+    } else if (target === 'gemini') {
+      window.open('https://gemini.google.com/', '_blank', 'noopener');
+    }
+  }
+
+  function stopQuestionTimer() {
+    if (qTimerId) {
+      clearInterval(qTimerId);
+      qTimerId = null;
+    }
+  }
+
+  function startQuestionTimer(qid, alreadyAnswered) {
+    stopQuestionTimer();
+    if (alreadyAnswered) {
+      qTimerQid = qid;
+      return;
+    }
+    if (qTimerQid !== qid) {
+      qTimerQid = qid;
+      qElapsedSec = 0;
+    }
+    qTimerId = setInterval(() => {
+      qElapsedSec += 1;
+      const el = U.$('#mcQTimer');
+      if (el) el.textContent = `⏱ ${qElapsedSec}s`;
+    }, 1000);
+  }
 
   function ensureConfirmModal() {
     let el = U.$('#modalConfirm');
@@ -212,6 +324,9 @@
     if (state.goalDate !== today) {
       state.goalDate = today;
       state.goalDone = 0;
+    }
+    if (typeof state.recoveredErrors !== 'number') {
+      state.recoveredErrors = 0;
     }
     if (!state.claimed || typeof state.claimed !== 'object') {
       state.claimed = {
@@ -456,6 +571,7 @@
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'jogo') ensurePairsTimerRunning();
     else pausePairsTimer();
+    if (tabId !== 'quiz') stopQuestionTimer();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -903,6 +1019,8 @@
     U.$('#chkShuffleOptsWrap')?.classList.toggle('hidden', !isMc);
     U.$('#exTrapBtn')?.classList.toggle('hidden', !isMc);
 
+    if (mode !== 'mc') stopQuestionTimer();
+    if (mode === 'mc') renderMC();
     if (mode === 'short') renderShort();
     if (mode === 'flash') {
       rebuildFlashQueue(false);
@@ -946,6 +1064,7 @@
 
     let xpEarned = 0;
     let comboBonus = false;
+    let recovered = false;
 
     if (isOk) {
       state.totalCorrect += 1;
@@ -966,7 +1085,11 @@
       }
 
       state.xp += xpEarned;
-      if (state.errors[qObj.id]) delete state.errors[qObj.id];
+      if (state.errors[qObj.id]) {
+        delete state.errors[qObj.id];
+        state.recoveredErrors = (state.recoveredErrors || 0) + 1;
+        recovered = true;
+      }
       U.haptic(15, state.prefs.vibrate);
     } else {
       state.streak = 0;
@@ -975,7 +1098,7 @@
       U.haptic([30, 30, 30], state.prefs.vibrate);
     }
     persist();
-    return { xpEarned, comboBonus };
+    return { xpEarned, comboBonus, recovered };
   }
 
   function renderMC() {
@@ -988,6 +1111,7 @@
     const fb = U.$('#mcFeedback');
 
     if (!mcQueue.length) {
+      stopQuestionTimer();
       if (meta) meta.innerHTML = '';
       if (prog) prog.textContent = '0 / 0';
       if (qEl) qEl.textContent = practiceErrorsOnly
@@ -1006,11 +1130,16 @@
     const ansState = mcAnsweredMap[q.id];
     const order = getOptionOrder(q, state.prefs.shuffleOpts);
     const letters = ['A', 'B', 'C', 'D', 'E'];
+    const elimSet = mcEliminated[q.id] || new Set();
+
+    startQuestionTimer(q.id, Boolean(ansState));
+    const displaySec = ansState && typeof ansState.timeSec === 'number' ? ansState.timeSec : qElapsedSec;
 
     if (meta) {
       meta.innerHTML = `
         <span class="chip teal">${U.escapeHtml(les ? `Lição ${les.numero}` : q.ch)}</span>
         <span class="chip">${U.escapeHtml(q.type === 'ME' ? 'Múltipla escolha' : q.type === 'VF' ? 'V / F' : 'Múltipla seleção')}</span>
+        <span class="chip q-timer-chip" id="mcQTimer">⏱ ${displaySec}s</span>
         ${practiceErrorsOnly ? '<span class="chip bad">Treinando erros</span>' : ''}
       `;
     }
@@ -1024,8 +1153,11 @@
         const cls = ['opt-btn'];
         const isCorrectOrig = q.ans.includes(origIdx);
         const wasPicked = ansState ? ansState.selected.includes(origIdx) : false;
+        const isElim = !ansState && elimSet.has(origIdx);
         let inlineStyle = '';
         let tagHtml = '';
+
+        if (isElim) cls.push('is-eliminated');
 
         if (ansState) {
           if (q.type === 'MS') {
@@ -1051,11 +1183,14 @@
         const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
 
         return `
-          <button type="button" class="${cls.join(' ')}" style="${inlineStyle}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
-            <span class="opt-key">${keyLbl}</span>
-            <span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
-            ${tagHtml}
-          </button>
+          <div class="opt-row">
+            <button type="button" class="${cls.join(' ')}" style="${inlineStyle}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
+              <span class="opt-key">${keyLbl}</span>
+              <span class="opt-text" style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
+              ${tagHtml}
+            </button>
+            ${q.type !== 'VF' ? `<button type="button" class="opt-elim-btn${isElim ? ' is-active' : ''}" data-elim="${origIdx}" title="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}" aria-label="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}"${ansState ? ' disabled' : ''}>${isElim ? '↶' : '×'}</button>` : ''}
+          </div>
         `;
       }).join('');
 
@@ -1068,11 +1203,30 @@
             else mcPendingMS.add(orig);
             renderMC();
           } else {
+            stopQuestionTimer();
             const ok = q.ans.includes(orig);
             const res = recordAnswer(q, ok);
-            mcAnsweredMap[q.id] = { selected: [orig], ok, xpEarned: res.xpEarned, comboBonus: res.comboBonus };
+            mcAnsweredMap[q.id] = {
+              selected: [orig],
+              ok,
+              xpEarned: res.xpEarned,
+              comboBonus: res.comboBonus,
+              recovered: res.recovered,
+              timeSec: qElapsedSec
+            };
             renderMC();
           }
+        });
+      });
+
+      U.$$('[data-elim]', optsEl).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (mcAnsweredMap[q.id]) return;
+          const orig = Number(btn.dataset.elim);
+          if (!mcEliminated[q.id]) mcEliminated[q.id] = new Set();
+          if (mcEliminated[q.id].has(orig)) mcEliminated[q.id].delete(orig);
+          else mcEliminated[q.id].add(orig);
+          renderMC();
         });
       });
     }
@@ -1084,6 +1238,8 @@
         const xpTxt = ansState.comboBonus
           ? `+${ansState.xpEarned} XP (combo!)`
           : `+${ansState.xpEarned || 0} XP`;
+        const recTxt = ansState.recovered ? ' • Volta por cima!' : '';
+        const tTxt = typeof ansState.timeSec === 'number' ? ` em ${ansState.timeSec}s` : '';
         let msSummary = '';
         if (q.type === 'MS') {
           const dispOf = (origIdx) => {
@@ -1094,7 +1250,19 @@
           const correctLetters = q.ans.map(dispOf).sort().join(', ');
           msSummary = `<div style="font-size:0.84rem;margin:4px 0 6px;opacity:0.95;"><strong>Você marcou:</strong> ${pickedLetters} &nbsp;•&nbsp; <strong>Corretas:</strong> ${correctLetters}</div>`;
         }
-        fb.innerHTML = `<strong>${ansState.ok ? `✓ Correta! (${xpTxt})` : '✕ Incorreta — foi para Erros'}</strong><br>${msSummary}${U.escapeHtml(q.exp)}`;
+        fb.innerHTML = `
+          <strong>${ansState.ok ? `✓ Correta${tTxt}! (${xpTxt}${recTxt})` : `✕ Incorreta${tTxt} — foi para Erros`}</strong><br>
+          ${msSummary}${U.escapeHtml(q.exp)}
+          <div class="ai-help-row">
+            <button type="button" class="btn btn-sm" id="btnAiCopy">Copiar prompt p/ IA</button>
+            <button type="button" class="btn btn-sm btn-teal" id="btnAiGemini">Explicar no Gemini</button>
+            <button type="button" class="btn btn-sm" id="btnAiChatGpt">Explicar no ChatGPT</button>
+          </div>
+        `;
+        const prompt = buildAiPrompt(q, ansState.selected);
+        U.$('#btnAiCopy', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'copy'));
+        U.$('#btnAiGemini', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'gemini'));
+        U.$('#btnAiChatGpt', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'chatgpt'));
       } else {
         fb.classList.add('hidden');
       }
@@ -1108,11 +1276,19 @@
       U.toast('Marque ao menos uma opção.');
       return;
     }
+    stopQuestionTimer();
     const sel = Array.from(mcPendingMS).sort((a, b) => a - b);
     const tgt = q.ans.slice().sort((a, b) => a - b);
     const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
     const res = recordAnswer(q, ok);
-    mcAnsweredMap[q.id] = { selected: sel, ok, xpEarned: res.xpEarned, comboBonus: res.comboBonus };
+    mcAnsweredMap[q.id] = {
+      selected: sel,
+      ok,
+      xpEarned: res.xpEarned,
+      comboBonus: res.comboBonus,
+      recovered: res.recovered,
+      timeSec: qElapsedSec
+    };
     mcPendingMS.clear();
     renderMC();
   }
@@ -1565,6 +1741,7 @@
 
   function startExam(saved) {
     stopExamTimer();
+    examEliminated = {};
     if (saved && Array.isArray(saved.questions) && saved.questions.length) {
       exam = saved;
     } else {
@@ -1601,6 +1778,7 @@
     const q = exam.questions[exam.cur];
     const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
     const chosen = exam.answers[q.id] || [];
+    const elimSet = examEliminated[q.id] || new Set();
     const letters = ['A', 'B', 'C', 'D', 'E'];
     if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(exam.remainSec);
     if (U.$('#examQText')) U.$('#examQText').textContent = `${exam.cur + 1}. ${q.q}`;
@@ -1629,11 +1807,15 @@
     if (opts) {
       opts.innerHTML = order.map((origIdx, dispIdx) => {
         const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
+        const isElim = elimSet.has(origIdx);
         return `
-        <button type="button" class="opt-btn${chosen.includes(origIdx) ? ' selected' : ''}" data-eorig="${origIdx}">
-          <span class="opt-key">${keyLbl}</span>
-          <span>${U.escapeHtml(q.opts[origIdx])}</span>
-        </button>
+        <div class="opt-row">
+          <button type="button" class="opt-btn${chosen.includes(origIdx) ? ' selected' : ''}${isElim ? ' is-eliminated' : ''}" data-eorig="${origIdx}">
+            <span class="opt-key">${keyLbl}</span>
+            <span class="opt-text" style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
+          </button>
+          ${q.type !== 'VF' ? `<button type="button" class="opt-elim-btn${isElim ? ' is-active' : ''}" data-eelim="${origIdx}" title="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}" aria-label="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}">${isElim ? '↶' : '×'}</button>` : ''}
+        </div>
       `;
       }).join('');
       U.$$('[data-eorig]', opts).forEach((btn) => {
@@ -1652,6 +1834,15 @@
           renderExamQuestion();
         });
       });
+      U.$$('[data-eelim]', opts).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const orig = Number(btn.dataset.eelim);
+          if (!examEliminated[q.id]) examEliminated[q.id] = new Set();
+          if (examEliminated[q.id].has(orig)) examEliminated[q.id].delete(orig);
+          else examEliminated[q.id].add(orig);
+          renderExamQuestion();
+        });
+      });
     }
   }
 
@@ -1666,7 +1857,10 @@
       const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
       if (ok) {
         correct += 1;
-        if (state.errors[q.id]) delete state.errors[q.id];
+        if (state.errors[q.id]) {
+          delete state.errors[q.id];
+          state.recoveredErrors = (state.recoveredErrors || 0) + 1;
+        }
       } else {
         const prev = state.errors[q.id] || { note: '', count: 0 };
         state.errors[q.id] = { note: prev.note || '', count: prev.count + 1, last: new Date().toISOString() };
@@ -1716,7 +1910,7 @@
       el.innerHTML = `<div class="study-block" style="margin-top:10px;text-align:center;"><p class="muted">Nenhum erro neste simulado! Parabéns!</p></div>`;
       return;
     }
-    el.innerHTML = list.map((d) => `
+    el.innerHTML = list.map((d, i) => `
       <div class="gabarito-item ${d.ok ? 'ok' : 'bad'}">
         <div class="quiz-head" style="margin-bottom:6px;">
           <span class="chip ${d.ok ? 'ok' : 'bad'}">${d.ok ? '✓ Acerto' : '✕ Erro'}</span>
@@ -1726,8 +1920,18 @@
         <p class="muted" style="font-size:0.86rem;"><strong>Correta:</strong> ${U.escapeHtml(d.q.ans.map((x) => d.q.opts[x]).join(' / '))}</p>
         ${!d.ok && d.sel.length ? `<p class="muted" style="font-size:0.86rem;"><strong>Sua escolha:</strong> ${U.escapeHtml(d.sel.map((x) => d.q.opts[x]).join(' / '))}</p>` : ''}
         <p style="font-size:0.86rem;margin-top:6px;">${U.escapeHtml(d.q.exp)}</p>
+        <div class="ai-help-row">
+          <button type="button" class="btn btn-sm" data-gab-ai="${i}" data-target="gemini">Explicar no Gemini</button>
+          <button type="button" class="btn btn-sm" data-gab-ai="${i}" data-target="chatgpt">ChatGPT</button>
+        </div>
       </div>
     `).join('');
+    U.$$('[data-gab-ai]', el).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = list[Number(btn.dataset.gabAi)];
+        if (d) copyAndOpenAi(buildAiPrompt(d.q, d.sel), btn.dataset.target);
+      });
+    });
   }
 
   function updateFreeTimerDisplay() {
@@ -1777,9 +1981,11 @@
         `;
       }).join('');
       if (adviceEl) {
-        adviceEl.textContent = weakest
+        const rec = state.recoveredErrors || 0;
+        const recMsg = rec > 0 ? ` • Volta por cima: ${rec} erro${rec === 1 ? '' : 's'} recuperado${rec === 1 ? '' : 's'}.` : '';
+        adviceEl.textContent = (weakest
           ? `Prioridade sugerida: revise ${weakest.nome} (atualmente ${weakest.pct}% de precisão).`
-          : 'Responda questões para mapear seus pontos fortes e lições prioritárias.';
+          : 'Responda questões para mapear seus pontos fortes e lições prioritárias.') + recMsg;
       }
     }
 
@@ -1821,6 +2027,7 @@
     U.$$('[data-rm-err]', listEl).forEach((b) => {
       b.addEventListener('click', () => {
         delete state.errors[b.dataset.rmErr];
+        state.recoveredErrors = (state.recoveredErrors || 0) + 1;
         persist();
         renderErrorsTab();
       });
@@ -1912,11 +2119,14 @@
   function syncAllAfterStateReplace() {
     stopExamTimer();
     stopFreeTimer();
+    stopQuestionTimer();
     pausePairsTimer();
     exam = null;
+    examEliminated = {};
     lastExamResult = null;
     mcAnsweredMap = {};
     mcOptionOrder = {};
+    mcEliminated = {};
     mcPendingMS.clear();
     shortAnsweredSet.clear();
     shortRevealedSet.clear();
@@ -2429,6 +2639,7 @@
 
   // ==================== INICIALIZAÇÃO ====================
   function boot() {
+    injectFeatureStyles();
     ensureToday();
     syncInitialTheme();
     if (typeof state.prefs.shuffleOpts !== 'boolean') {
