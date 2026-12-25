@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v2.6 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.7 — Controlador Principal (100% Offline-First)
  *  - Favoritas / Dúvidas com filtro dedicado (#btnFavFilter + ★ no Quiz/Gabarito)
  *  - Diagnóstico offline estruturado no feedback (Sua escolha × Correta, pegadinha, Lição XX, suporte a wrongReasons)
  *  - Alerta de ritmo e tempo médio por questão (Quiz & Simulado)
@@ -11,10 +11,14 @@
  *  - Preserva 100% dos recursos v2.4 (riscar opções, Explicar na IA, Volta por cima, Trap, TTS)
  *  - Integração completa com Estudos à parte (busca global, render na aba e reset)
  *  - Patch v2.5: Cola de Revisão PDF (2 col.), Análise Tempo×Acerto, Modo Prova Real e Desafio Offline com Código
- *  - NOVO v2.6:
+ *  - v2.6:
  *    (3) Duelo Relâmpago (Sobrevivência: 3 vidas, 15s/q, recorde por lição)
  *    (4) Mapa de Confiança (Certeza vs. Chutei + filtro ? Chutes no Quiz)
  *    (5) Anotações Pessoais por Lição ("Meu Resumo de Bolso", integrado à Cola PDF)
+ *  - NOVO v2.7:
+ *    (1) Modo "Reta Final / Revisão de Véspera" (15 min: 5 erros + 3 fav + 4 pegadinhas + 3 números)
+ *    (2) Gráfico de Evolução das notas (SVG) & Mapa de Calor 12 semanas (estilo GitHub)
+ *    (6) Comparador de "Termos que a Banca Confunde" + mini-quiz de 1 clique
  * ===================================================================== */
 (function () {
   'use strict';
@@ -36,15 +40,85 @@
     },
     {
       id: 'light', label: 'Pergaminho', full: 'Pergaminho Claro', meta: '#F5EFE3',
-      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>'
     },
     {
       id: 'emerald', label: 'Esmeralda', full: 'Esmeralda & Ouro', meta: '#07120F',
-      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3.18 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
     },
     {
       id: 'oled', label: 'Ônix', full: 'Ônix OLED', meta: '#000000',
       icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" stroke="none"/></svg>'
+    }
+  ];
+
+  // (6) Banco do Comparador "Termos que a Banca Confunde"
+  const CONFUSION_PAIRS = [
+    {
+      id: 'cf_holo_pac',
+      tag: 'Ofertas (L01)',
+      aTitle: 'Holocausto (Olah)',
+      aDesc: 'Oferta inteiramente queimada no altar. Simboliza entrega total, consagração plena e propiciação pelo pecado.',
+      bTitle: 'Oferta Pacífica (Shelem)',
+      bDesc: 'Apenas parte (gordura) era queimada; o restante era partilhado entre sacerdote e ofertante em comunhão.',
+      tip: 'Na banca: "queimada totalmente" = Holocausto; "refeição de comunhão / paz" = Pacífica.',
+      quizQ: 'Qual oferta levítica era caracterizada pela refeição de comunhão entre o ofertante e o sacerdote?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_pec_cul',
+      tag: 'Expiação (L01)',
+      aTitle: 'Oferta pelo Pecado (Chattat)',
+      aDesc: 'Foca na purificação e expiação da natureza pecaminosa e de pecados não intencionais que contaminam o santuário.',
+      bTitle: 'Oferta pela Culpa (Asham)',
+      bDesc: 'Exige reparação/restituição material do dano causado (com acréscimo de 1/5 quando envolvia bens ou o sagrado).',
+      tip: 'Na banca: falou em restituição + quinto (20%) = Oferta pela Culpa (Asham).',
+      quizQ: 'Qual oferta exigia reparação/restituição do dano causado (frequentemente com acréscimo da quinta parte)?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_heb_gre',
+      tag: 'Idiomas Bíblicos',
+      aTitle: 'Hebraico (Antigo Testamento)',
+      aDesc: 'Idioma original de Levítico e Malaquias (ex.: Olah, Minchah, Shelem, Chattat, Asham, Qodesh).',
+      bTitle: 'Grego (LXX / Novo Testamento)',
+      bDesc: 'Usado na Septuaginta e no NT (ex.: latreia, proskuneo, holokautoma, hilasterion).',
+      tip: 'Cuidado quando a questão troca um termo hebraico de Levítico por seu equivalente grego no NT.',
+      quizQ: 'Em qual idioma original foram escritos os livros de Levítico e Malaquias?',
+      quizAns: 'A'
+    },
+    {
+      id: 'cf_lv_ml',
+      tag: 'Contexto Histórico',
+      aTitle: 'Levítico (Sinai)',
+      aDesc: 'Período do êxodo no deserto (c. 1445 a.C.). Institui o culto, sacerdócio levítico e leis de santidade.',
+      bTitle: 'Malaquias (Pós-Exílio)',
+      bDesc: 'Século V a.C., após o retorno da Babilônia e reconstrução do templo. Confronta o culto frio e formalista.',
+      tip: 'Levítico estabelece o padrão no Sinai; Malaquias cobra esse padrão no pós-exílio.',
+      quizQ: 'Qual livro foi escrito no período pós-exílico para confrontar sacerdotes e povo por ofertas defeituosas?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_man_lib',
+      tag: 'Ofertas (L01)',
+      aTitle: 'Oferta de Manjares (Minchah)',
+      aDesc: 'Oferta incruenta (sem sangue): flor de farinha, azeite, incenso e sal. Fermento e mel eram proibidos no altar.',
+      bTitle: 'Libação (Nesek)',
+      bDesc: 'Oferta líquida (vinho) derramada junto ao altar em acompanhamento a outras ofertas.',
+      tip: 'Incruenta de grãos/farinha com sal e azeite (sem fermento) = Manjares; oferta líquida = Libação.',
+      quizQ: 'Em qual oferta eram proibidos fermento e mel, mas obrigatórios sal e azeite?',
+      quizAns: 'A'
+    },
+    {
+      id: 'cf_diz_ofe',
+      tag: 'Malaquias 3 (L04)',
+      aTitle: 'Dízimos',
+      aDesc: 'Décima parte separada como reconhecimento de que tudo pertence a Deus (dever pactual na casa do tesouro).',
+      bTitle: 'Ofertas',
+      bDesc: 'Contribuição voluntária e generosa além do dízimo, expressando gratidão e devoção espontânea.',
+      tip: 'Em Malaquias 3:8, o profeta denuncia o roubo tanto nos dízimos quanto nas ofertas.',
+      quizQ: 'Em Malaquias 3, qual termo representa especificamente a décima parte devida na casa do tesouro?',
+      quizAns: 'A'
     }
   ];
 
@@ -63,7 +137,8 @@
   let practiceErrorsOnly = false;
   let trapOnly = false;
   let favOnly = false;
-  let guessOnly = false; // NOVO v2.6 (4)
+  let guessOnly = false;
+  let finalSprintActive = false; // NOVO v2.7 (1)
 
   // Per-question timer state
   let qTimerId = null;
@@ -97,7 +172,7 @@
   let chronoRound = 0;
   let chronoOrder = [];
 
-  // Duelo Relâmpago (Sobrevivência) state — NOVO v2.6 (3)
+  // Duelo Relâmpago (Sobrevivência) state — v2.6 (3)
   let duelLesson = 'all';
   let duelActive = false;
   let duelLives = 3;
@@ -107,6 +182,12 @@
   let duelTimeLeft = 15;
   let duelTimerId = null;
   let duelLocked = false;
+
+  // Confusion mini-quiz state — v2.7 (6)
+  let confQuizIdx = 0;
+  let confQuizScore = 0;
+  let confQuizAnswered = false;
+  let confQuizOrder = [];
 
   // Exam state + custom filters
   let examLen = 10;
@@ -143,7 +224,7 @@
   let deferredInstallPrompt = null;
   let swRegistration = null;
 
-  // ==================== STORAGE HELPERS v2.6 (Notas, Chutes, Duelo) ====================
+  // ==================== STORAGE HELPERS (Notas, Chutes, Duelo) ====================
   function readJsonLS(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -159,7 +240,6 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* noop */ }
   }
 
-  // (5) Anotações Pessoais por Lição
   function getLessonNotes() {
     const obj = readJsonLS(LESSON_NOTES_KEY, {});
     return (obj && typeof obj === 'object') ? obj : {};
@@ -178,7 +258,6 @@
     writeJsonLS(LESSON_NOTES_KEY, notes);
   }
 
-  // (4) Mapa de Confiança (Chutes)
   function getGuessIds() {
     const arr = readJsonLS(GUESSES_KEY, []);
     return Array.isArray(arr) ? arr.map(String) : [];
@@ -196,7 +275,6 @@
     syncGuessFilterButton();
   }
 
-  // (3) Recordes do Duelo Relâmpago por Lição
   function getDuelBests() {
     const obj = readJsonLS(DUEL_BEST_KEY, {});
     return (obj && typeof obj === 'object') ? obj : {};
@@ -258,6 +336,384 @@
   function isQuizMcVisible() {
     const quizTab = U.$('#tab-quiz');
     return Boolean(quizTab && !quizTab.classList.contains('hidden') && currentQuizMode === 'mc');
+  }
+
+  // ==================== (1) NOVO v2.7: RETA FINAL / REVISÃO DE VÉSPERA ====================
+  function isKeyNumberQuestion(q) {
+    if (!q) return false;
+    const text = `${q.q || ''} ${(q.opts || []).join(' ')}`;
+    return /\b(\d{1,4}|primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|d[eé]cim[oa]|sete|doze|quarenta|cinquenta|cem)\b/i.test(text);
+  }
+
+  function startFinalSprint() {
+    const allQ = Array.isArray(D.QUESTIONS) ? D.QUESTIONS : [];
+    if (!allQ.length) { U.toast('Nenhuma questão disponível.'); return; }
+
+    const usedIds = new Set();
+    const picked = [];
+    const counts = { err: 0, fav: 0, trap: 0, num: 0, fill: 0 };
+
+    const addIfNew = (q, bucket) => {
+      if (!q || usedIds.has(String(q.id))) return false;
+      usedIds.add(String(q.id));
+      picked.push(q);
+      counts[bucket] += 1;
+      return true;
+    };
+
+    // 1) Até 5 erros ativos mais antigos
+    const errEntries = Object.entries(state.errors || {})
+      .sort((a, b) => new Date(a[1]?.last || 0).getTime() - new Date(b[1]?.last || 0).getTime());
+    for (const [id] of errEntries) {
+      if (counts.err >= 5) break;
+      const q = allQ.find((x) => String(x.id) === String(id));
+      addIfNew(q, 'err');
+    }
+
+    // 2) Até 3 favoritas
+    const favList = Array.isArray(state.favorites) ? U.shuffle(state.favorites.slice()) : [];
+    for (const id of favList) {
+      if (counts.fav >= 3) break;
+      const q = allQ.find((x) => String(x.id) === String(id));
+      addIfNew(q, 'fav');
+    }
+
+    // 3) Até 4 pegadinhas
+    const trapList = U.shuffle(allQ.filter((q) => isTrapQuestion(q)));
+    for (const q of trapList) {
+      if (counts.trap >= 4) break;
+      addIfNew(q, 'trap');
+    }
+
+    // 4) Até 3 questões com números-chave
+    const numList = U.shuffle(allQ.filter((q) => isKeyNumberQuestion(q)));
+    for (const q of numList) {
+      if (counts.num >= 3) break;
+      addIfNew(q, 'num');
+    }
+
+    // Completa até 15 se faltar (sem repetir)
+    if (picked.length < 15) {
+      const rest = U.shuffle(allQ.filter((q) => !usedIds.has(String(q.id))));
+      for (const q of rest) {
+        if (picked.length >= 15) break;
+        addIfNew(q, 'fill');
+      }
+    }
+
+    // Limpa respostas anteriores dessas questões para treinar do zero
+    picked.forEach((q) => {
+      delete mcAnsweredMap[q.id];
+      delete mcEliminated[q.id];
+      delete mcOptionOrder[q.id];
+    });
+
+    practiceErrorsOnly = false;
+    trapOnly = false;
+    favOnly = false;
+    guessOnly = false;
+    finalSprintActive = true;
+    syncTrapButton();
+    syncFavFilterButton();
+    syncGuessFilterButton();
+
+    mcQueue = U.shuffle(picked);
+    mcIdx = 0;
+    mcPendingMS.clear();
+    qTimerQid = null;
+    qElapsedSec = 0;
+
+    switchTab('quiz');
+    switchQuizMode('mc');
+
+    const parts = [];
+    if (counts.err) parts.push(`${counts.err} erro${counts.err > 1 ? 's' : ''}`);
+    if (counts.fav) parts.push(`${counts.fav} fav`);
+    if (counts.trap) parts.push(`${counts.trap} pegadinha${counts.trap > 1 ? 's' : ''}`);
+    if (counts.num) parts.push(`${counts.num} número${counts.num > 1 ? 's' : ''}`);
+    if (counts.fill) parts.push(`+${counts.fill} revisão`);
+    U.toast(`🔥 Reta Final (15 min): ${parts.join(' • ')}`);
+  }
+
+  function ensureFinalSprintBanner() {
+    const estudoTab = U.$('#tab-estudo');
+    if (!estudoTab || U.$('#finalSprintBanner')) return;
+    const banner = document.createElement('div');
+    banner.id = 'finalSprintBanner';
+    banner.className = 'card';
+    banner.style.cssText = 'margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-color:var(--warn-border);';
+    banner.innerHTML = `
+      <div style="min-width:0;flex:1;">
+        <span class="kicker" style="color:var(--gold);">Revisão de Véspera • 15 min</span>
+        <strong style="display:block;font-size:0.98rem;">🔥 Modo Reta Final</strong>
+        <span class="muted" style="font-size:0.81rem;">5 erros mais antigos + 3 favoritas + 4 pegadinhas + 3 números-chave em 1 clique.</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="btnStartFinalSprint">Iniciar agora</button>
+    `;
+    estudoTab.insertBefore(banner, estudoTab.firstChild);
+    U.$('#btnStartFinalSprint', banner)?.addEventListener('click', startFinalSprint);
+  }
+
+  // ==================== (2) NOVO v2.7: GRÁFICO DE EVOLUÇÃO & MAPA DE CALOR (SVG) ====================
+  function renderEvolutionAndHeatmap() {
+    const planoTab = U.$('#tab-plano');
+    if (!planoTab) return;
+    let card = U.$('#evolutionHeatmapCard');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'evolutionHeatmapCard';
+      card.className = 'card';
+      card.style.marginTop = '14px';
+      const histCard = U.$('#examHistory')?.closest('.card');
+      if (histCard && histCard.nextSibling) planoTab.insertBefore(card, histCard.nextSibling);
+      else planoTab.appendChild(card);
+    }
+
+    // --- 1) Gráfico SVG de Evolução das Notas ---
+    const hist = (Array.isArray(state.examHistory) ? state.examHistory : []).slice().reverse().slice(-12);
+    let chartHtml = '';
+    if (hist.length < 2) {
+      chartHtml = `<p class="muted" style="font-size:0.84rem;margin:6px 0 12px;">Entregue pelo menos 2 simulados para ver a curva de evolução das suas notas.</p>`;
+    } else {
+      const W = 520;
+      const H = 150;
+      const padL = 28;
+      const padR = 14;
+      const padT = 16;
+      const padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const pts = hist.map((h, i) => {
+        const g = Math.max(0, Math.min(10, Number(h.grade) || 0));
+        const x = padL + (hist.length === 1 ? plotW / 2 : (i / (hist.length - 1)) * plotW);
+        const y = padT + (1 - g / 10) * plotH;
+        const lbl = U.formatDateBR(h.date).slice(0, 5);
+        return { x, y, g, lbl };
+      });
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+      const gridLines = [0, 5, 10].map((val) => {
+        const y = padT + (1 - val / 10) * plotH;
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${val === 5 ? '4 4' : ''}" stroke-width="1"/>
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${val}</text>
+        `;
+      }).join('');
+
+      const dots = pts.map((p) => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="var(--gold)" stroke="var(--bg)" stroke-width="1.5"/>
+        <text x="${p.x.toFixed(1)}" y="${Math.max(10, p.y - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text)">${p.g.toFixed(1).replace('.', ',')}</text>
+        <text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${p.lbl}</text>
+      `).join('');
+
+      chartHtml = `
+        <div style="width:100%;overflow-x:auto;margin:6px 0 14px;">
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:280px;height:auto;display:block;" role="img" aria-label="Gráfico de evolução das notas dos simulados">
+            ${gridLines}
+            <path d="${areaPath}" fill="var(--teal)" fill-opacity="0.16"/>
+            <path d="${linePath}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+            ${dots}
+          </svg>
+        </div>
+      `;
+    }
+
+    // --- 2) Mapa de Calor 12 semanas (84 dias) ---
+    const goal = Math.max(1, Number(state.prefs.dailyGoal) || 10);
+    const daysMap = (state.studyDays && typeof state.studyDays === 'object') ? { ...state.studyDays } : {};
+    if (state.goalDate && state.goalDone > 0) {
+      daysMap[state.goalDate] = Math.max(Number(daysMap[state.goalDate]) || 0, state.goalDone);
+    }
+
+    const totalDays = 84; // 12 semanas
+    const today = new Date();
+    const cells = [];
+    let metCount = 0;
+
+    for (let i = totalDays - 1; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const val = Number(daysMap[key]) || 0;
+      if (val >= goal) metCount += 1;
+
+      let bg = 'var(--surface-2, rgba(128,128,128,0.16))';
+      let border = 'var(--border)';
+      if (val > 0 && val < goal) {
+        bg = 'rgba(20, 184, 166, 0.38)';
+        border = 'rgba(20, 184, 166, 0.55)';
+      } else if (val >= goal && val < goal * 1.5) {
+        bg = 'var(--ok, #22c55e)';
+        border = 'var(--ok, #22c55e)';
+      } else if (val >= goal * 1.5) {
+        bg = 'var(--gold, #eab308)';
+        border = 'var(--gold, #eab308)';
+      }
+
+      const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}: ${val} quest.`;
+      cells.push(`<span title="${U.escapeHtml(label)}" style="display:block;width:13px;height:13px;border-radius:3px;background:${bg};border:1px solid ${border};"></span>`);
+    }
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Progresso Visual • 100% Offline</span>
+          <h3>Evolução & Mapa de Calor</h3>
+        </div>
+        <span class="chip ok">${metCount} dia${metCount === 1 ? '' : 's'} na meta</span>
+      </div>
+      <div class="study-block" style="margin-bottom:12px;">
+        <h4 style="margin-bottom:4px;">Curva de Notas (Simulados)</h4>
+        ${chartHtml}
+      </div>
+      <div class="study-block" style="margin-bottom:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h4 style="margin:0;">Consistência (últimas 12 semanas)</h4>
+          <div style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--text-muted);">
+            <span>Menos</span>
+            <span style="width:10px;height:10px;border-radius:2px;background:var(--surface-2, rgba(128,128,128,0.16));border:1px solid var(--border);display:inline-block;"></span>
+            <span style="width:10px;height:10px;border-radius:2px;background:rgba(20,184,166,0.38);display:inline-block;"></span>
+            <span style="width:10px;height:10px;border-radius:2px;background:var(--ok,#22c55e);display:inline-block;"></span>
+            <span style="width:10px;height:10px;border-radius:2px;background:var(--gold,#eab308);display:inline-block;"></span>
+            <span>Mais</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-auto-flow:column;grid-template-rows:repeat(7, 13px);gap:4px;overflow-x:auto;padding-bottom:4px;">
+          ${cells.join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // ==================== (6) NOVO v2.7: COMPARADOR DE TERMOS QUE A BANCA CONFUNDE ====================
+  function ensureConfusionComparatorUI() {
+    const targetParent = U.$('#atlas-licoes') || U.$('#tab-estudo');
+    if (!targetParent || U.$('#confusionComparatorCard')) return;
+
+    const card = document.createElement('div');
+    card.id = 'confusionComparatorCard';
+    card.className = 'card';
+    card.style.marginTop = '16px';
+
+    const pairsHtml = CONFUSION_PAIRS.map((p) => `
+      <div class="study-block" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <span class="chip gold" style="font-size:0.72rem;">${U.escapeHtml(p.tag)}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:8px;">
+          <div style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
+            <strong style="font-size:0.86rem;display:block;margin-bottom:3px;color:var(--teal);">${U.escapeHtml(p.aTitle)}</strong>
+            <span class="muted" style="font-size:0.81rem;line-height:1.4;">${U.escapeHtml(p.aDesc)}</span>
+          </div>
+          <div style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
+            <strong style="font-size:0.86rem;display:block;margin-bottom:3px;color:var(--gold);">${U.escapeHtml(p.bTitle)}</strong>
+            <span class="muted" style="font-size:0.81rem;line-height:1.4;">${U.escapeHtml(p.bDesc)}</span>
+          </div>
+        </div>
+        <p style="font-size:0.79rem;margin-top:6px;opacity:0.9;"><strong>Dica de banca:</strong> ${U.escapeHtml(p.tip)}</p>
+      </div>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Fixação Visual • Lado a Lado</span>
+          <h3>Termos que a Banca Confunde</h3>
+        </div>
+        <button type="button" class="btn btn-teal btn-sm" id="btnStartConfQuiz">Mini-quiz (${CONFUSION_PAIRS.length})</button>
+      </div>
+      <div id="confQuizBox" class="hidden" style="margin-bottom:14px;padding:12px;border-radius:12px;border:1px solid var(--teal);background:var(--bg);"></div>
+      <div id="confPairsList">${pairsHtml}</div>
+    `;
+
+    targetParent.appendChild(card);
+    U.$('#btnStartConfQuiz', card)?.addEventListener('click', startConfusionQuiz);
+  }
+
+  function startConfusionQuiz() {
+    confQuizOrder = U.shuffle(CONFUSION_PAIRS.slice());
+    confQuizIdx = 0;
+    confQuizScore = 0;
+    confQuizAnswered = false;
+    const box = U.$('#confQuizBox');
+    if (box) box.classList.remove('hidden');
+    renderConfusionQuizStep();
+  }
+
+  function renderConfusionQuizStep() {
+    const box = U.$('#confQuizBox');
+    if (!box) return;
+    if (confQuizIdx >= confQuizOrder.length) {
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>✓ Fim do mini-quiz: ${confQuizScore}/${confQuizOrder.length} acertos!</strong>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="btnConfRetry">Refazer</button>
+            <button type="button" class="btn btn-sm" id="btnConfClose">Fechar</button>
+          </div>
+        </div>
+      `;
+      U.$('#btnConfRetry', box)?.addEventListener('click', startConfusionQuiz);
+      U.$('#btnConfClose', box)?.addEventListener('click', () => box.classList.add('hidden'));
+      return;
+    }
+
+    const item = confQuizOrder[confQuizIdx];
+    confQuizAnswered = false;
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <span class="chip teal">${confQuizIdx + 1} / ${confQuizOrder.length} • ${U.escapeHtml(item.tag)}</span>
+        <span class="chip gold">${confQuizScore} pts</span>
+      </div>
+      <p style="font-weight:700;font-size:0.92rem;margin-bottom:10px;">${U.escapeHtml(item.quizQ)}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:8px;">
+        <button type="button" class="opt-btn" data-cans="A"><span class="opt-key">A</span><span class="opt-text">${U.escapeHtml(item.aTitle)}</span></button>
+        <button type="button" class="opt-btn" data-cans="B"><span class="opt-key">B</span><span class="opt-text">${U.escapeHtml(item.bTitle)}</span></button>
+      </div>
+      <div id="confQuizFb" class="hidden" style="margin-top:10px;font-size:0.84rem;"></div>
+      <div class="btn-row" style="margin-top:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-sm" id="btnConfQuit">Fechar</button>
+        <button type="button" class="btn btn-primary btn-sm hidden" id="btnConfNext">Próxima →</button>
+      </div>
+    `;
+
+    U.$('#btnConfQuit', box)?.addEventListener('click', () => box.classList.add('hidden'));
+    U.$('#btnConfNext', box)?.addEventListener('click', () => {
+      confQuizIdx += 1;
+      renderConfusionQuizStep();
+    });
+
+    U.$$('[data-cans]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (confQuizAnswered) return;
+        confQuizAnswered = true;
+        const pick = btn.dataset.cans;
+        const ok = pick === item.quizAns;
+        if (ok) {
+          confQuizScore += 1;
+          state.xp += 5;
+          persist();
+          window.ALTAR_SFX?.play('correct');
+        } else {
+          window.ALTAR_SFX?.play('wrong');
+        }
+        U.$$('[data-cans]', box).forEach((b) => {
+          b.disabled = true;
+          if (b.dataset.cans === item.quizAns) b.classList.add('correct');
+          else if (b === btn) b.classList.add('wrong');
+        });
+        const fb = U.$('#confQuizFb', box);
+        if (fb) {
+          fb.classList.remove('hidden');
+          fb.innerHTML = ok
+            ? `<strong style="color:var(--ok);">✓ Exato! (+5 XP)</strong> ${U.escapeHtml(item.tip)}`
+            : `<strong style="color:var(--bad);">✕ Quase!</strong> ${U.escapeHtml(item.tip)}`;
+        }
+        U.$('#btnConfNext', box)?.classList.remove('hidden');
+      });
+    });
   }
 
   // ==================== HELPERS DE IA, RITMO & TEMPO ====================
@@ -346,7 +802,7 @@
     }, 1000);
   }
 
-  // ==================== NOVO v2.5: ANÁLISE DE TEMPO VS. ACERTO ====================
+  // ==================== ANÁLISE DE TEMPO VS. ACERTO ====================
   function recordAnswerTime(qObj, ok, sec) {
     if (!qObj || typeof sec !== 'number' || Number.isNaN(sec)) return;
     if (!Array.isArray(state.answerTimes)) state.answerTimes = [];
@@ -403,12 +859,12 @@
     const rowsHtml = alerts.length
       ? alerts.map((r) => {
           const q = (D.QUESTIONS || []).find((x) => String(x.id) === String(r.id));
-          const isGuess = r.sec <= 8;
+          const isGuessQ = r.sec <= 8;
           const les = D.LESSONS.find((l) => l.id === r.ch);
           return `
-            <div class="ta-row ${isGuess ? 'is-guess' : 'is-stuck'}">
+            <div class="ta-row ${isGuessQ ? 'is-guess' : 'is-stuck'}">
               <div style="min-width:0;flex:1;">
-                <strong>${isGuess ? 'Chute rápido' : 'Trava / Demora'} • ${r.sec}s</strong>
+                <strong>${isGuessQ ? 'Chute rápido' : 'Trava / Demora'} • ${r.sec}s</strong>
                 <span class="chip ${r.ok ? 'ok' : 'bad'}" style="margin-left:6px;">${r.ok ? 'Acerto' : 'Erro'}</span>
                 <p class="muted" style="font-size:0.81rem;margin-top:3px;">${U.escapeHtml(q ? q.q.slice(0, 95) + (q.q.length > 95 ? '…' : '') : r.id)}</p>
               </div>
@@ -452,7 +908,7 @@
     });
   }
 
-  // ==================== NOVO v2.5/2.6: COLA DE REVISÃO PDF (2 COLUNAS + NOTAS) ====================
+  // ==================== COLA DE REVISÃO PDF (2 COLUNAS + NOTAS) ====================
   function ensurePrintCheatSheetEl() {
     let el = U.$('#printCheatSheet');
     if (!el) {
@@ -498,7 +954,6 @@
       `;
     }).join('');
 
-    // (5) Puxa anotações pessoais das lições para o PDF
     const lessonNotes = getLessonNotes();
     const noteItems = (D.LESSONS || [])
       .filter((l) => lessonNotes[l.id] && String(lessonNotes[l.id]).trim())
@@ -546,9 +1001,7 @@
     };
     window.addEventListener('afterprint', cleanup);
     requestAnimationFrame(() => {
-      setTimeout(() => {
-        window.print();
-      }, 120);
+      setTimeout(() => { window.print(); }, 120);
     });
   }
 
@@ -568,7 +1021,7 @@
     else targetCard.appendChild(btn);
   }
 
-  // ==================== NOVO v2.5: MODO PROVA REAL (TELA CHEIA) ====================
+  // ==================== MODO PROVA REAL (TELA CHEIA) ====================
   function setRealExamMode(on) {
     realExamActive = Boolean(on);
     document.body.classList.toggle('is-real-exam', realExamActive);
@@ -590,14 +1043,11 @@
     btn.textContent = realExamActive ? 'Sair tela cheia' : 'Modo Prova Real';
     btn.setAttribute('aria-pressed', realExamActive ? 'true' : 'false');
     btn.addEventListener('click', () => setRealExamMode(!realExamActive));
-    if (flagBtn && flagBtn.parentElement) {
-      flagBtn.parentElement.appendChild(btn);
-    } else {
-      activeBox.prepend(btn);
-    }
+    if (flagBtn && flagBtn.parentElement) flagBtn.parentElement.appendChild(btn);
+    else activeBox.prepend(btn);
   }
 
-  // ==================== NOVO v2.5: DESAFIO OFFLINE COM CÓDIGO ====================
+  // ==================== DESAFIO OFFLINE COM CÓDIGO ====================
   function encodeChallengeCode(qIds, paceSec) {
     const compact = `${paceSec}|${qIds.join(',')}`;
     const b64 = btoa(unescape(encodeURIComponent(compact)))
@@ -900,7 +1350,7 @@
 
   function setFavMode(on, silent = false) {
     favOnly = Boolean(on);
-    if (favOnly) { practiceErrorsOnly = false; guessOnly = false; }
+    if (favOnly) { practiceErrorsOnly = false; guessOnly = false; finalSprintActive = false; }
     syncFavFilterButton();
     syncGuessFilterButton();
     rebuildMcQueue(false);
@@ -915,7 +1365,7 @@
     }
   }
 
-  // ==================== (4) FILTRO ? CHUTES (MAPA DE CONFIANÇA) ====================
+  // ==================== FILTRO ? CHUTES (MAPA DE CONFIANÇA) ====================
   function ensureGuessFilterButton() {
     const favBtn = U.$('#btnFavFilter');
     if (!favBtn || !favBtn.parentElement || U.$('#btnGuessFilter')) return;
@@ -942,7 +1392,7 @@
 
   function setGuessMode(on, silent = false) {
     guessOnly = Boolean(on);
-    if (guessOnly) { practiceErrorsOnly = false; favOnly = false; }
+    if (guessOnly) { practiceErrorsOnly = false; favOnly = false; finalSprintActive = false; }
     syncGuessFilterButton();
     syncFavFilterButton();
     rebuildMcQueue(false);
@@ -966,7 +1416,7 @@
 
   function setTrapMode(on, silent = false) {
     trapOnly = Boolean(on);
-    if (trapOnly) practiceErrorsOnly = false;
+    if (trapOnly) { practiceErrorsOnly = false; finalSprintActive = false; }
     syncTrapButton();
     rebuildMcQueue(false);
     if (!silent) {
@@ -996,11 +1446,19 @@
     const hasProgress = mcQueue.some((item) =>
       Boolean(mcAnsweredMap[item.id]) || (mcEliminated[item.id] && mcEliminated[item.id].size > 0)
     );
-    btn.textContent = trapOnly ? 'Zerar pegadinhas' : favOnly ? 'Zerar favoritas' : guessOnly ? 'Zerar chutes' : 'Zerar respostas';
-    btn.classList.toggle('hidden', !hasProgress);
+    btn.textContent = finalSprintActive
+      ? 'Sair da Reta Final'
+      : trapOnly ? 'Zerar pegadinhas' : favOnly ? 'Zerar favoritas' : guessOnly ? 'Zerar chutes' : 'Zerar respostas';
+    btn.classList.toggle('hidden', !hasProgress && !finalSprintActive);
   }
 
   function resetCurrentMcQueue() {
+    if (finalSprintActive) {
+      finalSprintActive = false;
+      rebuildMcQueue(false);
+      U.toast('Saiu do Modo Reta Final.');
+      return;
+    }
     if (!mcQueue.length) return;
     mcQueue.forEach((item) => {
       delete mcAnsweredMap[item.id];
@@ -1201,6 +1659,7 @@
       const panel = U.$('#tab-' + name);
       if (panel) panel.classList.toggle('hidden', name !== tabId);
     });
+    if (tabId === 'estudo') { ensureFinalSprintBanner(); ensureConfusionComparatorUI(); }
     if (tabId === 'erros') renderErrorsTab();
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'prova') updateExamAvailability();
@@ -1280,7 +1739,7 @@
     });
     U.$$('[data-quiz-lesson]', grid).forEach((btn) => {
       btn.addEventListener('click', () => {
-        trapOnly = false; favOnly = false; guessOnly = false; practiceErrorsOnly = false;
+        trapOnly = false; favOnly = false; guessOnly = false; practiceErrorsOnly = false; finalSprintActive = false;
         syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
         const ch = btn.dataset.quizLesson;
         const cf = U.$('#chapterFilter');
@@ -1374,7 +1833,7 @@
       U.$('#modalMarkReadBtn')?.addEventListener('click', () => toggleLessonRead(l.id));
       U.$('#modalGoQuizBtn')?.addEventListener('click', () => {
         U.closeModal('#modalLesson');
-        practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false;
+        practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false; finalSprintActive = false;
         syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
         if (U.$('#chapterFilter')) U.$('#chapterFilter').value = l.id;
         rebuildMcQueue(); rebuildShortQueue(); rebuildFlashQueue();
@@ -1710,6 +2169,7 @@
   }
 
   function rebuildMcQueue(doShuffle = false) {
+    finalSprintActive = false;
     const ch = U.$('#chapterFilter')?.value || 'all';
     const type = U.$('#typeFilter')?.value || 'all';
     const guessSet = guessOnly ? new Set(getGuessIds()) : null;
@@ -1874,6 +2334,7 @@
         <span class="${timerChipClass(displaySec)}" id="mcQTimer">${timerChipLabel(displaySec)}</span>
         ${avgSec > 0 ? `<span class="chip" title="Tempo médio por questão nesta sessão">Média: ${avgSec}s</span>` : ''}
         <button type="button" class="btn-fav-q${fav ? ' is-active' : ''}" id="btnFavToggle" aria-pressed="${fav ? 'true' : 'false'}" title="Marcar como dúvida / favorita (tecla F)">${fav ? '★ Favorita' : '☆ Favoritar'}</button>
+        ${finalSprintActive ? '<span class="chip warn">🔥 Reta Final</span>' : ''}
         ${practiceErrorsOnly ? '<span class="chip bad">Treinando erros</span>' : ''}
         ${trapOnly ? '<span class="chip warn">Só Pegadinhas</span>' : ''}
         ${favOnly ? '<span class="chip gold">Só Favoritas</span>' : ''}
@@ -1967,7 +2428,6 @@
         const tTxt = typeof ansState.timeSec === 'number' ? ` em ${ansState.timeSec}s` : '';
         const diagHtml = buildOfflineDiagnosticHtml(q, order, ansState.selected, ansState.ok);
 
-        // (4) Mapa de Confiança: só aparece quando acerta
         const confHtml = ansState.ok
           ? `<div class="btn-row" style="align-items:center;margin-top:8px;gap:6px;flex-wrap:wrap;">
                <span class="muted" style="font-size:0.78rem;font-weight:700;">Confiança:</span>
@@ -2272,6 +2732,7 @@
       updateDiagnostics();
       renderBackupStatus();
     },
+    startFinalSprint,
     setTrapMode,
     isTrapMode: () => trapOnly,
     isTrapQuestion,
@@ -2294,7 +2755,7 @@
     getDaysSinceBackup: () => (typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null)
   };
 
-  // ==================== (3) NOVO v2.6: DUELO RELÂMPAGO (SOBREVIVÊNCIA) ====================
+  // ==================== DUELO RELÂMPAGO (SOBREVIVÊNCIA) ====================
   function stopDuelTimer() {
     if (duelTimerId) {
       clearInterval(duelTimerId);
@@ -3122,7 +3583,6 @@
     renderGabaritoList(el, lastExamResult.details, gabFilter, renderGabarito);
   }
 
-  // Modal de revisão de simulado antigo
   function ensureExamReviewModal() {
     let el = U.$('#modalExamReview');
     if (el) return el;
@@ -3378,6 +3838,7 @@
         });
       }
     }
+    renderEvolutionAndHeatmap();
     renderBackupStatus();
     updateDiagnostics();
   }
@@ -3394,7 +3855,7 @@
     mcAnsweredMap = {}; mcOptionOrder = {}; mcEliminated = {}; mcSessionTimes = [];
     mcPendingMS.clear();
     shortAnsweredSet.clear(); shortRevealedSet.clear(); shortAttempts = {};
-    practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false;
+    practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false; finalSprintActive = false;
     syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
     state.prefs.theme = getValidTheme(state.prefs.theme);
     try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
@@ -3493,7 +3954,6 @@
       const provaVisible = !U.$('#tab-prova')?.classList.contains('hidden');
       const examActiveVisible = provaVisible && !U.$('#examActive')?.classList.contains('hidden');
 
-      // Quiz MC
       if (quizVisible && currentQuizMode === 'mc' && mcQueue.length) {
         const q = mcQueue[mcIdx];
         const ansState = q ? mcAnsweredMap[q.id] : null;
@@ -3537,7 +3997,6 @@
         }
       }
 
-      // Flashcards
       if (quizVisible && currentQuizMode === 'flash' && fcQueue.length) {
         const card = U.$('#fcCard');
         const flipped = Boolean(card && card.classList.contains('flipped'));
@@ -3554,7 +4013,6 @@
         }
       }
 
-      // Simulado ativo
       if (examActiveVisible && exam) {
         const q = exam.questions[exam.cur];
         if (!q) return;
@@ -3627,7 +4085,6 @@
     U.$$('.nav-btn[data-tab]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     U.$$('.subrail [data-atlas]').forEach((btn) => btn.addEventListener('click', () => switchAtlas(btn.dataset.atlas)));
 
-    // Topbar
     U.$('#btnFontDec')?.addEventListener('click', () => {
       state.prefs.fontScale = Math.max(0.85, Number(((state.prefs.fontScale || 1) - 0.05).toFixed(2)));
       applyPrefs(); safeSave();
@@ -3646,7 +4103,6 @@
     U.$('#btnShareApp')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
     U.$('#btnShareApp2')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
 
-    // Modais
     U.$('#btnCloseLesson')?.addEventListener('click', () => U.closeModal('#modalLesson'));
     U.$('#btnCloseRef')?.addEventListener('click', () => U.closeModal('#modalRef'));
     U.$('#btnCloseAccount')?.addEventListener('click', () => U.closeModal('#modalAccount'));
@@ -3654,7 +4110,6 @@
       U.$('#' + id)?.addEventListener('click', (e) => { if (e.target.id === id) U.closeModal('#' + id); });
     });
 
-    // Busca global
     U.$('#globalSearchInput')?.addEventListener('input', U.debounce(runGlobalSearch, 140));
     U.$('#globalSearchInput')?.addEventListener('focus', () => {
       if ((U.$('#globalSearchInput')?.value || '').trim().length >= 2) runGlobalSearch();
@@ -3664,7 +4119,6 @@
       hideGlobalSearchResults();
     });
 
-    // Diagrama do Altar
     U.$$('.altar-pin').forEach((pin) => {
       pin.addEventListener('click', () => renderAltar(pin.dataset.place));
       pin.addEventListener('keydown', (e) => {
@@ -3672,7 +4126,6 @@
       });
     });
 
-    // Timeline filter
     U.$$('[data-tl]').forEach((btn) => {
       btn.addEventListener('click', () => {
         U.$$('[data-tl]').forEach((b) => b.classList.toggle('active', b === btn));
@@ -3680,11 +4133,9 @@
       });
     });
 
-    // Glossário
     U.$('#glossarySearch')?.addEventListener('input', U.debounce(renderGlossary, 120));
     U.$('#glossaryFilter')?.addEventListener('change', renderGlossary);
 
-    // Quiz
     U.$$('[data-qmode]').forEach((btn) => btn.addEventListener('click', () => switchQuizMode(btn.dataset.qmode)));
     U.$('#chapterFilter')?.addEventListener('change', () => {
       practiceErrorsOnly = false;
@@ -3706,7 +4157,6 @@
     U.$('#btnPrevQ')?.addEventListener('click', () => { if (mcIdx > 0) { mcIdx -= 1; mcPendingMS.clear(); renderMC(); } });
     U.$('#btnNextQ')?.addEventListener('click', () => { if (mcIdx < mcQueue.length - 1) { mcIdx += 1; mcPendingMS.clear(); renderMC(); } });
 
-    // Resposta curta
     U.$('#btnCheckShort')?.addEventListener('click', checkShort);
     U.$('#shortInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkShort(); });
     U.$('#btnHintShort')?.addEventListener('click', () => { const s = shortQueue[shortIdx]; if (s) U.toast(`Dica: ${s.hint}`); });
@@ -3732,7 +4182,6 @@
       shortIdx = (shortIdx + 1) % shortQueue.length; renderShort();
     });
 
-    // Flashcards
     U.$$('[data-fcsource]').forEach((b) => {
       b.addEventListener('click', () => {
         U.$$('[data-fcsource]').forEach((x) => x.classList.toggle('active', x === b));
@@ -3760,7 +4209,6 @@
       fcIdx = (fcIdx + 1) % fcQueue.length; renderFlash();
     });
 
-    // Jogos
     U.$$('[data-gmode]').forEach((b) => {
       b.addEventListener('click', () => {
         U.$$('[data-gmode]').forEach((x) => x.classList.toggle('active', x === b));
@@ -3776,7 +4224,6 @@
     U.$('#btnChronoCheck')?.addEventListener('click', checkChrono);
     U.$('#btnChronoNext')?.addEventListener('click', () => initChronoRound(chronoRound + 1, true));
 
-    // Prova & Cronômetro
     U.$$('[data-pmode]').forEach((b) => {
       b.addEventListener('click', () => {
         U.$$('[data-pmode]').forEach((x) => x.classList.toggle('active', x === b));
@@ -3829,7 +4276,6 @@
       shareText(`Tirei nota ${lastExamResult.grade.toFixed(1).replace('.', ',')} (${lastExamResult.correct}/${lastExamResult.total}) no simulado Arena do Altar!`);
     });
 
-    // Cronômetro livre
     U.$$('[data-preset]').forEach((b) => {
       b.addEventListener('click', () => {
         if (freeRunning) toggleFreeTimer();
@@ -3843,13 +4289,12 @@
       freeRemainSec = freePresetSec; updateFreeTimerDisplay();
     });
 
-    // Erros
     U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
     U.$('#btnPracticeErrors')?.addEventListener('click', () => {
       const errIds = Object.keys(state.errors);
       if (!errIds.length) { U.toast('Sem erros ativos!'); return; }
       errIds.forEach((id) => delete mcAnsweredMap[id]);
-      practiceErrorsOnly = true; trapOnly = false; favOnly = false; guessOnly = false;
+      practiceErrorsOnly = true; trapOnly = false; favOnly = false; guessOnly = false; finalSprintActive = false;
       syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
       if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
       if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
@@ -3857,7 +4302,6 @@
       switchTab('quiz'); switchQuizMode('mc');
     });
 
-    // Preferências
     U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); safeSave(); });
     U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Math.max(1, Number(e.target.value) || 10); persist(); });
     U.$('#themeSelect')?.addEventListener('change', (e) => setTheme(e.target.value, true, false));
@@ -3868,7 +4312,6 @@
       state.prefs.shuffleOpts = e.target.checked; mcOptionOrder = {}; applyPrefs(); safeSave(); renderMC();
     });
 
-    // Backup & Reset
     U.$('#btnCopyBackup')?.addEventListener('click', copyBackup);
     U.$('#btnPasteBackup')?.addEventListener('click', pasteBackup);
     U.$('#btnExport')?.addEventListener('click', exportJson);
@@ -3898,7 +4341,6 @@
       state = S.resetAll(); syncAllAfterStateReplace(); U.toast('Progresso reiniciado.');
     });
 
-    // Update Bar & Force Update
     U.$('#btnApplyUpdate')?.addEventListener('click', () => {
       if ('serviceWorker' in navigator && swRegistration && swRegistration.waiting) {
         let reloaded = false;
@@ -3918,7 +4360,6 @@
       } catch (_) { location.reload(); }
     });
 
-    // Escape fecha apenas o modal do topo (ou sai do Modo Prova Real)
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const openModals = U.$$('.modal-backdrop:not(.hidden)');
@@ -3947,7 +4388,9 @@
     renderHeaderKPIs();
     populateChapterFilters();
     renderKeyNumbers();
+    ensureFinalSprintBanner();
     renderLessons();
+    ensureConfusionComparatorUI();
     renderAltar('altar-holocausto');
     renderTypology();
     renderWorshipCompare();
