@@ -177,10 +177,10 @@
 
   // Duelo Relâmpago state — v2.8 (4 modos + Combo + Barra Visual + Atalho)
   const DUEL_MODES = {
-    timed60:  { id: 'timed60',  label: '⏱ Duelo 60s',    short: '60s',           kicker: '60s contínuos • Erros livres',           lives: Infinity, timerPerQ: false, totalSec: 60 },
-    hardcore: { id: 'hardcore', label: '💀 Hardcore',     short: 'Hardcore',      kicker: '1 erro = fim • 15s por questão',         lives: 1,        timerPerQ: true,  totalSec: 15 },
-    survival: { id: 'survival', label: '❤️ Sobrevivência', short: 'Sobrevivência', kicker: '3 vidas • 15s por questão',              lives: 3,        timerPerQ: true,  totalSec: 15 },
-    creative: { id: 'creative', label: '∞ Criativo',      short: 'Criativo',      kicker: 'Erros ilimitados • Treino sem pressão',  lives: Infinity, timerPerQ: true,  totalSec: 15 }
+    timed60:  { id: 'timed60',  label: '⏱ Duelo 60s',     short: '60s',           kicker: '60s contínuos • Erros livres',              lives: Infinity, timerPerQ: false, totalSec: 60 },
+    hardcore: { id: 'hardcore', label: '💀 Hardcore',      short: 'Hardcore',      kicker: '1 erro = fim • 15s por questão',            lives: 1,        timerPerQ: true,  totalSec: 15 },
+    survival: { id: 'survival', label: '❤️ Sobrevivência', short: 'Sobrevivência', kicker: '3 vidas • 15s por questão',                 lives: 3,        timerPerQ: true,  totalSec: 15 },
+    creative: { id: 'creative', label: '∞ Criativo',       short: 'Criativo',      kicker: 'Erros ilimitados • Sem cronômetro • Livre', lives: Infinity, timerPerQ: false, totalSec: 0 }
   };
 
   let duelMode = 'survival';
@@ -1671,7 +1671,7 @@
     if (tabId === 'erros') renderErrorsTab();
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'prova') updateExamAvailability();
-    if (tabId === 'jogo') { ensurePairsTimerRunning(); ensureDuelUI(); }
+    if (tabId === 'jogo') { ensureDuelUI(); }
     else { pausePairsTimer(); stopDuelTimer(); }
     if (tabId === 'quiz') {
       ensureGuessFilterButton();
@@ -2783,7 +2783,12 @@
 
   function openDuelDirect() {
     switchTab('jogo');
-    ensureDuelUI();
+    const duelTabBtn = U.$('[data-gmode="duel"]');
+    if (duelTabBtn) {
+      duelTabBtn.click();
+    } else {
+      ensureDuelUI();
+    }
     U.$('#duelSurvivalCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -2824,8 +2829,11 @@
     if (!livesEl) return;
     const cfg = getDuelConfig();
     if (!Number.isFinite(cfg.lives)) {
-      livesEl.textContent = cfg.id === 'timed60' ? '⏱ Livre' : '∞ Vidas';
-      livesEl.setAttribute('aria-label', 'Vidas ilimitadas');
+      livesEl.textContent = cfg.id === 'timed60' ? '⏱ 60s' : '∞ Vidas';
+      livesEl.setAttribute(
+        'aria-label',
+        cfg.id === 'timed60' ? '60 segundos contínuos, erros livres' : 'Vidas ilimitadas'
+      );
       return;
     }
     const alive = Math.max(0, duelLives);
@@ -2837,7 +2845,18 @@
   function updateDuelTimerBar() {
     const fill = U.$('#duelTimerFill');
     const tChip = U.$('#duelTimerChip');
-    const pct = duelMaxTime > 0 ? Math.max(0, Math.min(100, (duelTimeLeft / duelMaxTime) * 100)) : 0;
+    if (duelMaxTime <= 0) {
+      if (fill) {
+        fill.style.width = '100%';
+        fill.classList.remove('is-bad', 'is-warn');
+      }
+      if (tChip) {
+        tChip.textContent = '∞ Livre';
+        tChip.className = 'chip teal';
+      }
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, (duelTimeLeft / duelMaxTime) * 100));
     const warnAt = duelMaxTime >= 30 ? 20 : 8;
     const badAt = duelMaxTime >= 30 ? 10 : 5;
 
@@ -2903,8 +2922,13 @@
         </div>
       </div>
     `;
-    // Move para o TOPO da aba Jogos de Fixação (visível sem rolar!)
-    jogoTab.insertBefore(card, jogoTab.firstChild);
+    const duelPane = U.$('#gameMode-duel');
+    if (duelPane) {
+      duelPane.innerHTML = '';
+      duelPane.appendChild(card);
+    } else {
+      jogoTab.insertBefore(card, jogoTab.firstChild);
+    }
 
     U.$$('[data-duel-mode]', card).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2994,7 +3018,7 @@
     U.$('#duelPlay')?.classList.remove('hidden');
     if (U.$('#duelKicker')) U.$('#duelKicker').textContent = `${cfg.label} • ${cfg.kicker}`;
     renderDuelQuestion();
-    if (!cfg.timerPerQ) startDuelTimer(true);
+    if (!cfg.timerPerQ && cfg.totalSec > 0) startDuelTimer(true);
   }
 
   function renderDuelQuestion() {
@@ -3038,7 +3062,7 @@
       });
     }
 
-    if (cfg.timerPerQ) startDuelTimer(false);
+    if (cfg.timerPerQ && cfg.totalSec > 0) startDuelTimer(false);
   }
 
   function answerDuel(q, origIdx, clickedBtn) {
@@ -3058,7 +3082,7 @@
       });
     }
 
-    recordAnswer(q, ok);
+    if (cfg.id !== 'creative') recordAnswer(q, ok);
     const fb = U.$('#duelMiniFb');
     const comboEl = U.$('#duelComboChip');
 
@@ -3179,7 +3203,6 @@
     U.$$('#pairsLeft .tile, #pairsRight .tile').forEach((tile) => {
       tile.addEventListener('click', () => onPairClick(tile));
     });
-    ensurePairsTimerRunning();
   }
 
   function onPairClick(tile) {
@@ -4415,7 +4438,10 @@
         const mode = b.dataset.gmode;
         U.$('#gameMode-pairs')?.classList.toggle('hidden', mode !== 'pairs');
         U.$('#gameMode-chrono')?.classList.toggle('hidden', mode !== 'chrono');
-        if (mode === 'pairs') ensurePairsTimerRunning(); else pausePairsTimer();
+        U.$('#gameMode-duel')?.classList.toggle('hidden', mode !== 'duel');
+        if (mode !== 'pairs') pausePairsTimer();
+        if (mode === 'duel') ensureDuelUI();
+        else stopDuelTimer();
       });
     });
     U.$('#btnPairsReset')?.addEventListener('click', () => initPairsRound(pairRound));
