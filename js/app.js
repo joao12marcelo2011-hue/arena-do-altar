@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v2.7 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.8 — Controlador Principal (100% Offline-First)
  *  - Favoritas / Dúvidas com filtro dedicado (#btnFavFilter + ★ no Quiz/Gabarito)
  *  - Diagnóstico offline estruturado no feedback (Sua escolha × Correta, pegadinha, Lição XX, suporte a wrongReasons)
  *  - Alerta de ritmo e tempo médio por questão (Quiz & Simulado)
@@ -15,10 +15,13 @@
  *    (3) Duelo Relâmpago (4 modos: 60s, Hardcore, Sobrevivência, Criativo; recorde por modo/lição)
  *    (4) Mapa de Confiança (Certeza vs. Chutei + filtro ? Chutes no Quiz)
  *    (5) Anotações Pessoais por Lição ("Meu Resumo de Bolso", integrado à Cola PDF)
- *  - NOVO v2.7:
+ *  - v2.7:
  *    (1) Modo "Reta Final / Revisão de Véspera" (15 min: 5 erros + 3 fav + 4 pegadinhas + 3 números)
  *    (2) Gráfico de Evolução das notas (SVG) & Mapa de Calor 12 semanas (estilo GitHub)
  *    (6) Comparador de "Termos que a Banca Confunde" + mini-quiz de 1 clique
+ *  - NOVO v2.8:
+ *    (3+) Duelo Relâmpago em destaque no topo de Jogos + atalhos em Estudo/Quiz +
+ *         barra de tempo animada, Combo/bônus, feedback curto e resumo final.
  * ===================================================================== */
 (function () {
   'use strict';
@@ -40,7 +43,7 @@
     },
     {
       id: 'light', label: 'Pergaminho', full: 'Pergaminho Claro', meta: '#F5EFE3',
-      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>'
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
     },
     {
       id: 'emerald', label: 'Esmeralda', full: 'Esmeralda & Ouro', meta: '#07120F',
@@ -138,7 +141,7 @@
   let trapOnly = false;
   let favOnly = false;
   let guessOnly = false;
-  let finalSprintActive = false; // NOVO v2.7 (1)
+  let finalSprintActive = false; // v2.7 (1)
 
   // Per-question timer state
   let qTimerId = null;
@@ -172,12 +175,12 @@
   let chronoRound = 0;
   let chronoOrder = [];
 
-  // Duelo Relâmpago state — 4 modos (60s, Hardcore, Sobrevivência, Criativo)
+  // Duelo Relâmpago state — v2.8 (4 modos + Combo + Barra Visual + Atalho)
   const DUEL_MODES = {
-    timed60:  { id: 'timed60',  label: '⏱ Duelo 60s',    short: '60s',           kicker: '60 segundos no total • Erros livres',      lives: Infinity, timerPerQ: false, totalSec: 60 },
-    hardcore: { id: 'hardcore', label: '💀 Hardcore',     short: 'Hardcore',      kicker: '1 erro = fim de jogo • 15s/q',             lives: 1,        timerPerQ: true,  totalSec: 15 },
-    survival: { id: 'survival', label: '❤️ Sobrevivência', short: 'Sobrevivência', kicker: '3 vidas • 15s/q',                          lives: 3,        timerPerQ: true,  totalSec: 15 },
-    creative: { id: 'creative', label: '∞ Criativo',      short: 'Criativo',      kicker: 'Erros ilimitados • 15s/q (treino livre)',  lives: Infinity, timerPerQ: true,  totalSec: 15 }
+    timed60:  { id: 'timed60',  label: '⏱ Duelo 60s',    short: '60s',           kicker: '60s contínuos • Erros livres',           lives: Infinity, timerPerQ: false, totalSec: 60 },
+    hardcore: { id: 'hardcore', label: '💀 Hardcore',     short: 'Hardcore',      kicker: '1 erro = fim • 15s por questão',         lives: 1,        timerPerQ: true,  totalSec: 15 },
+    survival: { id: 'survival', label: '❤️ Sobrevivência', short: 'Sobrevivência', kicker: '3 vidas • 15s por questão',              lives: 3,        timerPerQ: true,  totalSec: 15 },
+    creative: { id: 'creative', label: '∞ Criativo',      short: 'Criativo',      kicker: 'Erros ilimitados • Treino sem pressão',  lives: Infinity, timerPerQ: true,  totalSec: 15 }
   };
 
   let duelMode = 'survival';
@@ -185,9 +188,14 @@
   let duelActive = false;
   let duelLives = 3;
   let duelScore = 0;
+  let duelCombo = 0;
+  let duelBestCombo = 0;
+  let duelHits = 0;
+  let duelMisses = 0;
   let duelQueue = [];
   let duelIdx = 0;
   let duelTimeLeft = 15;
+  let duelMaxTime = 15;
   let duelTimerId = null;
   let duelLocked = false;
 
@@ -346,7 +354,7 @@
     return Boolean(quizTab && !quizTab.classList.contains('hidden') && currentQuizMode === 'mc');
   }
 
-  // ==================== (1) NOVO v2.7: RETA FINAL / REVISÃO DE VÉSPERA ====================
+  // ==================== (1) RETA FINAL / REVISÃO DE VÉSPERA ====================
   function isKeyNumberQuestion(q) {
     if (!q) return false;
     const text = `${q.q || ''} ${(q.opts || []).join(' ')}`;
@@ -369,7 +377,6 @@
       return true;
     };
 
-    // 1) Até 5 erros ativos mais antigos
     const errEntries = Object.entries(state.errors || {})
       .sort((a, b) => new Date(a[1]?.last || 0).getTime() - new Date(b[1]?.last || 0).getTime());
     for (const [id] of errEntries) {
@@ -378,7 +385,6 @@
       addIfNew(q, 'err');
     }
 
-    // 2) Até 3 favoritas
     const favList = Array.isArray(state.favorites) ? U.shuffle(state.favorites.slice()) : [];
     for (const id of favList) {
       if (counts.fav >= 3) break;
@@ -386,21 +392,18 @@
       addIfNew(q, 'fav');
     }
 
-    // 3) Até 4 pegadinhas
     const trapList = U.shuffle(allQ.filter((q) => isTrapQuestion(q)));
     for (const q of trapList) {
       if (counts.trap >= 4) break;
       addIfNew(q, 'trap');
     }
 
-    // 4) Até 3 questões com números-chave
     const numList = U.shuffle(allQ.filter((q) => isKeyNumberQuestion(q)));
     for (const q of numList) {
       if (counts.num >= 3) break;
       addIfNew(q, 'num');
     }
 
-    // Completa até 15 se faltar (sem repetir)
     if (picked.length < 15) {
       const rest = U.shuffle(allQ.filter((q) => !usedIds.has(String(q.id))));
       for (const q of rest) {
@@ -409,7 +412,6 @@
       }
     }
 
-    // Limpa respostas anteriores dessas questões para treinar do zero
     picked.forEach((q) => {
       delete mcAnsweredMap[q.id];
       delete mcEliminated[q.id];
@@ -462,7 +464,7 @@
     U.$('#btnStartFinalSprint', banner)?.addEventListener('click', startFinalSprint);
   }
 
-  // ==================== (2) NOVO v2.7: GRÁFICO DE EVOLUÇÃO & MAPA DE CALOR (SVG) ====================
+  // ==================== (2) GRÁFICO DE EVOLUÇÃO & MAPA DE CALOR (SVG) ====================
   function renderEvolutionAndHeatmap() {
     const planoTab = U.$('#tab-plano');
     if (!planoTab) return;
@@ -477,7 +479,6 @@
       else planoTab.appendChild(card);
     }
 
-    // --- 1) Gráfico SVG de Evolução das Notas ---
     const hist = (Array.isArray(state.examHistory) ? state.examHistory : []).slice().reverse().slice(-12);
     let chartHtml = '';
     if (hist.length < 2) {
@@ -529,14 +530,13 @@
       `;
     }
 
-    // --- 2) Mapa de Calor 12 semanas (84 dias) ---
     const goal = Math.max(1, Number(state.prefs.dailyGoal) || 10);
     const daysMap = (state.studyDays && typeof state.studyDays === 'object') ? { ...state.studyDays } : {};
     if (state.goalDate && state.goalDone > 0) {
       daysMap[state.goalDate] = Math.max(Number(daysMap[state.goalDate]) || 0, state.goalDone);
     }
 
-    const totalDays = 84; // 12 semanas
+    const totalDays = 84;
     const today = new Date();
     const cells = [];
     let metCount = 0;
@@ -595,7 +595,7 @@
     `;
   }
 
-  // ==================== (6) NOVO v2.7: COMPARADOR DE TERMOS QUE A BANCA CONFUNDE ====================
+  // ==================== (6) COMPARADOR DE TERMOS QUE A BANCA CONFUNDE ====================
   function ensureConfusionComparatorUI() {
     const targetParent = U.$('#atlas-licoes') || U.$('#tab-estudo');
     if (!targetParent || U.$('#confusionComparatorCard')) return;
@@ -1667,7 +1667,7 @@
       const panel = U.$('#tab-' + name);
       if (panel) panel.classList.toggle('hidden', name !== tabId);
     });
-    if (tabId === 'estudo') { ensureFinalSprintBanner(); ensureConfusionComparatorUI(); }
+    if (tabId === 'estudo') { ensureFinalSprintBanner(); ensureDuelQuickShortcuts(); ensureConfusionComparatorUI(); }
     if (tabId === 'erros') renderErrorsTab();
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'prova') updateExamAvailability();
@@ -1675,6 +1675,7 @@
     else { pausePairsTimer(); stopDuelTimer(); }
     if (tabId === 'quiz') {
       ensureGuessFilterButton();
+      ensureDuelQuickShortcuts();
       if (currentQuizMode === 'mc' && mcQueue.length) {
         const curQ = mcQueue[mcIdx];
         if (curQ) startQuestionTimer(curQ.id, Boolean(mcAnsweredMap[curQ.id]));
@@ -2741,6 +2742,7 @@
       renderBackupStatus();
     },
     startFinalSprint,
+    openDuelDirect,
     setTrapMode,
     isTrapMode: () => trapOnly,
     isTrapQuestion,
@@ -2763,7 +2765,7 @@
     getDaysSinceBackup: () => (typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null)
   };
 
-  // ==================== DUELO RELÂMPAGO (4 MODOS) ====================
+  // ==================== DUELO RELÂMPAGO v2.8 (VISÍVEL & DINÂMICO) ====================
   function getDuelConfig() {
     return DUEL_MODES[duelMode] || DUEL_MODES.survival;
   }
@@ -2776,6 +2778,44 @@
     if (duelTimerId) {
       clearInterval(duelTimerId);
       duelTimerId = null;
+    }
+  }
+
+  function openDuelDirect() {
+    switchTab('jogo');
+    ensureDuelUI();
+    U.$('#duelSurvivalCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function ensureDuelQuickShortcuts() {
+    const estudoTab = U.$('#tab-estudo');
+    if (estudoTab && !U.$('#duelQuickStrip')) {
+      const strip = document.createElement('div');
+      strip.id = 'duelQuickStrip';
+      strip.className = 'card';
+      strip.style.cssText = 'margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-color:var(--gold,#eab308);';
+      strip.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <span class="kicker" style="color:var(--gold);">Atalho Rápido • 4 Modos</span>
+          <strong style="display:block;font-size:0.95rem;">⚡ Duelo Relâmpago</strong>
+          <span class="muted" style="font-size:0.8rem;">60s, Hardcore, Sobrevivência ou Criativo</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnOpenDuelQuick">Jogar agora</button>
+      `;
+      estudoTab.insertBefore(strip, estudoTab.firstChild);
+      U.$('#btnOpenDuelQuick', strip)?.addEventListener('click', openDuelDirect);
+    }
+
+    const quizTab = U.$('#tab-quiz');
+    if (quizTab && !U.$('#btnOpenDuelFromQuiz')) {
+      const bar = quizTab.querySelector('.btn-row') || quizTab;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnOpenDuelFromQuiz';
+      btn.className = 'btn btn-sm';
+      btn.textContent = '⚡ Duelo (4 modos)';
+      btn.addEventListener('click', openDuelDirect);
+      bar.appendChild(btn);
     }
   }
 
@@ -2794,14 +2834,31 @@
     livesEl.setAttribute('aria-label', `${alive} de ${cfg.lives} vidas restantes`);
   }
 
+  function updateDuelTimerBar() {
+    const fill = U.$('#duelTimerFill');
+    const tChip = U.$('#duelTimerChip');
+    const pct = duelMaxTime > 0 ? Math.max(0, Math.min(100, (duelTimeLeft / duelMaxTime) * 100)) : 0;
+    const warnAt = duelMaxTime >= 30 ? 20 : 8;
+    const badAt = duelMaxTime >= 30 ? 10 : 5;
+
+    if (fill) {
+      fill.style.width = `${pct}%`;
+      fill.classList.toggle('is-bad', duelTimeLeft <= badAt);
+      fill.classList.toggle('is-warn', duelTimeLeft > badAt && duelTimeLeft <= warnAt);
+    }
+    if (tChip) {
+      tChip.textContent = `${Math.max(0, duelTimeLeft)}s`;
+      tChip.className = duelTimeLeft <= badAt ? 'chip bad' : duelTimeLeft <= warnAt ? 'chip warn' : 'chip teal';
+    }
+  }
+
   function ensureDuelUI() {
     const jogoTab = U.$('#tab-jogo');
     if (!jogoTab || U.$('#duelSurvivalCard')) return;
     const cfg = getDuelConfig();
     const card = document.createElement('div');
     card.id = 'duelSurvivalCard';
-    card.className = 'card';
-    card.style.marginTop = '14px';
+    card.className = 'card duel-hero-card';
     card.innerHTML = `
       <div class="card-head">
         <div>
@@ -2811,38 +2868,43 @@
         <span class="chip gold" id="duelBestChip">Recorde: 0</span>
       </div>
       <div id="duelSetup">
-        <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Modo de jogo</span>
+        <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Escolha o modo</span>
         <div class="btn-row" id="duelModeChips" style="margin-bottom:10px;flex-wrap:wrap;">
           ${Object.values(DUEL_MODES).map((m) => `<button type="button" class="seg-btn${m.id === duelMode ? ' active' : ''}" data-duel-mode="${m.id}">${U.escapeHtml(m.label)}</button>`).join('')}
         </div>
         <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Lição</span>
-        <div class="btn-row" id="duelLessonChips" style="margin-bottom:10px;flex-wrap:wrap;">
+        <div class="btn-row" id="duelLessonChips" style="margin-bottom:12px;flex-wrap:wrap;">
           <button type="button" class="seg-btn active" data-duel-les="all">Todas</button>
           ${(D.LESSONS || []).map((l) => `<button type="button" class="seg-btn" data-duel-les="${U.escapeHtml(l.id)}">L${U.escapeHtml(l.numero)}</button>`).join('')}
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btnStartDuel">Iniciar Duelo</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnStartDuel" style="width:100%;">Iniciar Duelo</button>
       </div>
       <div id="duelPlay" class="hidden">
-        <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+        <div class="duel-timer-track"><div class="duel-timer-fill" id="duelTimerFill"></div></div>
+        <div class="duel-stats-bar">
           <span id="duelLives" style="font-size:1.05rem;letter-spacing:2px;" aria-label="Vidas restantes">❤️❤️❤️</span>
           <span class="chip teal" id="duelScoreChip">0 pts</span>
+          <span class="chip gold duel-combo-badge" id="duelComboChip">Combo: x0</span>
           <span class="chip warn" id="duelTimerChip">15s</span>
         </div>
         <p id="duelQuestion" style="font-weight:700;margin-bottom:10px;line-height:1.4;"></p>
         <div id="duelOpts" style="display:grid;gap:8px;"></div>
+        <div id="duelMiniFb" class="duel-mini-fb hidden"></div>
         <div class="btn-row" style="margin-top:10px;justify-content:flex-end;">
           <button type="button" class="btn btn-sm" id="btnStopDuel">Encerrar</button>
         </div>
       </div>
       <div id="duelEnd" class="hidden">
-        <p id="duelEndText" style="font-weight:700;margin-bottom:10px;"></p>
+        <p id="duelEndText" style="font-weight:700;margin-bottom:6px;"></p>
+        <div class="duel-end-grid" id="duelEndStats"></div>
         <div class="btn-row">
           <button type="button" class="btn btn-primary btn-sm" id="btnRestartDuel">Jogar novamente</button>
           <button type="button" class="btn btn-sm" id="btnDuelBackSetup">Trocar modo</button>
         </div>
       </div>
     `;
-    jogoTab.appendChild(card);
+    // Move para o TOPO da aba Jogos de Fixação (visível sem rolar!)
+    jogoTab.insertBefore(card, jogoTab.firstChild);
 
     U.$$('[data-duel-mode]', card).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2890,20 +2952,12 @@
 
   function startDuelTimer(isGlobal) {
     stopDuelTimer();
-    const tChip = U.$('#duelTimerChip');
-    if (tChip) {
-      tChip.textContent = `${duelTimeLeft}s`;
-      tChip.className = duelTimeLeft <= (isGlobal ? 10 : 5) ? 'chip bad' : 'chip warn';
-    }
+    updateDuelTimerBar();
     duelTimerId = setInterval(() => {
       if (!duelActive) return;
       if (!isGlobal && duelLocked) return;
       duelTimeLeft -= 1;
-      const el = U.$('#duelTimerChip');
-      if (el) {
-        el.textContent = `${Math.max(0, duelTimeLeft)}s`;
-        el.className = duelTimeLeft <= (isGlobal ? 10 : 5) ? 'chip bad' : 'chip warn';
-      }
+      updateDuelTimerBar();
       if (duelTimeLeft <= 0) {
         if (isGlobal) {
           endDuel(false, 'time');
@@ -2927,6 +2981,11 @@
     duelIdx = 0;
     duelLives = cfg.lives;
     duelScore = 0;
+    duelCombo = 0;
+    duelBestCombo = 0;
+    duelHits = 0;
+    duelMisses = 0;
+    duelMaxTime = cfg.totalSec;
     duelTimeLeft = cfg.totalSec;
     duelActive = true;
     duelLocked = false;
@@ -2951,16 +3010,19 @@
     }
     const q = duelQueue[duelIdx];
     duelLocked = false;
-    if (cfg.timerPerQ) duelTimeLeft = cfg.totalSec;
+    if (cfg.timerPerQ) {
+      duelMaxTime = cfg.totalSec;
+      duelTimeLeft = cfg.totalSec;
+    }
 
     renderDuelLives();
     if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
-    const tChip = U.$('#duelTimerChip');
-    if (tChip) {
-      tChip.textContent = `${Math.max(0, duelTimeLeft)}s`;
-      tChip.className = duelTimeLeft <= (cfg.timerPerQ ? 5 : 10) ? 'chip bad' : 'chip warn';
-    }
+    if (U.$('#duelComboChip')) U.$('#duelComboChip').textContent = `Combo: x${duelCombo}`;
+    updateDuelTimerBar();
     if (U.$('#duelQuestion')) U.$('#duelQuestion').textContent = q.q;
+
+    const fb = U.$('#duelMiniFb');
+    if (fb) { fb.classList.add('hidden'); fb.classList.remove('is-ok', 'is-bad'); fb.textContent = ''; }
 
     const optsEl = U.$('#duelOpts');
     if (optsEl) {
@@ -2995,14 +3057,40 @@
         else if (b === clickedBtn) b.classList.add('wrong');
       });
     }
+
     recordAnswer(q, ok);
+    const fb = U.$('#duelMiniFb');
+    const comboEl = U.$('#duelComboChip');
+
     if (ok) {
-      duelScore += 1;
-      window.ALTAR_SFX?.play('correct');
+      duelHits += 1;
+      duelCombo += 1;
+      if (duelCombo > duelBestCombo) duelBestCombo = duelCombo;
+      const gain = 10 + Math.min(duelCombo - 1, 5) * 2;
+      duelScore += gain;
+      if (comboEl) {
+        comboEl.textContent = `Combo: x${duelCombo}`;
+        comboEl.classList.add('is-pop');
+        setTimeout(() => comboEl.classList.remove('is-pop'), 220);
+      }
+      if (fb) {
+        fb.className = 'duel-mini-fb is-ok';
+        fb.textContent = `✓ +${gain} pts${duelCombo >= 3 ? ` • Sequência quente (x${duelCombo})!` : ''}`;
+      }
+      window.ALTAR_SFX?.play(duelCombo >= 3 ? 'combo' : 'correct');
     } else {
+      duelMisses += 1;
+      duelCombo = 0;
       if (Number.isFinite(cfg.lives)) duelLives -= 1;
+      if (comboEl) comboEl.textContent = 'Combo: x0';
+      if (fb) {
+        const rightTxt = (q.ans || []).map((i) => q.opts[i]).filter(Boolean).join(' / ');
+        fb.className = 'duel-mini-fb is-bad';
+        fb.textContent = origIdx < 0 ? `⏱ Tempo esgotado! Correta: ${rightTxt}` : `✕ Correta: ${rightTxt}`;
+      }
       window.ALTAR_SFX?.play('wrong');
     }
+
     if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
     renderDuelLives();
 
@@ -3014,27 +3102,40 @@
         duelIdx += 1;
         renderDuelQuestion();
       }
-    }, cfg.timerPerQ ? 750 : 420);
+    }, cfg.timerPerQ ? 900 : 520);
   }
 
   function endDuel(manual, reason = 'lives') {
     stopDuelTimer();
     duelActive = false;
     const cfg = getDuelConfig();
+    const total = duelHits + duelMisses;
+    const acc = total > 0 ? Math.round((duelHits / total) * 100) : 0;
     const isNew = saveDuelBest(getDuelBestKey(duelMode, duelLesson), duelScore);
     updateDuelBestChip();
     U.$('#duelPlay')?.classList.add('hidden');
     U.$('#duelSetup')?.classList.add('hidden');
     U.$('#duelEnd')?.classList.remove('hidden');
+
     const txt = U.$('#duelEndText');
     if (txt) {
       let prefix = 'Duelo encerrado.';
       if (!manual) {
         if (reason === 'time') prefix = 'Tempo esgotado! (60s)';
         else if (cfg.id === 'hardcore') prefix = 'Fim de jogo — no Hardcore, 1 erro já elimina!';
-        else prefix = 'Fim de jogo — suas 3 vidas acabaram!';
+        else prefix = 'Fim de jogo — suas vidas acabaram!';
       }
-      txt.textContent = `${prefix} Você fez ${duelScore} ponto${duelScore === 1 ? '' : 's'}${isNew ? ' 🏆 Novo recorde!' : '.'}`;
+      txt.textContent = `${prefix}${isNew ? ' 🏆 Novo recorde!' : ''}`;
+    }
+
+    const statsEl = U.$('#duelEndStats');
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <div class="duel-end-stat"><strong>${duelScore}</strong><span>Pontos</span></div>
+        <div class="duel-end-stat"><strong>${acc}%</strong><span>Precisão (${duelHits}/${total})</span></div>
+        <div class="duel-end-stat"><strong>x${duelBestCombo}</strong><span>Melhor combo</span></div>
+        <div class="duel-end-stat"><strong>${duelMisses}</strong><span>Erros</span></div>
+      `;
     }
   }
 
@@ -4488,6 +4589,7 @@
     populateChapterFilters();
     renderKeyNumbers();
     ensureFinalSprintBanner();
+    ensureDuelQuickShortcuts();
     renderLessons();
     ensureConfusionComparatorUI();
     renderAltar('altar-holocausto');
