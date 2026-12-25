@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v2.5 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.6 — Controlador Principal (100% Offline-First)
  *  - Favoritas / Dúvidas com filtro dedicado (#btnFavFilter + ★ no Quiz/Gabarito)
  *  - Diagnóstico offline estruturado no feedback (Sua escolha × Correta, pegadinha, Lição XX, suporte a wrongReasons)
  *  - Alerta de ritmo e tempo médio por questão (Quiz & Simulado)
@@ -11,6 +11,10 @@
  *  - Preserva 100% dos recursos v2.4 (riscar opções, Explicar na IA, Volta por cima, Trap, TTS)
  *  - Integração completa com Estudos à parte (busca global, render na aba e reset)
  *  - Patch v2.5: Cola de Revisão PDF (2 col.), Análise Tempo×Acerto, Modo Prova Real e Desafio Offline com Código
+ *  - NOVO v2.6:
+ *    (3) Duelo Relâmpago (Sobrevivência: 3 vidas, 15s/q, recorde por lição)
+ *    (4) Mapa de Confiança (Certeza vs. Chutei + filtro ? Chutes no Quiz)
+ *    (5) Anotações Pessoais por Lição ("Meu Resumo de Bolso", integrado à Cola PDF)
  * ===================================================================== */
 (function () {
   'use strict';
@@ -21,6 +25,10 @@
   const A = window.ALTAR_AUTH;
 
   const THEME_KEY = 'arena_do_altar_theme_v1';
+  const LESSON_NOTES_KEY = 'arena_do_altar_lesson_notes_v1';
+  const GUESSES_KEY = 'arena_do_altar_guesses_v1';
+  const DUEL_BEST_KEY = 'arena_do_altar_duel_best_v1';
+
   const THEMES = [
     {
       id: 'dark', label: 'Safira', full: 'Safira & Ouro', meta: '#080E1B',
@@ -55,6 +63,7 @@
   let practiceErrorsOnly = false;
   let trapOnly = false;
   let favOnly = false;
+  let guessOnly = false; // NOVO v2.6 (4)
 
   // Per-question timer state
   let qTimerId = null;
@@ -87,6 +96,17 @@
   // Chrono game state
   let chronoRound = 0;
   let chronoOrder = [];
+
+  // Duelo Relâmpago (Sobrevivência) state — NOVO v2.6 (3)
+  let duelLesson = 'all';
+  let duelActive = false;
+  let duelLives = 3;
+  let duelScore = 0;
+  let duelQueue = [];
+  let duelIdx = 0;
+  let duelTimeLeft = 15;
+  let duelTimerId = null;
+  let duelLocked = false;
 
   // Exam state + custom filters
   let examLen = 10;
@@ -122,6 +142,76 @@
   // PWA state
   let deferredInstallPrompt = null;
   let swRegistration = null;
+
+  // ==================== STORAGE HELPERS v2.6 (Notas, Chutes, Duelo) ====================
+  function readJsonLS(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed ?? fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJsonLS(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* noop */ }
+  }
+
+  // (5) Anotações Pessoais por Lição
+  function getLessonNotes() {
+    const obj = readJsonLS(LESSON_NOTES_KEY, {});
+    return (obj && typeof obj === 'object') ? obj : {};
+  }
+
+  function getLessonNote(lessonId) {
+    const notes = getLessonNotes();
+    return typeof notes[lessonId] === 'string' ? notes[lessonId] : '';
+  }
+
+  function setLessonNote(lessonId, text) {
+    const notes = getLessonNotes();
+    const clean = String(text || '');
+    if (clean.trim()) notes[lessonId] = clean;
+    else delete notes[lessonId];
+    writeJsonLS(LESSON_NOTES_KEY, notes);
+  }
+
+  // (4) Mapa de Confiança (Chutes)
+  function getGuessIds() {
+    const arr = readJsonLS(GUESSES_KEY, []);
+    return Array.isArray(arr) ? arr.map(String) : [];
+  }
+
+  function isGuess(qid) {
+    return getGuessIds().includes(String(qid));
+  }
+
+  function setGuess(qid, asGuess) {
+    const id = String(qid);
+    const list = getGuessIds().filter((x) => x !== id);
+    if (asGuess) list.unshift(id);
+    writeJsonLS(GUESSES_KEY, list);
+    syncGuessFilterButton();
+  }
+
+  // (3) Recordes do Duelo Relâmpago por Lição
+  function getDuelBests() {
+    const obj = readJsonLS(DUEL_BEST_KEY, {});
+    return (obj && typeof obj === 'object') ? obj : {};
+  }
+
+  function saveDuelBest(lessonId, score) {
+    const bests = getDuelBests();
+    const cur = Number(bests[lessonId]) || 0;
+    if (score > cur) {
+      bests[lessonId] = score;
+      writeJsonLS(DUEL_BEST_KEY, bests);
+      return true;
+    }
+    return false;
+  }
 
   function getValidTheme(raw) {
     return THEMES.some((t) => t.id === raw) ? raw : 'dark';
@@ -362,7 +452,7 @@
     });
   }
 
-  // ==================== NOVO v2.5: COLA DE REVISÃO PDF (2 COLUNAS) ====================
+  // ==================== NOVO v2.5/2.6: COLA DE REVISÃO PDF (2 COLUNAS + NOTAS) ====================
   function ensurePrintCheatSheetEl() {
     let el = U.$('#printCheatSheet');
     if (!el) {
@@ -408,6 +498,17 @@
       `;
     }).join('');
 
+    // (5) Puxa anotações pessoais das lições para o PDF
+    const lessonNotes = getLessonNotes();
+    const noteItems = (D.LESSONS || [])
+      .filter((l) => lessonNotes[l.id] && String(lessonNotes[l.id]).trim())
+      .map((l) => `
+        <div class="pcs-item">
+          <strong>Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)}</strong>
+          <p>${U.escapeHtml(lessonNotes[l.id]).replace(/\n/g, '<br>')}</p>
+        </div>
+      `).join('');
+
     const alertItems = (D.ALERTS || []).slice(0, 8).map((a) => `
       <div class="pcs-item is-alert">
         <strong>${U.escapeHtml(a.titulo)} (${U.escapeHtml(a.gravidade)})</strong>
@@ -422,6 +523,7 @@
       </div>
       <div class="pcs-nums">${nums}</div>
       <div class="pcs-columns">
+        ${noteItems ? `<div class="pcs-section"><h2>Meu Resumo de Bolso</h2>${noteItems}</div>` : ''}
         <div class="pcs-section">
           <h2>Erros Ativos (${errIds.length})</h2>
           ${errItems}
@@ -443,7 +545,6 @@
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
-    // Aguarda o navegador renderizar a cola antes de abrir o diálogo de impressão
     requestAnimationFrame(() => {
       setTimeout(() => {
         window.print();
@@ -799,14 +900,57 @@
 
   function setFavMode(on, silent = false) {
     favOnly = Boolean(on);
-    if (favOnly) practiceErrorsOnly = false;
+    if (favOnly) { practiceErrorsOnly = false; guessOnly = false; }
     syncFavFilterButton();
+    syncGuessFilterButton();
     rebuildMcQueue(false);
     if (!silent) {
       if (favOnly) {
         U.toast(mcQueue.length
           ? `Favoritas: ${mcQueue.length} questão${mcQueue.length === 1 ? '' : 'ões'}`
           : 'Nenhuma favorita para este filtro.');
+      } else {
+        U.toast('Mostrando todas as questões.');
+      }
+    }
+  }
+
+  // ==================== (4) FILTRO ? CHUTES (MAPA DE CONFIANÇA) ====================
+  function ensureGuessFilterButton() {
+    const favBtn = U.$('#btnFavFilter');
+    if (!favBtn || !favBtn.parentElement || U.$('#btnGuessFilter')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnGuessFilter';
+    btn.className = 'btn btn-sm';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.title = 'Filtrar questões que você acertou no chute';
+    btn.addEventListener('click', () => setGuessMode(!guessOnly));
+    favBtn.parentElement.insertBefore(btn, favBtn.nextSibling);
+    syncGuessFilterButton();
+  }
+
+  function syncGuessFilterButton() {
+    const btn = U.$('#btnGuessFilter');
+    if (!btn) return;
+    const count = getGuessIds().length;
+    btn.classList.toggle('is-active', guessOnly);
+    btn.classList.toggle('btn-teal', guessOnly);
+    btn.setAttribute('aria-pressed', guessOnly ? 'true' : 'false');
+    btn.textContent = count > 0 ? `? Chutes (${count})` : '? Chutes';
+  }
+
+  function setGuessMode(on, silent = false) {
+    guessOnly = Boolean(on);
+    if (guessOnly) { practiceErrorsOnly = false; favOnly = false; }
+    syncGuessFilterButton();
+    syncFavFilterButton();
+    rebuildMcQueue(false);
+    if (!silent) {
+      if (guessOnly) {
+        U.toast(mcQueue.length
+          ? `Revisão de chutes: ${mcQueue.length} questão${mcQueue.length === 1 ? '' : 'ões'}`
+          : 'Nenhum chute salvo ainda. Ao acertar no Quiz, toque em "Chutei".');
       } else {
         U.toast('Mostrando todas as questões.');
       }
@@ -852,7 +996,7 @@
     const hasProgress = mcQueue.some((item) =>
       Boolean(mcAnsweredMap[item.id]) || (mcEliminated[item.id] && mcEliminated[item.id].size > 0)
     );
-    btn.textContent = trapOnly ? 'Zerar pegadinhas' : favOnly ? 'Zerar favoritas' : 'Zerar respostas';
+    btn.textContent = trapOnly ? 'Zerar pegadinhas' : favOnly ? 'Zerar favoritas' : guessOnly ? 'Zerar chutes' : 'Zerar respostas';
     btn.classList.toggle('hidden', !hasProgress);
   }
 
@@ -867,7 +1011,7 @@
     qElapsedSec = 0;
     mcIdx = 0;
     renderMC();
-    U.toast(trapOnly ? 'Pegadinhas zeradas!' : favOnly ? 'Favoritas zeradas!' : 'Respostas zeradas!');
+    U.toast(trapOnly ? 'Pegadinhas zeradas!' : favOnly ? 'Favoritas zeradas!' : guessOnly ? 'Fila de chutes zerada!' : 'Respostas zeradas!');
   }
 
   function formatQuizFlashFront(q) {
@@ -1008,6 +1152,7 @@
     const readChip = U.$('#readCountChip');
     if (readChip) readChip.textContent = `${state.readLessons.length}/${D.LESSONS.length} lidas`;
     syncFavFilterButton();
+    syncGuessFilterButton();
   }
 
   function renderBackupStatus() {
@@ -1059,9 +1204,10 @@
     if (tabId === 'erros') renderErrorsTab();
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'prova') updateExamAvailability();
-    if (tabId === 'jogo') ensurePairsTimerRunning();
-    else pausePairsTimer();
+    if (tabId === 'jogo') { ensurePairsTimerRunning(); ensureDuelUI(); }
+    else { pausePairsTimer(); stopDuelTimer(); }
     if (tabId === 'quiz') {
+      ensureGuessFilterButton();
       if (currentQuizMode === 'mc' && mcQueue.length) {
         const curQ = mcQueue[mcIdx];
         if (curQ) startQuestionTimer(curQ.id, Boolean(mcAnsweredMap[curQ.id]));
@@ -1102,6 +1248,7 @@
     if (!grid) return;
     grid.innerHTML = D.LESSONS.map((l) => {
       const isRead = state.readLessons.includes(l.id);
+      const hasNote = Boolean(getLessonNote(l.id).trim());
       return `
         <article class="lesson-card${isRead ? ' is-read' : ''}">
           <div class="quiz-head">
@@ -1115,6 +1262,7 @@
             <strong>${U.escapeHtml(l.hebraico.termo)}</strong>
             ${l.hebraico.glifo ? `<span class="hebrew-glyph"> ${U.escapeHtml(l.hebraico.glifo)}</span>` : ''} — ${U.escapeHtml(l.hebraico.significado)}
           </div>
+          ${hasNote ? `<span class="chip gold" style="align-self:flex-start;font-size:0.72rem;">✎ Com resumo salvo</span>` : ''}
           <div class="btn-row" style="margin-top:auto;padding-top:6px;">
             <button type="button" class="btn btn-primary btn-sm" data-open-lesson="${U.escapeHtml(l.id)}">Estudar lição</button>
             <button type="button" class="btn btn-sm ${isRead ? 'btn-ok' : ''}" data-toggle-read="${U.escapeHtml(l.id)}">${isRead ? '✓ Concluída' : 'Marcar lida'}</button>
@@ -1132,8 +1280,8 @@
     });
     U.$$('[data-quiz-lesson]', grid).forEach((btn) => {
       btn.addEventListener('click', () => {
-        trapOnly = false; favOnly = false; practiceErrorsOnly = false;
-        syncTrapButton(); syncFavFilterButton();
+        trapOnly = false; favOnly = false; guessOnly = false; practiceErrorsOnly = false;
+        syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
         const ch = btn.dataset.quizLesson;
         const cf = U.$('#chapterFilter');
         if (cf) cf.value = ch;
@@ -1185,6 +1333,7 @@
     if (U.$('#modalLessonTitle')) U.$('#modalLessonTitle').textContent = l.titulo;
     const isRead = state.readLessons.includes(l.id);
     const label = getLessonReadLabel(l.id);
+    const savedNote = getLessonNote(l.id);
     const body = U.$('#modalLessonBody');
     if (body) {
       body.innerHTML = `
@@ -1193,6 +1342,13 @@
         <div class="study-block">
           <h4>Pontos-Chave</h4>
           <ul>${l.pontosChave.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
+        </div>
+        <div class="study-block">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <h4 style="margin:0;">✎ Meu Resumo de Bolso (vai p/ Cola PDF)</h4>
+            <span class="chip" id="lessonNoteStatus" style="font-size:0.72rem;">${savedNote.trim() ? 'Salvo' : 'Opcional'}</span>
+          </div>
+          <textarea id="lessonNoteTextarea" rows="3" placeholder="Anote macetes, versículos ou comparações desta lição…" style="width:100%;resize:vertical;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);padding:10px;font-family:inherit;font-size:0.88rem;line-height:1.45;">${U.escapeHtml(savedNote)}</textarea>
         </div>
         <div class="btn-row" style="margin-bottom:12px;">
           ${l.refs.map((r) => `<button type="button" class="ref-chip" data-open-ref="${U.escapeHtml(r)}">${U.escapeHtml(r)}</button>`).join('')}
@@ -1205,11 +1361,21 @@
       U.$$('[data-open-ref]', body).forEach((b) => {
         b.addEventListener('click', () => openRefModal(b.dataset.openRef));
       });
+      const noteArea = U.$('#lessonNoteTextarea', body);
+      const noteStatus = U.$('#lessonNoteStatus', body);
+      noteArea?.addEventListener('input', U.debounce(() => {
+        setLessonNote(l.id, noteArea.value);
+        if (noteStatus) {
+          noteStatus.textContent = noteArea.value.trim() ? '✓ Salvo' : 'Opcional';
+          noteStatus.classList.toggle('ok', Boolean(noteArea.value.trim()));
+        }
+        renderLessons();
+      }, 280));
       U.$('#modalMarkReadBtn')?.addEventListener('click', () => toggleLessonRead(l.id));
       U.$('#modalGoQuizBtn')?.addEventListener('click', () => {
         U.closeModal('#modalLesson');
-        practiceErrorsOnly = false; trapOnly = false; favOnly = false;
-        syncTrapButton(); syncFavFilterButton();
+        practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false;
+        syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
         if (U.$('#chapterFilter')) U.$('#chapterFilter').value = l.id;
         rebuildMcQueue(); rebuildShortQueue(); rebuildFlashQueue();
         switchTab('quiz'); switchQuizMode('mc');
@@ -1527,9 +1693,10 @@
     U.$('#chkShuffleOptsWrap')?.classList.toggle('hidden', !isMc);
     U.$('#exTrapBtn')?.classList.toggle('hidden', !isMc);
     U.$('#btnFavFilter')?.classList.toggle('hidden', !isMc);
+    U.$('#btnGuessFilter')?.classList.toggle('hidden', !isMc);
 
     if (mode !== 'mc') stopQuestionTimer();
-    if (mode === 'mc') renderMC();
+    if (mode === 'mc') { ensureGuessFilterButton(); renderMC(); }
     if (mode === 'short') renderShort();
     if (mode === 'flash') { rebuildFlashQueue(false); renderFlash(); }
   }
@@ -1545,9 +1712,11 @@
   function rebuildMcQueue(doShuffle = false) {
     const ch = U.$('#chapterFilter')?.value || 'all';
     const type = U.$('#typeFilter')?.value || 'all';
+    const guessSet = guessOnly ? new Set(getGuessIds()) : null;
     let list = D.QUESTIONS.filter((q) => {
       if (practiceErrorsOnly && !state.errors[q.id]) return false;
       if (favOnly && !isFavorite(q.id)) return false;
+      if (guessSet && !guessSet.has(String(q.id))) return false;
       if (ch !== 'all' && q.ch !== ch) return false;
       if (trapOnly && !isTrapQuestion(q)) return false;
       if (type !== 'all' && q.type !== type) return false;
@@ -1669,9 +1838,11 @@
         ? 'Parabéns! Nenhum erro ativo neste filtro.'
         : favOnly
           ? 'Nenhuma questão favoritada neste filtro. Toque em ★ Favoritar para marcar dúvidas!'
-          : trapOnly
-            ? 'Nenhuma pegadinha encontrada para este filtro.'
-            : 'Nenhuma questão encontrada para este filtro.';
+          : guessOnly
+            ? 'Nenhum chute marcado ainda! Ao acertar uma questão, toque em "Chutei" para revisar depois.'
+            : trapOnly
+              ? 'Nenhuma pegadinha encontrada para este filtro.'
+              : 'Nenhuma questão encontrada para este filtro.';
       if (optsEl) optsEl.innerHTML = '';
       if (msHint) msHint.classList.add('hidden');
       if (btnMS) btnMS.classList.add('hidden');
@@ -1688,6 +1859,7 @@
     const letters = ['A', 'B', 'C', 'D', 'E'];
     const elimSet = mcEliminated[q.id] || new Set();
     const fav = isFavorite(q.id);
+    const guessed = isGuess(q.id);
     const avgSec = getSessionAvgSec();
 
     startQuestionTimer(q.id, Boolean(ansState));
@@ -1705,6 +1877,7 @@
         ${practiceErrorsOnly ? '<span class="chip bad">Treinando erros</span>' : ''}
         ${trapOnly ? '<span class="chip warn">Só Pegadinhas</span>' : ''}
         ${favOnly ? '<span class="chip gold">Só Favoritas</span>' : ''}
+        ${guessOnly ? '<span class="chip warn">Só Chutes</span>' : ''}
       `;
       U.$('#btnFavToggle', meta)?.addEventListener('click', () => toggleFavorite(q.id));
     }
@@ -1793,10 +1966,21 @@
         const recTxt = ansState.recovered ? ' • Volta por cima!' : '';
         const tTxt = typeof ansState.timeSec === 'number' ? ` em ${ansState.timeSec}s` : '';
         const diagHtml = buildOfflineDiagnosticHtml(q, order, ansState.selected, ansState.ok);
+
+        // (4) Mapa de Confiança: só aparece quando acerta
+        const confHtml = ansState.ok
+          ? `<div class="btn-row" style="align-items:center;margin-top:8px;gap:6px;flex-wrap:wrap;">
+               <span class="muted" style="font-size:0.78rem;font-weight:700;">Confiança:</span>
+               <button type="button" class="seg-btn${!guessed ? ' active' : ''}" id="btnConfSure" style="padding:4px 10px;font-size:0.78rem;">✓ Certeza</button>
+               <button type="button" class="seg-btn${guessed ? ' active' : ''}" id="btnConfGuess" style="padding:4px 10px;font-size:0.78rem;">? Chutei</button>
+             </div>`
+          : '';
+
         fb.innerHTML = `
           <strong>${ansState.ok ? `✓ Correta${tTxt}! (${xpTxt}${recTxt})` : `✕ Incorreta${tTxt} — foi para Erros`}</strong>
           ${diagHtml}
           <div style="margin-top:6px;">${U.escapeHtml(q.exp)}</div>
+          ${confHtml}
           <div class="ai-help-row">
             ${les ? `<button type="button" class="btn btn-sm" id="btnOpenLessonFromFb">Abrir Lição ${U.escapeHtml(les.numero)}</button>` : ''}
             <button type="button" class="btn btn-sm" id="btnAiCopy">Copiar prompt p/ IA</button>
@@ -1804,6 +1988,16 @@
             <button type="button" class="btn btn-sm" id="btnAiChatGpt">ChatGPT</button>
           </div>
         `;
+        U.$('#btnConfSure', fb)?.addEventListener('click', () => {
+          setGuess(q.id, false);
+          U.toast('Marcada como Certeza — removida dos Chutes.');
+          renderMC();
+        });
+        U.$('#btnConfGuess', fb)?.addEventListener('click', () => {
+          setGuess(q.id, true);
+          U.toast('Salva em ? Chutes para revisão leve!');
+          renderMC();
+        });
         U.$('#btnOpenLessonFromFb', fb)?.addEventListener('click', () => openLessonModal(q.ch));
         const prompt = buildAiPrompt(q, ansState.selected);
         U.$('#btnAiCopy', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'copy'));
@@ -2086,6 +2280,12 @@
     isFavorite,
     toggleFavorite,
     getFavoritesCount: () => (Array.isArray(state.favorites) ? state.favorites.length : 0),
+    setGuessMode,
+    isGuessMode: () => guessOnly,
+    isGuess,
+    getGuessesCount: () => getGuessIds().length,
+    getLessonNote,
+    setLessonNote,
     getSessionAvgSec,
     openExamReview,
     exportJson,
@@ -2093,6 +2293,190 @@
     setRealExamMode,
     getDaysSinceBackup: () => (typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null)
   };
+
+  // ==================== (3) NOVO v2.6: DUELO RELÂMPAGO (SOBREVIVÊNCIA) ====================
+  function stopDuelTimer() {
+    if (duelTimerId) {
+      clearInterval(duelTimerId);
+      duelTimerId = null;
+    }
+  }
+
+  function ensureDuelUI() {
+    const jogoTab = U.$('#tab-jogo');
+    if (!jogoTab || U.$('#duelSurvivalCard')) return;
+    const card = document.createElement('div');
+    card.id = 'duelSurvivalCard';
+    card.className = 'card';
+    card.style.marginTop = '14px';
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Modo Sobrevivência • 3 Vidas • 15s/q</span>
+          <h3>⚡ Duelo Relâmpago</h3>
+        </div>
+        <span class="chip gold" id="duelBestChip">Recorde: 0</span>
+      </div>
+      <div id="duelSetup">
+        <div class="btn-row" id="duelLessonChips" style="margin-bottom:10px;flex-wrap:wrap;">
+          <button type="button" class="seg-btn active" data-duel-les="all">Todas</button>
+          ${(D.LESSONS || []).map((l) => `<button type="button" class="seg-btn" data-duel-les="${U.escapeHtml(l.id)}">L${U.escapeHtml(l.numero)}</button>`).join('')}
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnStartDuel">Iniciar Duelo</button>
+      </div>
+      <div id="duelPlay" class="hidden">
+        <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span id="duelLives" style="font-size:1.05rem;letter-spacing:2px;" aria-label="Vidas restantes">❤️❤️❤️</span>
+          <span class="chip teal" id="duelScoreChip">0 pts</span>
+          <span class="chip warn" id="duelTimerChip">15s</span>
+        </div>
+        <p id="duelQuestion" style="font-weight:700;margin-bottom:10px;line-height:1.4;"></p>
+        <div id="duelOpts" style="display:grid;gap:8px;"></div>
+        <div class="btn-row" style="margin-top:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-sm" id="btnStopDuel">Encerrar</button>
+        </div>
+      </div>
+      <div id="duelEnd" class="hidden">
+        <p id="duelEndText" style="font-weight:700;margin-bottom:10px;"></p>
+        <button type="button" class="btn btn-primary btn-sm" id="btnRestartDuel">Jogar novamente</button>
+      </div>
+    `;
+    jogoTab.appendChild(card);
+
+    U.$$('[data-duel-les]', card).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        duelLesson = btn.dataset.duelLes;
+        U.$$('[data-duel-les]', card).forEach((b) => b.classList.toggle('active', b === btn));
+        updateDuelBestChip();
+      });
+    });
+    U.$('#btnStartDuel', card)?.addEventListener('click', startDuel);
+    U.$('#btnStopDuel', card)?.addEventListener('click', () => endDuel(true));
+    U.$('#btnRestartDuel', card)?.addEventListener('click', startDuel);
+    updateDuelBestChip();
+  }
+
+  function updateDuelBestChip() {
+    const chip = U.$('#duelBestChip');
+    if (!chip) return;
+    const bests = getDuelBests();
+    const best = Number(bests[duelLesson]) || 0;
+    const label = duelLesson === 'all' ? 'Geral' : duelLesson.replace(/^licao-?0?/i, 'L');
+    chip.textContent = `Recorde (${label}): ${best}`;
+  }
+
+  function startDuel() {
+    stopDuelTimer();
+    const pool = (D.QUESTIONS || []).filter((q) => q.type !== 'MS' && (duelLesson === 'all' || q.ch === duelLesson));
+    if (!pool.length) {
+      U.toast('Sem questões rápidas para esta lição.');
+      return;
+    }
+    duelQueue = U.shuffle(pool.slice());
+    duelIdx = 0;
+    duelLives = 3;
+    duelScore = 0;
+    duelActive = true;
+    duelLocked = false;
+    U.$('#duelSetup')?.classList.add('hidden');
+    U.$('#duelEnd')?.classList.add('hidden');
+    U.$('#duelPlay')?.classList.remove('hidden');
+    renderDuelQuestion();
+  }
+
+  function renderDuelQuestion() {
+    stopDuelTimer();
+    if (!duelActive || duelLives <= 0) { endDuel(false); return; }
+    if (duelIdx >= duelQueue.length) {
+      duelQueue = U.shuffle(duelQueue.slice());
+      duelIdx = 0;
+    }
+    const q = duelQueue[duelIdx];
+    duelLocked = false;
+    duelTimeLeft = 15;
+
+    const livesEl = U.$('#duelLives');
+    if (livesEl) livesEl.textContent = '❤️'.repeat(Math.max(0, duelLives)) + '🖤'.repeat(Math.max(0, 3 - duelLives));
+    if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
+    const tChip = U.$('#duelTimerChip');
+    if (tChip) { tChip.textContent = `${duelTimeLeft}s`; tChip.className = 'chip warn'; }
+    if (U.$('#duelQuestion')) U.$('#duelQuestion').textContent = q.q;
+
+    const optsEl = U.$('#duelOpts');
+    if (optsEl) {
+      const idxs = q.opts.map((_, i) => i);
+      const order = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      optsEl.innerHTML = order.map((origIdx, dispIdx) => {
+        const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
+        return `<button type="button" class="opt-btn" data-dorig="${origIdx}"><span class="opt-key">${keyLbl}</span><span class="opt-text" style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`;
+      }).join('');
+      U.$$('[data-dorig]', optsEl).forEach((btn) => {
+        btn.addEventListener('click', () => answerDuel(q, Number(btn.dataset.dorig), btn));
+      });
+    }
+
+    duelTimerId = setInterval(() => {
+      if (!duelActive || duelLocked) return;
+      duelTimeLeft -= 1;
+      const el = U.$('#duelTimerChip');
+      if (el) {
+        el.textContent = `${duelTimeLeft}s`;
+        el.className = duelTimeLeft <= 5 ? 'chip bad' : 'chip warn';
+      }
+      if (duelTimeLeft <= 0) {
+        answerDuel(q, -1, null);
+      }
+    }, 1000);
+  }
+
+  function answerDuel(q, origIdx, clickedBtn) {
+    if (duelLocked || !duelActive) return;
+    duelLocked = true;
+    stopDuelTimer();
+    const ok = origIdx >= 0 && q.ans.includes(origIdx);
+    const optsEl = U.$('#duelOpts');
+    if (optsEl) {
+      U.$$('.opt-btn', optsEl).forEach((b) => {
+        b.disabled = true;
+        const o = Number(b.dataset.dorig);
+        if (q.ans.includes(o)) b.classList.add('correct');
+        else if (b === clickedBtn) b.classList.add('wrong');
+      });
+    }
+    recordAnswer(q, ok);
+    if (ok) {
+      duelScore += 1;
+      window.ALTAR_SFX?.play('correct');
+    } else {
+      duelLives -= 1;
+      window.ALTAR_SFX?.play('wrong');
+    }
+    if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
+    const livesEl = U.$('#duelLives');
+    if (livesEl) livesEl.textContent = '❤️'.repeat(Math.max(0, duelLives)) + '🖤'.repeat(Math.max(0, 3 - duelLives));
+
+    setTimeout(() => {
+      if (!duelActive) return;
+      if (duelLives <= 0) endDuel(false);
+      else { duelIdx += 1; renderDuelQuestion(); }
+    }, 750);
+  }
+
+  function endDuel(manual) {
+    stopDuelTimer();
+    duelActive = false;
+    const isNew = saveDuelBest(duelLesson, duelScore);
+    updateDuelBestChip();
+    U.$('#duelPlay')?.classList.add('hidden');
+    U.$('#duelSetup')?.classList.add('hidden');
+    U.$('#duelEnd')?.classList.remove('hidden');
+    const txt = U.$('#duelEndText');
+    if (txt) {
+      const prefix = manual ? 'Duelo encerrado.' : 'Fim de jogo — suas 3 vidas acabaram!';
+      txt.textContent = `${prefix} Você fez ${duelScore} ponto${duelScore === 1 ? '' : 's'}${isNew ? ' 🏆 Novo recorde!' : '.'}`;
+    }
+  }
 
   // ==================== JOGOS: PARES & CRONOLOGIA ====================
   function pausePairsTimer() {
@@ -3004,20 +3388,21 @@
   }
 
   function syncAllAfterStateReplace() {
-    stopExamTimer(); stopFreeTimer(); stopQuestionTimer(); pausePairsTimer();
+    stopExamTimer(); stopFreeTimer(); stopQuestionTimer(); pausePairsTimer(); stopDuelTimer();
     setRealExamMode(false);
-    exam = null; examEliminated = {}; lastExamResult = null;
+    exam = null; examEliminated = {}; lastExamResult = null; duelActive = false;
     mcAnsweredMap = {}; mcOptionOrder = {}; mcEliminated = {}; mcSessionTimes = [];
     mcPendingMS.clear();
     shortAnsweredSet.clear(); shortRevealedSet.clear(); shortAttempts = {};
-    practiceErrorsOnly = false; trapOnly = false; favOnly = false;
-    syncTrapButton(); syncFavFilterButton();
+    practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false;
+    syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
     state.prefs.theme = getValidTheme(state.prefs.theme);
     try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
     persist(); applyPrefs(); renderLessons();
     rebuildMcQueue(); rebuildShortQueue(); renderShort();
     rebuildFlashQueue(); renderFlash();
     initPairsRound(0); initChronoRound(0, true);
+    updateDuelBestChip();
     U.$('#examActive')?.classList.add('hidden');
     U.$('#examResult')?.classList.add('hidden');
     U.$('#examSetup')?.classList.remove('hidden');
@@ -3464,8 +3849,8 @@
       const errIds = Object.keys(state.errors);
       if (!errIds.length) { U.toast('Sem erros ativos!'); return; }
       errIds.forEach((id) => delete mcAnsweredMap[id]);
-      practiceErrorsOnly = true; trapOnly = false; favOnly = false;
-      syncTrapButton(); syncFavFilterButton();
+      practiceErrorsOnly = true; trapOnly = false; favOnly = false; guessOnly = false;
+      syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
       if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
       if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
       rebuildMcQueue(true);
@@ -3500,11 +3885,16 @@
     U.$('#btnResetAll')?.addEventListener('click', async () => {
       const ok = await confirmDialog({
         kicker: 'Atenção', title: 'Resetar todo o progresso?',
-        message: 'Isso apaga XP, lições lidas, favoritas, ofensiva, histórico de simulados e caderno de erros salvos neste aparelho. Essa ação não pode ser desfeita.',
+        message: 'Isso apaga XP, lições lidas, favoritas, chutes, anotações por lição, recordes do duelo, ofensiva, histórico de simulados e caderno de erros salvos neste aparelho. Essa ação não pode ser desfeita.',
         confirmLabel: 'Apagar tudo', cancelLabel: 'Manter dados', danger: true
       });
       if (!ok) return;
-      try { localStorage.removeItem('arena_do_altar_ep_done_v1'); } catch (_) { /* noop */ }
+      try {
+        localStorage.removeItem('arena_do_altar_ep_done_v1');
+        localStorage.removeItem(LESSON_NOTES_KEY);
+        localStorage.removeItem(GUESSES_KEY);
+        localStorage.removeItem(DUEL_BEST_KEY);
+      } catch (_) { /* noop */ }
       state = S.resetAll(); syncAllAfterStateReplace(); U.toast('Progresso reiniciado.');
     });
 
@@ -3567,12 +3957,14 @@
     renderAlerts();
     syncTrapButton();
     syncFavFilterButton();
+    ensureGuessFilterButton();
     rebuildMcQueue();
     rebuildShortQueue();
     rebuildFlashQueue();
     switchQuizMode('mc');
     initPairsRound(0);
     initChronoRound(0, true);
+    ensureDuelUI();
     updateFreeTimerDisplay();
     if (state.savedExam) U.$('#btnResumeExam')?.classList.remove('hidden');
     ensureExamCustomUI();
