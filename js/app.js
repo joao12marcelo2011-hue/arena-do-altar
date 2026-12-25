@@ -443,8 +443,12 @@
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
-    window.print();
-    setTimeout(cleanup, 2500);
+    // Aguarda o navegador renderizar a cola antes de abrir o diálogo de impressão
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        window.print();
+      }, 120);
+    });
   }
 
   function injectCheatSheetButtonInPlano() {
