@@ -179,7 +179,7 @@
       cristo: 'Por apontar tão diretamente para a cruz, alguns chamam Levítico de “Evangelho do Antigo Testamento”.'
     },
     {
-      id: 'fora-arraial',
+      id: 'fora-do-arraial',
       nome: 'Fora do Arraial (Expiação)',
       badge: 'Lv 4.12,29,35 • Fora da Cidade',
       desc: 'Na oferta pelo pecado (L02, item 2.4), a queima da oferta era feita fora do arraial (acampamento), evidenciando caráter expiatório, substitutivo e eficaz.',
