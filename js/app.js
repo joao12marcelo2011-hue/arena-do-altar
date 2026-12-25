@@ -1,9 +1,10 @@
 /* =====================================================================
- * Arena do Altar v2.4 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.4.1 — Controlador Principal (100% Offline-First)
  *  - Riscar / eliminar alternativas (× / desfazer) no Quiz e Simulado
- *  - Cronômetro por questão no Quiz
+ *  - Cronômetro por questão no Quiz (retoma ao voltar para a aba)
  *  - Botão "Explicar na IA" (copia prompt pronto p/ ChatGPT/Gemini)
  *  - Erros recuperados ("Volta por cima") persistido em state
+ *  - Respostas curtas contabilizadas em chapterStats
  *  - Tema unificado (dark, light, emerald, oled) via window.ALTAR_THEME
  *  - Ponte window.ALTAR_APP p/ extras-v23.js
  * ===================================================================== */
@@ -414,6 +415,26 @@
     U.toast(trapOnly ? 'Pegadinhas zeradas!' : 'Respostas zeradas!');
   }
 
+  function syncResetQueueButton() {
+    const nextBtn = U.$('#btnNextQ');
+    if (!nextBtn || !nextBtn.parentElement) return;
+    let btn = U.$('#btnResetMcQueue');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnResetMcQueue';
+      btn.className = 'btn btn-sm';
+      btn.style.marginLeft = 'auto';
+      btn.addEventListener('click', resetCurrentMcQueue);
+      nextBtn.parentElement.appendChild(btn);
+    }
+    const hasProgress = mcQueue.some((item) =>
+      Boolean(mcAnsweredMap[item.id]) || (mcEliminated[item.id] && mcEliminated[item.id].size > 0)
+    );
+    btn.textContent = trapOnly ? 'Zerar pegadinhas' : 'Zerar respostas';
+    btn.classList.toggle('hidden', !hasProgress);
+  }
+
   function formatQuizFlashFront(q) {
     if (!q) return '';
     if ((q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length) {
@@ -574,7 +595,12 @@
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'jogo') ensurePairsTimerRunning();
     else pausePairsTimer();
-    if (tabId !== 'quiz') stopQuestionTimer();
+    if (tabId === 'quiz' && currentQuizMode === 'mc' && mcQueue.length) {
+      const curQ = mcQueue[mcIdx];
+      if (curQ) startQuestionTimer(curQ.id, Boolean(mcAnsweredMap[curQ.id]));
+    } else {
+      stopQuestionTimer();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1283,25 +1309,6 @@
         fb.classList.add('hidden');
       }
     }
-    function syncResetQueueButton() {
-      const nextBtn = U.$('#btnNextQ');
-      if (!nextBtn || !nextBtn.parentElement) return;
-      let btn = U.$('#btnResetMcQueue');
-      if (!btn) {
-        btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'btnResetMcQueue';
-        btn.className = 'btn btn-sm';
-        btn.style.marginLeft = 'auto';
-        btn.addEventListener('click', resetCurrentMcQueue);
-        nextBtn.parentElement.appendChild(btn);
-      }
-      const hasProgress = mcQueue.some((item) =>
-        Boolean(mcAnsweredMap[item.id]) || (mcEliminated[item.id] && mcEliminated[item.id].size > 0)
-      );
-      btn.textContent = trapOnly ? 'Zerar pegadinhas' : 'Zerar respostas';
-      btn.classList.toggle('hidden', !hasProgress);
-    }
     syncResetQueueButton();
   }
 
@@ -1385,8 +1392,13 @@
       shortAnsweredSet.add(sid);
       state.totalAnswered += 1;
       state.goalDone += 1;
+      if (s.ch) {
+        if (!state.chapterStats[s.ch]) state.chapterStats[s.ch] = { answered: 0, correct: 0 };
+        state.chapterStats[s.ch].answered += 1;
+      }
       if (ok) {
         state.totalCorrect += 1;
+        if (s.ch) state.chapterStats[s.ch].correct += 1;
         state.streak += 1;
         state.bestStreak = Math.max(state.bestStreak, state.streak);
         if (!state.claimed.shortPaid.includes(sid)) {
@@ -1878,8 +1890,16 @@
         btn.addEventListener('click', () => {
           const orig = Number(btn.dataset.eelim);
           if (!examEliminated[q.id]) examEliminated[q.id] = new Set();
-          if (examEliminated[q.id].has(orig)) examEliminated[q.id].delete(orig);
-          else examEliminated[q.id].add(orig);
+          if (examEliminated[q.id].has(orig)) {
+            examEliminated[q.id].delete(orig);
+          } else {
+            examEliminated[q.id].add(orig);
+            if (Array.isArray(exam.answers[q.id]) && exam.answers[q.id].includes(orig)) {
+              exam.answers[q.id] = exam.answers[q.id].filter((x) => x !== orig);
+              state.savedExam = exam;
+              safeSave();
+            }
+          }
           renderExamQuestion();
         });
       });
