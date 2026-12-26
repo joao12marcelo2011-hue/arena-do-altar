@@ -19,7 +19,13 @@
 }
 .ex-hub-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 body.atlas-non-licoes #exHubBar,
-body.atlas-non-licoes #globalSearchWrap { display: none !important; }
+body.atlas-non-licoes #globalSearchWrap,
+body.atlas-non-licoes #globalSearchResults,
+body.atlas-non-licoes .duel-hero-card,
+body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) #exHubBar,
+body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) #globalSearchWrap,
+body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) #globalSearchResults,
+body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { display: none !important; }
 
 /* Só Pegadinhas & Só Favoritas */
 .ex-trap-btn.is-active {
@@ -328,4 +334,146 @@ body.atlas-non-licoes #globalSearchWrap { display: none !important; }
   display: block; width: 100%; max-width: 340px; height: auto;
   margin: 0 auto 12px; border-radius: var(--radius-md);
   border: 1px solid var(--border-gold); box-shadow: var(--shadow-md);
+}
+
+/* === PARTE 1 (v2.9.2): Compactação Mobile, Teclado & Visual dos Módulos === */
+
+/* Barra Treinos Rápidos mais enxuta no celular */
+@media (max-width: 639px) {
+  .ex-hub-bar {
+    padding: 9px 11px;
+    gap: 6px;
+  }
+  .ex-hub-label {
+    width: 100%;
+    margin-right: 0;
+  }
+  .ex-hub-actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .ex-hub-actions .btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+    justify-content: center;
+  }
+}
+
+/* Esconde a dock inferior no mobile quando o usuário está digitando (evita subir sobre o teclado) */
+@media (max-width: 919px) {
+  :is(#hnBottomNav, .hn-bottom-nav, .nav-dock) {
+    transition: transform 0.18s var(--ease), opacity 0.14s var(--ease);
+  }
+  body:has(input[type="search"]:focus, input[type="text"]:focus, textarea:focus) :is(#hnBottomNav, .hn-bottom-nav, .nav-dock) {
+    transform: translateY(115%);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Lições (01–04): alinha o rodapé de botões na base do card */
+#chaptersGrid .lesson-card > .btn-row:last-child {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* Altar & Ofertas: botões dos pinos 1–4 em grade 2×2 uniforme */
+#altarPinList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+#altarPinList > :is(button, .seg-btn) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: center;
+  line-height: 1.25;
+  font-size: 0.8rem;
+}
+#altarPinList > :is(button, .seg-btn).active {
+  box-shadow: inset 0 0 0 1px var(--border-gold), var(--surface-rim);
+}
+#atlas-altar .map-detail {
+  border-left: 3px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Selects de filtro em largura total no celular (Glossário & Textos/Áudio) */
+@media (max-width: 639px) {
+  #atlas-altar .table-wrap tr {
+    border-left: 3px solid var(--border-gold);
+    padding: 13px 14px;
+  }
+  #atlas-glossario .search-row > select,
+  #atlas-midia .search-row > select {
+    max-width: 100% !important;
+    width: 100%;
+  }
+}
+
+/* 6×4 Adoração (L02 Ouro × L04 Azul/Teal) */
+#worshipCompareGrid > * {
+  border-top: 3px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#worshipCompareGrid > *:nth-child(2) {
+  border-top-color: var(--teal);
+}
+#worshipCompareGrid :is(ul, ol) {
+  list-style: none;
+  padding-left: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#worshipCompareGrid li {
+  padding: 8px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+#worshipCompareGrid > *:nth-child(2) li {
+  border-left-color: var(--teal);
+}
+
+/* Tipologia, Manjares, Glossário e Alertas de Banca */
+#typologyGrid > * {
+  border-left: 3px solid var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#manjaresGrid > * {
+  border-top: 2px solid var(--border-gold);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
+#glossaryGrid > * {
+  border-left: 3px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+}
+#alertsGrid > * {
+  border-left: 3px solid var(--warn);
+  background: linear-gradient(155deg, var(--warn-bg), transparent 52%), var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
