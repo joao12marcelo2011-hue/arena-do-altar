@@ -303,6 +303,10 @@
   /* ==================== DUELO RELÂMPAGO & SESSÃO 5 MIN (UNIFICADO) ==================== */
   function startUnifiedDuel() {
     hideToast();
+    if (window.ALTAR_APP && typeof window.ALTAR_APP.openDuelDirect === 'function') {
+      window.ALTAR_APP.openDuelDirect();
+      return;
+    }
     if (window.ALTAR_EXTRAS && typeof window.ALTAR_EXTRAS.openDuel === 'function') {
       window.ALTAR_EXTRAS.openDuel();
       return;
@@ -450,7 +454,7 @@
 
   function getAppVersionLabel() {
     const v = window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.version;
-    return v ? `v${v}` : 'v2.6';
+    return v ? `v${v}` : 'v2.8';
   }
   function syncVersionLabels() {
     const ver = getAppVersionLabel();
