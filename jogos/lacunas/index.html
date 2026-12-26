@@ -6,126 +6,801 @@
   <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Completar Lacunas — Arena do Altar</title>
   <style>
-    :root{
-      --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-display: "Fraunces", "Newsreader", "Georgia", serif;
+      --bg: #080E1B;
+      --bg-glow-1: rgba(201, 162, 63, 0.085);
+      --bg-glow-2: rgba(90, 140, 220, 0.11);
+      --header-bg: rgba(8, 14, 27, 0.88);
+      --surface: #101B30;
+      --surface-2: #16243E;
+      --surface-3: #1E2F4F;
+      --surface-hover: #24385D;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      --border: rgba(148, 175, 224, 0.14);
+      --border-strong: rgba(148, 175, 224, 0.25);
+      --border-gold: rgba(232, 201, 106, 0.44);
+      --text: #F2F4F8;
+      --text-soft: #CBD5E6;
+      --muted: #96A7C5;
+      --gold: #C9A23F;
+      --gold-bright: #E8C96A;
+      --gold-btn-1: #C9A23F;
+      --gold-btn-2: #E6C462;
+      --gold-ink: #141004;
+      --gold-bg: rgba(201, 162, 63, 0.11);
+      --gold-bg-strong: rgba(201, 162, 63, 0.20);
+      --gold-ring: rgba(232, 201, 106, 0.30);
+      --teal: #7AB8F5;
+      --teal-bg: rgba(122, 184, 245, 0.14);
+      --teal-border: rgba(122, 184, 245, 0.36);
+      --ok: #4AD295;
+      --ok-ink: #062116;
+      --ok-bg: rgba(74, 210, 149, 0.14);
+      --ok-border: rgba(74, 210, 149, 0.42);
+      --bad: #F28080;
+      --bad-ink: #2C0909;
+      --bad-bg: rgba(242, 128, 128, 0.13);
+      --bad-border: rgba(242, 128, 128, 0.44);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.26);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.36);
+      --shadow-gold: 0 6px 18px rgba(201, 162, 63, 0.24);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    [data-theme="light"]{
-      --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #F5EFE3;
+      --bg-glow-1: rgba(166, 126, 22, 0.09);
+      --bg-glow-2: rgba(20, 35, 63, 0.05);
+      --header-bg: rgba(245, 239, 227, 0.90);
+      --surface: #FFFDF8;
+      --surface-2: #EFE7D6;
+      --surface-3: #E5D9C2;
+      --surface-hover: #DDD0B4;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.80);
+      --border: rgba(20, 35, 63, 0.14);
+      --border-strong: rgba(20, 35, 63, 0.24);
+      --border-gold: rgba(166, 126, 22, 0.48);
+      --text: #14233F;
+      --text-soft: #2A3B59;
+      --muted: #4C5A73;
+      --gold: #A67E16;
+      --gold-bright: #7A5A0A;
+      --gold-btn-1: #7A5A0A;
+      --gold-btn-2: #9C7614;
+      --gold-ink: #FFFDF8;
+      --gold-bg: rgba(166, 126, 22, 0.10);
+      --gold-bg-strong: rgba(166, 126, 22, 0.18);
+      --gold-ring: rgba(166, 126, 22, 0.26);
+      --teal: #1D4B8F;
+      --teal-bg: rgba(29, 75, 143, 0.11);
+      --teal-border: rgba(29, 75, 143, 0.32);
+      --ok: #136844;
+      --ok-ink: #FFFDF8;
+      --ok-bg: rgba(19, 104, 68, 0.11);
+      --ok-border: rgba(19, 104, 68, 0.38);
+      --bad: #A42626;
+      --bad-ink: #FFFDF8;
+      --bad-bg: rgba(164, 38, 38, 0.09);
+      --bad-border: rgba(164, 38, 38, 0.38);
+      --shadow-sm: 0 2px 8px rgba(20, 35, 63, 0.06);
+      --shadow-md: 0 12px 28px rgba(20, 35, 63, 0.11);
+      --shadow-gold: 0 6px 18px rgba(122, 90, 10, 0.20);
     }
-    [data-theme="emerald"]{
-      --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
-      --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
+    [data-theme="emerald"] {
+      color-scheme: dark;
+      --bg: #07120F;
+      --bg-glow-1: rgba(203, 162, 67, 0.06);
+      --bg-glow-2: rgba(70, 175, 140, 0.10);
+      --header-bg: rgba(7, 18, 15, 0.88);
+      --surface: #0F231D;
+      --surface-2: #152E26;
+      --surface-3: #1D3B31;
+      --surface-hover: #24483C;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --border: rgba(168, 204, 188, 0.14);
+      --border-strong: rgba(168, 204, 188, 0.25);
+      --border-gold: rgba(232, 201, 112, 0.40);
+      --text: #F0F5F2;
+      --text-soft: #C7DAD1;
+      --muted: #90AEA1;
+      --gold: #CBA243;
+      --gold-bright: #E8C970;
+      --gold-btn-1: #CBA243;
+      --gold-btn-2: #E6C466;
+      --gold-ink: #171205;
+      --gold-bg: rgba(203, 162, 67, 0.11);
+      --gold-bg-strong: rgba(203, 162, 67, 0.19);
+      --gold-ring: rgba(232, 201, 112, 0.28);
+      --teal: #6CC4B0;
+      --teal-bg: rgba(108, 196, 176, 0.13);
+      --teal-border: rgba(108, 196, 176, 0.34);
+      --ok: #55D399;
+      --ok-ink: #072015;
+      --ok-bg: rgba(85, 211, 153, 0.13);
+      --ok-border: rgba(85, 211, 153, 0.40);
+      --bad: #F28B82;
+      --bad-ink: #2B0909;
+      --bad-bg: rgba(242, 139, 130, 0.12);
+      --bad-border: rgba(242, 139, 130, 0.42);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.40);
+      --shadow-gold: 0 6px 18px rgba(203, 162, 67, 0.22);
     }
-    [data-theme="oled"]{
-      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
+    [data-theme="oled"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --bg-glow-1: rgba(247, 199, 102, 0.06);
+      --bg-glow-2: rgba(255, 255, 255, 0.03);
+      --header-bg: rgba(0, 0, 0, 0.90);
+      --surface: #121318;
+      --surface-2: #1A1D24;
+      --surface-3: #242832;
+      --surface-hover: #2E3340;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
+      --border-strong: rgba(255, 255, 255, 0.29);
+      --border-gold: rgba(247, 199, 102, 0.50);
+      --text: #F7F7FA;
+      --text-soft: #D3D7E0;
+      --muted: #A6ADBA;
+      --gold: #DFA32E;
+      --gold-bright: #F7C766;
+      --gold-btn-1: #DFA32E;
+      --gold-btn-2: #F5C05A;
+      --gold-ink: #140D02;
+      --gold-bg: rgba(247, 199, 102, 0.12);
+      --gold-bg-strong: rgba(247, 199, 102, 0.21);
+      --gold-ring: rgba(247, 199, 102, 0.34);
+      --teal: #7CB9E8;
+      --teal-bg: rgba(124, 185, 232, 0.14);
+      --teal-border: rgba(124, 185, 232, 0.38);
+      --ok: #55DA9E;
+      --ok-ink: #051F14;
+      --ok-bg: rgba(85, 218, 158, 0.14);
+      --ok-border: rgba(85, 218, 158, 0.46);
+      --bad: #FF8C8C;
+      --bad-ink: #2B0909;
+      --bad-bg: rgba(255, 140, 140, 0.14);
+      --bad-border: rgba(255, 140, 140, 0.46);
+      --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04);
+      --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.78);
+      --shadow-gold: 0 6px 20px rgba(223, 163, 46, 0.28);
     }
-    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
-    .wrap{max-width:680px;margin:0 auto;padding:14px 16px 32px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
-    h1{margin:0;font-size:1.05rem}
-    .chip{font-size:.75rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--teal);border:1px solid var(--border)}
-    .track{height:7px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:12px 0 10px}
-    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .25s ease}
-    .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-    .filters::-webkit-scrollbar{display:none}
-    .seg{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:6px 11px;border-radius:999px;font-size:.76rem;font-weight:700;cursor:pointer}
-    .seg.active{background:var(--gold);color:#080E1B;border-color:var(--gold)}
-    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
-    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 6px;text-align:center}
-    .kpi span{display:block;font-size:.66rem;color:var(--muted);text-transform:uppercase;font-weight:700}
-    .kpi strong{font-size:1.1rem}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-top:8px}
-    .meta{font-size:.74rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-    .phrase{font-size:1.14rem;line-height:1.6;font-weight:700;margin:12px 0 18px}
-    .blank{display:inline-block;min-width:92px;padding:1px 10px;margin:0 2px;border-bottom:2.5px dashed var(--teal);color:var(--teal);text-align:center}
-    .bank{display:grid;gap:9px}
-    .opt{width:100%;text-align:center;padding:13px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.95rem;font-weight:800;cursor:pointer}
-    .opt.ok{border-color:var(--ok);background:rgba(74,222,128,.2)}
-    .opt.bad{border-color:var(--bad);background:rgba(248,113,113,.2)}
-    .hint-btn{margin-top:12px;background:none;border:1px dashed var(--border);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.78rem;font-weight:700;cursor:pointer}
-    .hint{margin-top:8px;font-size:.83rem;color:var(--gold);padding:8px 10px;border-radius:10px;background:var(--surface-2)}
-    .fb{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:.88rem;line-height:1.45}
-    .fb.ok{border-color:var(--ok)}.fb.bad{border-color:var(--bad)}
-    .btn-row{display:grid;gap:8px;margin-top:12px}
-    .next{width:100%;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-weight:800;font-size:.94rem;cursor:pointer}
-    .ghost{width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:700;font-size:.88rem;cursor:pointer}
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: var(--text);
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 84% 40% at 14% 0%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(ellipse 68% 36% at 92% 6%, var(--bg-glow-2), transparent 56%);
+      background-repeat: no-repeat;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+    :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+    button { font: inherit; }
+
+    /* Topbar translúcida */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+    .topbar-inner {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      text-decoration: none;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 0.83rem;
+      font-weight: 700;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .back:hover { background: var(--surface-2); border-color: var(--border-gold); color: var(--text); }
+    .back:active { transform: scale(0.95); }
+    .title-group { min-width: 0; text-align: center; flex: 1; }
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1rem, 3.8vw, 1.18rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .subtitle {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 1px;
+    }
+    .chip {
+      flex-shrink: 0;
+      font-size: 0.77rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--teal-bg);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+      white-space: nowrap;
+    }
+
+    .wrap {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Progresso */
+    .prog-box { display: flex; flex-direction: column; gap: 6px; }
+    .prog-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .prog-meta strong { color: var(--gold-bright); }
+    .track {
+      height: 8px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+    .fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--gold-bright));
+      transition: width 0.34s var(--ease);
+    }
+
+    /* Filtros */
+    .filters {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 1px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .seg {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-soft);
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .seg:hover:not(.active) { background: var(--surface-2); border-color: var(--border-gold); }
+    .seg:active { transform: scale(0.96); }
+    .seg.active {
+      background: linear-gradient(135deg, var(--gold-bg-strong), var(--gold-bg));
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14), var(--surface-rim);
+    }
+    .seg-n {
+      font-size: 0.69rem;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--muted);
+    }
+    .seg.active .seg-n {
+      background: var(--gold-bg-strong);
+      color: var(--gold-bright);
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kpi {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
+        var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 10px 6px;
+      text-align: center;
+      box-shadow: var(--shadow-sm), var(--surface-rim);
+    }
+    .kpi span {
+      display: block;
+      font-size: 0.64rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 800;
+    }
+    .kpi strong {
+      display: block;
+      margin-top: 2px;
+      font-size: clamp(1.06rem, 3.8vw, 1.24rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Card principal */
+    .card {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 84% 58% at 96% 0%, var(--gold-bg), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%),
+        var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-md), var(--surface-rim);
+      animation: cardIn 0.24s var(--ease) both;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--gold), var(--teal), var(--gold-bright));
+    }
+    @keyframes cardIn {
+      from { opacity: 0.35; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--gold-bg);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+    }
+    .pos-badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Frase com lacuna em destaque */
+    .phrase-box {
+      margin: 16px 0 18px;
+      padding: 16px;
+      border-radius: 15px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+    .phrase {
+      margin: 0;
+      font-size: clamp(1.06rem, 3.8vw, 1.22rem);
+      line-height: 1.72;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .blank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      padding: 1px 11px;
+      margin: 0 3px;
+      border-radius: 9px;
+      background: var(--teal-bg);
+      border: 1.5px dashed var(--teal-border);
+      color: var(--teal);
+      font-weight: 800;
+      vertical-align: baseline;
+      transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+    }
+    .blank.is-ok {
+      border-style: solid;
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+    .blank.is-bad {
+      border-style: solid;
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad);
+    }
+
+    /* Opções */
+    .bank {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    @media (min-width: 460px) {
+      .bank { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .opt {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 13px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border-strong);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
+        var(--surface-2);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: transform 0.12s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), opacity 0.16s var(--ease);
+    }
+    .opt:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-gold);
+      transform: translateY(-1px);
+    }
+    .opt:active:not(:disabled) { transform: scale(0.98); }
+    .opt:disabled { cursor: default; }
+    .opt-key {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--surface-3);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .opt-lbl {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .opt.ok {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok);
+      box-shadow: 0 0 0 1px var(--ok-border);
+    }
+    .opt.ok .opt-key {
+      background: var(--ok);
+      color: var(--ok-ink);
+      border-color: transparent;
+    }
+    .opt.bad {
+      border-color: var(--bad-border);
+      background: var(--bad-bg);
+      color: var(--bad);
+      box-shadow: 0 0 0 1px var(--bad-border);
+    }
+    .opt.bad .opt-key {
+      background: var(--bad);
+      color: var(--bad-ink);
+      border-color: transparent;
+    }
+    .opt.dim { opacity: 0.45; }
+
+    /* Dica */
+    .hint-wrap {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .hint-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border-gold);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s var(--ease), border-style 0.16s var(--ease);
+    }
+    .hint-btn:hover { background: var(--gold-bg); border-style: solid; }
+    .hint {
+      width: 100%;
+      margin: 0;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--gold-bg);
+      border: 1px solid var(--border-gold);
+      color: var(--text-soft);
+      font-size: 0.84rem;
+      line-height: 1.48;
+      animation: cardIn 0.2s var(--ease) both;
+    }
+    .hint strong { color: var(--gold-bright); }
+
+    /* Feedback e botões */
+    .fb {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-soft);
+      animation: cardIn 0.2s var(--ease) both;
+    }
+    .fb.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .fb.bad { background: var(--bad-bg); border-color: var(--bad-border); }
+    .fb-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .fb.ok .fb-title { color: var(--ok); }
+    .fb.bad .fb-title { color: var(--bad); }
+
+    .btn-row { display: grid; gap: 9px; margin-top: 14px; }
+    .next {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold-btn-1), var(--gold-btn-2));
+      color: var(--gold-ink);
+      font-weight: 800;
+      font-size: 0.94rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-gold), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: transform 0.1s var(--ease), filter 0.16s var(--ease);
+    }
+    .next:hover { filter: brightness(1.06); }
+    .next:active { transform: scale(0.98); }
+    .ghost {
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .ghost:hover { background: var(--surface-hover); border-color: var(--border-gold); }
+
+    /* Tela final */
+    .end-card { text-align: center; padding: 26px 20px; }
+    .score-big {
+      margin: 10px 0 4px;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 9vw, 3.1rem);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--gold-bright);
+    }
+    .record-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 4px 0 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+    .end-sub { margin: 4px 0 12px; color: var(--muted); font-size: 0.92rem; }
+    .miss-list {
+      text-align: left;
+      margin-top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .miss-item {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--bad);
+      font-size: 0.84rem;
+      line-height: 1.48;
+      color: var(--text-soft);
+    }
+    .miss-item strong { color: var(--text); }
+    .miss-ans { color: var(--ok); font-weight: 800; }
+
+    .kbd-hint {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    @media (max-width: 640px) { .kbd-hint { display: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="back" href="../../index.html">← App</a>
-      <h1>Completar Lacunas</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back" href="../../index.html" aria-label="Voltar ao app principal">
+        <span aria-hidden="true">←</span> App
+      </a>
+      <div class="title-group">
+        <h1>Completar Lacunas</h1>
+        <span class="subtitle">Arena do Altar · 12 lacunas</span>
+      </div>
       <span class="chip" id="progChip">1/12</span>
-    </header>
-    <div class="track"><div class="fill" id="progFill"></div></div>
-    <div class="filters" id="filters"></div>
-    <div class="kpis">
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="prog-box">
+      <div class="prog-meta">
+        <span>Progresso da rodada</span>
+        <strong id="progPct">0%</strong>
+      </div>
+      <div class="track" aria-hidden="true"><div class="fill" id="progFill"></div></div>
+    </div>
+
+    <nav class="filters" id="filters" aria-label="Filtrar por lição"></nav>
+
+    <section class="kpis" aria-label="Placar da rodada">
       <div class="kpi"><span>Acertos</span><strong id="kOk" style="color:var(--ok)">0</strong></div>
       <div class="kpi"><span>Erros</span><strong id="kBad" style="color:var(--bad)">0</strong></div>
       <div class="kpi"><span>Combo</span><strong id="kCombo" style="color:var(--teal)">0</strong></div>
-      <div class="kpi"><span>Recorde</span><strong id="kBest" style="color:var(--gold)">0%</strong></div>
-    </div>
+      <div class="kpi"><span>Recorde</span><strong id="kBest" style="color:var(--gold-bright)">0%</strong></div>
+    </section>
+
     <main id="app"></main>
+    <p class="kbd-hint">Atalhos: teclas 1–4 para responder · H para dica · Enter para avançar</p>
   </div>
+
   <script>
     (() => {
-      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
-      try {
-        const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
-        const t = st?.prefs?.theme;
-        if (t && META_COLORS[t]) {
-          document.documentElement.setAttribute('data-theme', t);
-          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
-        }
-      } catch (_) {}
+      const META_COLORS = { dark: '#080E1B', light: '#F5EFE3', emerald: '#07120F', oled: '#000000' };
+      const applyTheme = () => {
+        try {
+          const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
+          const t = st?.prefs?.theme;
+          if (t && META_COLORS[t]) {
+            document.documentElement.setAttribute('data-theme', t);
+            document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+          }
+        } catch (_) {}
+      };
+      applyTheme();
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'arena_do_altar_v1') applyTheme();
+      });
 
       const BEST_KEY = 'arena_do_altar_lacunas_best_v1';
       const ALL = [
-        { l:'L01', ref:'L01 • Hebraico', t:'O título hebraico de Levítico é ______, que significa “E chamou”.', a:'Wayyiqra', o:['Wayyiqra','Bereshit','Shemot','Maleachy'], h:'Começa com W.' },
-        { l:'L01', ref:'L01 • Autoria', t:'A expressão “Disse o Senhor a Moisés” aparece ______ vezes em Levítico.', a:'56', o:['56','73','40','27'], h:'Número que confirma a autoria mosaica.' },
-        { l:'L01', ref:'L01 • Santidade', t:'A palavra “santo” aparece ______ vezes em Levítico, em 5 esferas.', a:'73', o:['73','56','12','44'], h:'Mais de setenta ocorrências.' },
-        { l:'L02', ref:'L02 • Oferta Pacífica', t:'O termo hebraico para a oferta pacífica é ______, ligado à ideia de paz.', a:'shelami', o:['shelami','massa','porneia','Olah'], h:'Relacionado à raiz shalom.' },
-        { l:'L02', ref:'L02 • Holocausto', t:'A oferta queimada totalmente no altar é chamada em hebraico de ______.', a:'Olah', o:['Olah','shelami','Wayyiqra','Maleachy'], h:'Significa “o que sobe”.' },
-        { l:'L02', ref:'L02 • Aves', t:'As aves em Lv 5.7 tipificam a inocência e a ______ de Cristo.', a:'pobreza', o:['pobreza','realeza','justiça','ira'], h:'Veja 2Co 8.9 e Lc 9.58.' },
-        { l:'L03', ref:'L03 • Nome', t:'O nome completo ______ significa “mensageiro de Jeová”.', a:'Malakhyah', o:['Malakhyah','Maleachy','massa','Elissen'], h:'Forma teofórica com “yah”.' },
-        { l:'L03', ref:'L03 • Oráculo', t:'A palavra hebraica ______ em Ml 1.1 significa “peso, sentença pesada, oráculo”.', a:'massa', o:['massa','shelami','Olah','porneia'], h:'Cinco letras, começa com m.' },
-        { l:'L03', ref:'L03 • Família', t:'A exceção bíblica mencionada em Mt 5.32 e 19.9 é ______.', a:'porneia', o:['porneia','massa','anátema','Vulgata'], h:'Termo grego.' },
-        { l:'L04', ref:'L04 • Verdades (Lopes)', t:'Segundo Lopes (2026), o culto “é bíblico ou é ______”.', a:'anátema', o:['anátema','massa','ritual','porneia'], h:'Expressão forte de rejeição.' },
-        { l:'L04', ref:'L04 • Adoração', t:'As 4 marcas são: Sincera, Teocêntrica, Cristocêntrica e ______.', a:'Ultracircunstancial', o:['Ultracircunstancial','Cerimonial','Opcional','Sacerdotal'], h:'Não depende das circunstâncias.' },
-        { l:'L04', ref:'L04 • Bibliografia', t:'Em “Bruce, 2010, p. ______”, o número final indica a página, não o ano.', a:'2026', o:['2026','2007','2004','1997'], h:'Parece o ano atual.' }
+        { l: 'L01', ref: 'L01 • Hebraico', t: 'O título hebraico de Levítico é ______, que significa “E chamou”.', a: 'Wayyiqra', o: ['Wayyiqra', 'Bereshit', 'Shemot', 'Maleachy'], h: 'Começa com W.' },
+        { l: 'L01', ref: 'L01 • Autoria', t: 'A expressão “Disse o Senhor a Moisés” aparece ______ vezes em Levítico.', a: '56', o: ['56', '73', '40', '27'], h: 'Número que confirma a autoria mosaica.' },
+        { l: 'L01', ref: 'L01 • Santidade', t: 'A palavra “santo” aparece ______ vezes em Levítico, em 5 esferas.', a: '73', o: ['73', '56', '12', '44'], h: 'Mais de setenta ocorrências.' },
+        { l: 'L02', ref: 'L02 • Oferta Pacífica', t: 'O termo hebraico para a oferta pacífica é ______, ligado à ideia de paz.', a: 'shelami', o: ['shelami', 'massa', 'porneia', 'Olah'], h: 'Relacionado à raiz shalom.' },
+        { l: 'L02', ref: 'L02 • Holocausto', t: 'A oferta queimada totalmente no altar é chamada em hebraico de ______.', a: 'Olah', o: ['Olah', 'shelami', 'Wayyiqra', 'Maleachy'], h: 'Significa “o que sobe”.' },
+        { l: 'L02', ref: 'L02 • Aves', t: 'As aves em Lv 5.7 tipificam a inocência e a ______ de Cristo.', a: 'pobreza', o: ['pobreza', 'realeza', 'justiça', 'ira'], h: 'Veja 2Co 8.9 e Lc 9.58.' },
+        { l: 'L03', ref: 'L03 • Nome', t: 'O nome completo ______ significa “mensageiro de Jeová”.', a: 'Malakhyah', o: ['Malakhyah', 'Maleachy', 'massa', 'Elissen'], h: 'Forma teofórica com “yah”.' },
+        { l: 'L03', ref: 'L03 • Oráculo', t: 'A palavra hebraica ______ em Ml 1.1 significa “peso, sentença pesada, oráculo”.', a: 'massa', o: ['massa', 'shelami', 'Olah', 'porneia'], h: 'Cinco letras, começa com m.' },
+        { l: 'L03', ref: 'L03 • Família', t: 'A exceção bíblica mencionada em Mt 5.32 e 19.9 é ______.', a: 'porneia', o: ['porneia', 'massa', 'anátema', 'Vulgata'], h: 'Termo grego.' },
+        { l: 'L04', ref: 'L04 • Verdades (Lopes)', t: 'Segundo Lopes (2026), o culto “é bíblico ou é ______”.', a: 'anátema', o: ['anátema', 'massa', 'ritual', 'porneia'], h: 'Expressão forte de rejeição.' },
+        { l: 'L04', ref: 'L04 • Adoração', t: 'As 4 marcas são: Sincera, Teocêntrica, Cristocêntrica e ______.', a: 'Ultracircunstancial', o: ['Ultracircunstancial', 'Cerimonial', 'Opcional', 'Sacerdotal'], h: 'Não depende das circunstâncias.' },
+        { l: 'L04', ref: 'L04 • Bibliografia', t: 'Em “Bruce, 2010, p. ______”, o número final indica a página, não o ano.', a: '2026', o: ['2026', '2007', '2004', '1997'], h: 'Parece o ano atual.' }
       ];
 
       const FILTERS = ['Todas', 'L01', 'L02', 'L03', 'L04'];
-      let lesson = 'Todas', list = [], misses = [], i = 0, ok = 0, bad = 0, combo = 0, locked = false, hintOpen = false;
+      const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      let lesson = 'Todas', list = [], misses = [], i = 0, ok = 0, bad = 0, combo = 0, locked = false, hintOpen = false, isReviewRun = false;
 
       function start(customList) {
-        const src = customList || ALL.filter(it => lesson === 'Todas' || it.l === lesson);
+        isReviewRun = Array.isArray(customList) && customList.length > 0;
+        const src = isReviewRun ? customList : ALL.filter((it) => lesson === 'Todas' || it.l === lesson);
         list = [...src].sort(() => Math.random() - 0.5);
         misses = []; i = 0; ok = 0; bad = 0; combo = 0; locked = false; hintOpen = false;
         render();
       }
 
       function renderFilters() {
-        document.getElementById('filters').innerHTML = FILTERS.map(f =>
-          `<button type="button" class="seg${f === lesson ? ' active' : ''}" data-l="${f}">${f}</button>`
-        ).join('');
-        document.querySelectorAll('[data-l]').forEach(b => {
+        document.getElementById('filters').innerHTML = FILTERS.map((f) => {
+          const cnt = f === 'Todas' ? ALL.length : ALL.filter((it) => it.l === f).length;
+          return `<button type="button" class="seg${f === lesson ? ' active' : ''}" data-l="${f}">${f} <span class="seg-n">${cnt}</span></button>`;
+        }).join('');
+        document.querySelectorAll('[data-l]').forEach((b) => {
           b.onclick = () => { lesson = b.dataset.l; start(); };
         });
       }
 
       const updateKpis = () => {
-        document.getElementById('kOk').textContent = ok;
-        document.getElementById('kBad').textContent = bad;
-        document.getElementById('kCombo').textContent = combo;
+        document.getElementById('kOk').textContent = String(ok);
+        document.getElementById('kBad').textContent = String(bad);
+        document.getElementById('kCombo').textContent = String(combo);
+        const pct = list.length ? Math.round((Math.min(i, list.length) / list.length) * 100) : 0;
         document.getElementById('progChip').textContent = `${Math.min(i + 1, list.length)}/${list.length}`;
-        document.getElementById('progFill').style.width = `${list.length ? Math.round((i / list.length) * 100) : 0}%`;
+        document.getElementById('progPct').textContent = `${pct}%`;
+        document.getElementById('progFill').style.width = `${pct}%`;
         document.getElementById('kBest').textContent = `${Number(localStorage.getItem(BEST_KEY) || 0)}%`;
       };
 
@@ -133,67 +808,128 @@
         renderFilters();
         updateKpis();
         const app = document.getElementById('app');
+
         if (i >= list.length) {
           document.getElementById('progFill').style.width = '100%';
+          document.getElementById('progPct').textContent = '100%';
           const pct = list.length ? Math.round((ok / list.length) * 100) : 0;
-          if (lesson === 'Todas') {
+          let isNewBest = false;
+          if (lesson === 'Todas' && !isReviewRun) {
             const prev = Number(localStorage.getItem(BEST_KEY) || 0);
-            if (pct > prev) { try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {} }
+            if (pct > prev) {
+              try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {}
+              isNewBest = true;
+            }
           }
           updateKpis();
-          app.innerHTML = `<div class="card" style="text-align:center">
-            <span class="meta">Rodada concluída • ${lesson}</span>
-            <h2 style="font-size:2.3rem;margin:8px 0">${pct}%</h2>
-            <p style="color:var(--muted)">Você preencheu ${ok} de ${list.length} lacunas corretamente.</p>
+
+          const missHtml = misses.length
+            ? `<div class="miss-list">${misses.map((m) =>
+              `<div class="miss-item"><strong>${esc(m.ref)}</strong><br>${esc(m.t).replace('______', `<span class="miss-ans">${esc(m.a)}</span>`)}</div>`
+            ).join('')}</div>`
+            : `<p style="color:var(--ok);font-weight:800;margin:8px 0 0">Rodada perfeita! Todas as lacunas corretas.</p>`;
+
+          app.innerHTML = `<section class="card end-card">
+            <span class="meta">Rodada concluída • ${isReviewRun ? 'Revisão de erros' : lesson}</span>
+            <h2 class="score-big">${pct}%</h2>
+            ${isNewBest ? `<div class="record-pill">★ Novo recorde geral</div>` : ''}
+            <p class="end-sub">Você preencheu ${ok} de ${list.length} lacunas corretamente.</p>
+            ${missHtml}
             <div class="btn-row">
               ${misses.length ? `<button class="next" id="btnRetryMiss" type="button">Revisar só os ${misses.length} erros</button>` : ''}
               <button class="${misses.length ? 'ghost' : 'next'}" id="btnAgain" type="button">Jogar novamente</button>
             </div>
-          </div>`;
+          </section>`;
           document.getElementById('btnAgain').onclick = () => start();
           document.getElementById('btnRetryMiss')?.addEventListener('click', () => start(misses));
           return;
         }
+
         const cur = list[i];
         const opts = [...cur.o].sort(() => Math.random() - 0.5);
-        const textHtml = cur.t.replace('______', `<span class="blank" id="blankSlot">?</span>`);
+        const textHtml = esc(cur.t).replace('______', `<span class="blank" id="blankSlot">?</span>`);
+
         app.innerHTML = `
           <article class="card">
-            <span class="meta">${cur.ref}</span>
-            <p class="phrase">${textHtml}</p>
-            <div class="bank">${opts.map(o => `<button class="opt" type="button" data-o="${o}">${o}</button>`).join('')}</div>
-            <button type="button" class="hint-btn" id="btnHint">${hintOpen ? 'Ocultar dica' : '💡 Ver dica'}</button>
-            <div id="hintBox">${hintOpen ? `<p class="hint">${cur.h}</p>` : ''}</div>
+            <div class="card-top">
+              <span class="meta">${esc(cur.ref)}</span>
+              <span class="pos-badge">Questão ${i + 1} de ${list.length}</span>
+            </div>
+            <div class="phrase-box">
+              <p class="phrase">${textHtml}</p>
+            </div>
+            <div class="bank">${opts.map((o, idx) =>
+              `<button class="opt" type="button" data-o="${esc(o)}"><span class="opt-key">${idx + 1}</span><span class="opt-lbl">${esc(o)}</span></button>`
+            ).join('')}</div>
+            <div class="hint-wrap">
+              <button type="button" class="hint-btn" id="btnHint" aria-expanded="${hintOpen}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.3h6c0-1 .3-1.8 1-2.3A7 7 0 0 0 12 2Z"/>
+                </svg>
+                <span>${hintOpen ? 'Ocultar dica' : 'Ver dica'}</span>
+              </button>
+              <div id="hintBox" style="width:100%">${hintOpen ? `<p class="hint"><strong>Dica:</strong> ${esc(cur.h)}</p>` : ''}</div>
+            </div>
             <div id="fb"></div>
           </article>`;
-        document.getElementById('btnHint').onclick = () => {
+
+        const toggleHint = () => {
           hintOpen = !hintOpen;
-          document.getElementById('hintBox').innerHTML = hintOpen ? `<p class="hint">${cur.h}</p>` : '';
-          document.getElementById('btnHint').textContent = hintOpen ? 'Ocultar dica' : '💡 Ver dica';
+          document.getElementById('hintBox').innerHTML = hintOpen ? `<p class="hint"><strong>Dica:</strong> ${esc(cur.h)}</p>` : '';
+          const hb = document.getElementById('btnHint');
+          hb.setAttribute('aria-expanded', String(hintOpen));
+          hb.querySelector('span').textContent = hintOpen ? 'Ocultar dica' : 'Ver dica';
         };
-        app.querySelectorAll('.opt').forEach(btn => {
+        document.getElementById('btnHint').onclick = toggleHint;
+
+        app.querySelectorAll('.opt').forEach((btn) => {
           btn.onclick = () => {
             if (locked) return;
             locked = true;
             const pick = btn.dataset.o;
             const right = pick === cur.a;
             if (right) { ok++; combo++; } else { bad++; combo = 0; misses.push(cur); }
+
             const slot = document.getElementById('blankSlot');
             slot.textContent = cur.a;
-            slot.style.color = right ? 'var(--ok)' : 'var(--bad)';
-            app.querySelectorAll('.opt').forEach(b => {
+            slot.classList.add(right ? 'is-ok' : 'is-bad');
+
+            app.querySelectorAll('.opt').forEach((b) => {
               b.disabled = true;
               if (b.dataset.o === cur.a) b.classList.add('ok');
               else if (b.dataset.o === pick) b.classList.add('bad');
+              else b.classList.add('dim');
             });
+
             document.getElementById('fb').innerHTML = `
-              <div class="fb ${right ? 'ok' : 'bad'}"><strong>${right ? 'Correto!' : 'Quase!'}</strong> Resposta exata: <strong>${cur.a}</strong>.</div>
-              <button class="next" id="btnNext" type="button">${i + 1 === list.length ? 'Ver resultado' : 'Próxima lacuna →'}</button>`;
+              <div class="fb ${right ? 'ok' : 'bad'}">
+                <span class="fb-title">${right ? '✓ Correto!' : '✗ Quase!'}</span>
+                Resposta exata: <strong>${esc(cur.a)}</strong>.
+              </div>
+              <div class="btn-row">
+                <button class="next" id="btnNext" type="button">${i + 1 === list.length ? 'Ver resultado →' : 'Próxima lacuna →'}</button>
+              </div>`;
             document.getElementById('btnNext').onclick = () => { i++; locked = false; hintOpen = false; render(); };
             updateKpis();
           };
         });
       }
+
+      document.addEventListener('keydown', (e) => {
+        if (i >= list.length) {
+          if (e.key === 'Enter') document.getElementById('btnAgain')?.click();
+          return;
+        }
+        if (e.key === 'h' || e.key === 'H') {
+          document.getElementById('btnHint')?.click();
+        } else if (e.key === 'Enter' && locked) {
+          document.getElementById('btnNext')?.click();
+        } else if (!locked && ['1', '2', '3', '4'].includes(e.key)) {
+          const btns = document.querySelectorAll('#app .opt');
+          btns[Number(e.key) - 1]?.click();
+        }
+      });
+
       start();
     })();
   </script>
