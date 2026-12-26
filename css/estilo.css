@@ -1,9 +1,10 @@
 /* =====================================================================
-   Arena do Altar v2.8 — Design System Editorial (4 Temas Completos)
+   Arena do Altar v2.9.1 — Design System Editorial (4 Temas Completos)
    Temas: dark (Safira), light (Pergaminho), emerald (Esmeralda), oled (Ônix)
    Patch v2.3.4: contraste/elevação Ônix OLED + perspectiva 3D blindada
    Patch v2.5: Cola de Revisão PDF, Análise Tempo×Acerto, Modo Prova Real e Desafio Offline
    Patch v2.8: Duelo Relâmpago + posição única do #toast acima da navegação/TTS
+   Patch v2.9.1: Correções mobile (Quiz em linha única, Flashcards, Badge 99+)
    ===================================================================== */
 
 /* 1. TOKENS — SAFIRA & OURO (Escuro padrão) */
@@ -1012,11 +1013,15 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   background: var(--gold-bg);
   box-shadow: inset 0 0 0 1px var(--border-gold);
 }
-.nav-badge {
-  position: absolute; top: 4px; right: calc(50% - 20px);
-  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill);
-  background: var(--bad); color: var(--bad-ink); font-size: 0.68rem; font-weight: 800;
+.nav-badge,
+.hn-nav-badge {
+  position: absolute; top: 2px; right: calc(50% - 22px);
+  min-width: 16px; height: 15px; padding: 0 4px; border-radius: var(--radius-pill);
+  background: var(--bad); color: var(--bad-ink);
+  font-size: 0.6rem; line-height: 15px; font-weight: 800; letter-spacing: -0.02em;
   display: inline-flex; align-items: center; justify-content: center;
+  text-align: center; pointer-events: none; z-index: 3;
+  box-shadow: 0 0 0 2px var(--surface, var(--bg));
 }
 
 #toast,
@@ -1134,7 +1139,6 @@ body.is-real-exam .toast {
    - Desafio Offline com Código
    ===================================================================== */
 
-/* 16.2 Análise de Tempo vs. Acerto */
 .ta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1189,7 +1193,6 @@ body.is-real-exam .toast {
 .ta-row.is-guess { border-left: 3px solid var(--warn); }
 .ta-row.is-stuck { border-left: 3px solid var(--bad); }
 
-/* 16.3 Modo Prova Real (tela cheia sem distrações) */
 body.is-real-exam {
   padding-bottom: 24px !important;
 }
@@ -1216,7 +1219,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   display: none !important;
 }
 
-/* 16.4 Desafio Offline com Código */
 .challenge-code-box {
   font-family: var(--font-mono);
   font-size: 1rem;
@@ -1234,7 +1236,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   margin: 10px 0;
 }
 
-/* Garante que a cola fique oculta fora da impressão */
 .print-cheat-sheet {
   display: none;
 }
@@ -1246,13 +1247,9 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
     margin: 0 !important;
     padding: 0 !important;
   }
-
-  /* Esconde todo o restante do app */
   body.is-printing-cheat > *:not(#printCheatSheet) {
     display: none !important;
   }
-
-  /* Mostra apenas a Cola de Revisão */
   body.is-printing-cheat #printCheatSheet {
     display: block !important;
     width: 100% !important;
@@ -1262,7 +1259,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-
   .pcs-header {
     display: flex;
     justify-content: space-between;
@@ -1273,7 +1269,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   }
   .pcs-header h1 { font-size: 16pt; margin: 0; color: #111; }
   .pcs-meta { font-size: 9pt; color: #444; }
-
   .pcs-nums {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -1288,7 +1283,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
     line-height: 1.25;
   }
   .pcs-num-box b { display: block; font-size: 10pt; color: #000; }
-
   .pcs-columns {
     column-count: 2;
     column-gap: 14px;
@@ -1318,13 +1312,14 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   .pcs-item p { margin: 2px 0 0 0; color: #333; }
 }
 
-/* Duelo Relâmpago v2.8 — Destaque & Dinâmica */
+/* =====================================================================
+   17. DUELO RELÂMPAGO v2.8 — Destaque & Dinâmica
+   ===================================================================== */
 .duel-hero-card {
   border: 1.5px solid var(--gold, #eab308);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
   margin-bottom: 14px;
 }
-
 .duel-timer-track {
   display: block;
   width: 100%;
@@ -1335,7 +1330,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   overflow: hidden;
   margin-bottom: 10px;
 }
-
 .duel-timer-fill {
   display: block;
   height: 100%;
@@ -1344,10 +1338,8 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   background: var(--teal, #14b8a6);
   transition: width 0.25s linear, background-color 0.25s ease;
 }
-
 .duel-timer-fill.is-warn { background: var(--gold-bright, #eab308); }
 .duel-timer-fill.is-bad { background: var(--bad, #ef4444); }
-
 .duel-stats-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1356,16 +1348,13 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   gap: 6px;
   margin-bottom: 10px;
 }
-
 .duel-combo-badge {
   font-weight: 800;
   transition: transform 0.18s ease;
 }
-
 .duel-combo-badge.is-pop {
   transform: scale(1.18);
 }
-
 .duel-mini-fb {
   margin-top: 8px;
   padding: 8px 10px;
@@ -1375,17 +1364,14 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   border: 1px solid var(--border);
   background: var(--bg);
 }
-
 .duel-mini-fb.is-ok { border-color: var(--ok-border, #22c55e); background: var(--ok-bg, rgba(34,197,94,0.1)); }
 .duel-mini-fb.is-bad { border-color: var(--bad-border, #ef4444); background: var(--bad-bg, rgba(239,68,68,0.1)); }
-
 .duel-end-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 10px 0 12px;
 }
-
 .duel-end-stat {
   padding: 8px 10px;
   border-radius: 10px;
@@ -1393,43 +1379,63 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   background: var(--bg);
   text-align: center;
 }
-
 .duel-end-stat strong {
   display: block;
   font-size: 1.15rem;
 }
-
 .duel-end-stat span {
   font-size: 0.72rem;
   opacity: 0.75;
 }
 
 /* =====================================================================
- * Arena do Altar — Patch Visual Quiz & Barra Inferior (v2.9)
- * Cole no final do seu CSS principal
- * ===================================================================== */
+   18. PATCH v2.9.1 — Quiz em linha única, Flashcards & Botão riscar
+   ===================================================================== */
 
-/* 1. Grade 2x2 simétrica para os modos do Quiz (Quiz / Resposta curta / Flashcards / Duelo) */
+/* Abas do Quiz em linha única rolável, sem quebra nem artefato */
+.subrail,
+.subtabs,
+.quiz-subtabs,
 #tab-quiz .seg-group,
+#tab-quiz .btn-row[role="tablist"],
 #tab-quiz .btn-row:has([data-qmode]) {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 6px !important;
+  padding: 4px !important;
   width: 100%;
 }
+.subrail::-webkit-scrollbar,
+.subtabs::-webkit-scrollbar,
+.quiz-subtabs::-webkit-scrollbar,
+#tab-quiz .seg-group::-webkit-scrollbar,
+#tab-quiz .btn-row[role="tablist"]::-webkit-scrollbar,
+#tab-quiz .btn-row:has([data-qmode])::-webkit-scrollbar {
+  display: none;
+}
 
+.subrail .seg-btn,
+.subtabs .subtab,
+.subtabs button,
+.quiz-subtabs button,
+#tab-quiz .btn-row[role="tablist"] button,
 #tab-quiz [data-qmode],
 #tab-quiz #btnOpenDuelFromQuiz {
-  width: 100%;
-  min-height: 40px;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  white-space: nowrap !important;
+  min-height: 36px;
+  padding: 6px 13px !important;
+  border-radius: 999px;
+  font-size: 0.82rem !important;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  border-radius: 999px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 #tab-quiz #btnOpenDuelFromQuiz {
@@ -1437,7 +1443,7 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   color: var(--gold-text, inherit);
 }
 
-/* 2. Linha de tags (#mcMeta) e contador (1/244) alinhados com flex */
+/* Linha de tags (#mcMeta) e contador (1/244) alinhados com flex */
 #tab-quiz .quiz-head {
   display: flex;
   align-items: flex-start;
@@ -1445,7 +1451,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   gap: 8px;
   flex-wrap: nowrap;
 }
-
 #mcMeta {
   display: flex;
   flex-wrap: wrap;
@@ -1453,7 +1458,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   flex: 1;
   min-width: 0;
 }
-
 #mcProgress {
   flex-shrink: 0;
   margin-left: auto;
@@ -1461,7 +1465,7 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   white-space: nowrap;
 }
 
-/* 3. Botão de riscar alternativa com ícone limpo */
+/* Botão de riscar alternativa com ícone limpo */
 .opt-elim-btn {
   display: inline-flex;
   align-items: center;
@@ -1470,72 +1474,7 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   min-height: 38px;
 }
 
-/* 4. Badge "99+" compacta no botão "Mais" da barra inferior (sem cobrir o ícone) */
-.hn-nav-badge {
-  position: absolute;
-  top: 2px;
-  right: calc(50% - 22px);
-  min-width: 18px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  font-size: 0.62rem;
-  line-height: 16px;
-  font-weight: 800;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--surface, var(--bg));
-}
-
-/* Mantém o seletor de abas do Quiz em uma única linha rolável no mobile */
-.subtabs {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  gap: 6px;
-  padding: 4px;
-}
-.subtabs::-webkit-scrollbar { display: none; }
-
-.subtabs .subtab,
-.subtabs button {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  padding: 8px 14px;
-  font-size: 0.85rem;
-}
-
-/* === PATCH v2.9.1: Correções mobile (Quiz, Flashcards, Barra inferior) === */
-
-/* 1. Abas do Quiz em linha única, sem quebra nem artefato */
-.subrail,
-.quiz-subtabs,
-#tab-quiz .btn-row[role="tablist"] {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  gap: 6px !important;
-  padding: 4px !important;
-}
-.subrail::-webkit-scrollbar,
-.quiz-subtabs::-webkit-scrollbar,
-#tab-quiz .btn-row[role="tablist"]::-webkit-scrollbar {
-  display: none;
-}
-.subrail .seg-btn,
-.quiz-subtabs button,
-#tab-quiz .btn-row[role="tablist"] button {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-  min-height: 36px;
-  padding: 6px 13px !important;
-  font-size: 0.82rem !important;
-}
-
-/* 2. Libera quebra de linha na dica dos Flashcards */
+/* Libera quebra de linha na dica dos Flashcards */
 .fc-hint,
 .flashcard-hint,
 .fc-face .muted,
@@ -1547,18 +1486,4 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   text-align: center;
   max-width: 100%;
   padding-inline: 8px;
-}
-
-/* 3. Compacta e reposiciona o badge 99+ na barra inferior */
-.nav-dock .nav-btn .nav-badge {
-  top: 2px !important;
-  right: calc(50% - 22px) !important;
-  min-width: 16px !important;
-  height: 15px !important;
-  padding: 0 4px !important;
-  font-size: 0.6rem !important;
-  line-height: 15px !important;
-  letter-spacing: -0.02em;
-  pointer-events: none;
-  z-index: 3;
 }
