@@ -1306,11 +1306,6 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   margin-bottom: 14px;
 }
 
-.toast {
-  top: auto !important;
-  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 14px) !important;
-}
-
 .duel-timer-track {
   display: block;
   width: 100%;
