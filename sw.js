@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v3.0.2 — Service Worker Offline-First
- * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
+ * Arena do Altar v3.0.3 — Service Worker Offline-First
+ * Arquivo: ./sw.js (na raiz do repositório)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.0.2';
+const SW_VERSION = 'arena-do-altar-v3.0.3';
 
 const PRECACHE_ASSETS = [
   './',
@@ -10,12 +10,15 @@ const PRECACHE_ASSETS = [
   './manifest.webmanifest',
   './config-edicao.json',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
   './css/estilo.css',
-  './css/midia.css',
-  './css/hoje-nav.css',
-  './css/extras-v23.css',
-  './css/prova-fix-v25.css',
   './css/estudos-aparte.css',
+  './css/extras-v23.css',
+  './css/hoje-nav.css',
+  './css/midia.css',
+  './css/prova-fix-v25.css',
   './js/utils.js',
   './js/config-loader.js',
   './js/estudo-loader.js',
@@ -33,14 +36,9 @@ const PRECACHE_ASSETS = [
   './js/extras-v23.js',
   './js/prova-fix-v25.js',
   './js/estudos-aparte.js',
+  './js/textos-estudio.js',
   './data/estudo-licoes.json',
-  './data/q-l01.json',
-  './data/q-l02.json',
-  './data/q-l03.json',
-  './data/q-l04.json',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/apple-touch-icon.png'
+  './data/midia-altar.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -55,7 +53,7 @@ self.addEventListener('install', (event) => {
                 await cache.put(url, resp);
               }
             } catch (_) {
-              /* ignora asset temporariamente inacessível ou inexistente */
+              /* ignora asset temporariamente inacessível */
             }
           })
         );
@@ -112,7 +110,7 @@ self.addEventListener('fetch', (event) => {
     if (!response || !response.ok || response.type === 'opaque') return;
     const copy = response.clone();
     event.waitUntil(
-      caches.open(SW_VERSION).then((c) => c.put(cacheKey, copy)).catch(() => { /* noop */ })
+      caches.open(SW_VERSION).then((c) => c.put(cacheKey, copy)).catch(() => {})
     );
   };
 
@@ -142,7 +140,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets estáticos (imagens, ícones, fontes): Cache-First com fallback de rede
   event.respondWith(
     caches.match(cacheKey, { ignoreSearch: true, ignoreVary: true }).then((cached) => {
       if (cached) return cached;
