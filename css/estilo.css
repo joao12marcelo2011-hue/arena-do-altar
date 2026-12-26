@@ -1548,3 +1548,17 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   max-width: 100%;
   padding-inline: 8px;
 }
+
+/* 3. Compacta e reposiciona o badge 99+ na barra inferior */
+.nav-dock .nav-btn .nav-badge {
+  top: 2px !important;
+  right: calc(50% - 22px) !important;
+  min-width: 16px !important;
+  height: 15px !important;
+  padding: 0 4px !important;
+  font-size: 0.6rem !important;
+  line-height: 15px !important;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+  z-index: 3;
+}
