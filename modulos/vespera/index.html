@@ -3,52 +3,64 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080E1B">
+  <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Modo Véspera — Arena do Altar</title>
   <style>
-    :root {
+    :root{
       --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
       --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
+      --shadow:0 14px 32px rgba(0,0,0,.28);
     }
-    [data-theme="light"] {
+    [data-theme="light"]{
       --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.28);
+      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
+      --shadow:0 10px 26px rgba(20,35,63,.10);
     }
-    [data-theme="emerald"] {
+    [data-theme="emerald"]{
       --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
       --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
+      --shadow:0 14px 32px rgba(0,0,0,.32);
     }
-    [data-theme="oled"] {
-      --bg:#000000;--surface:#0A0A0D;--surface-2:#14141A;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.14);
+    [data-theme="oled"]{
+      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
+      --shadow:0 14px 34px rgba(0,0,0,.55);
     }
-    *{box-sizing:border-box}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh;display:flex;flex-direction:column}
     .wrap{width:100%;max-width:680px;margin:0 auto;padding:14px 16px 28px;flex:1;display:flex;flex-direction:column}
     header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:700}
+    .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
     h1{margin:0;font-size:1.05rem;letter-spacing:-.01em}
-    .chip{font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--gold);border:1px solid var(--border)}
+    .chip{font-size:.76rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--ok);border:1px solid var(--border);white-space:nowrap}
     .track{height:7px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:14px 0 10px}
-    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .25s ease}
-    .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--ok));transition:width .28s ease}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;flex:1}
     .filters::-webkit-scrollbar{display:none}
-    .seg{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:7px 11px;border-radius:999px;font-size:.78rem;font-weight:700;cursor:pointer}
+    .seg{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:7px 11px;border-radius:999px;font-size:.78rem;font-weight:700;cursor:pointer;transition:.15s}
     .seg.active{background:var(--gold);color:#080E1B;border-color:var(--gold)}
-    .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;margin:10px 0}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px 20px;box-shadow:0 10px 28px rgba(0,0,0,.22);min-height:220px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+    .icon-btn{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 10px;border-radius:10px;font-size:.78rem;font-weight:700;cursor:pointer}
+    .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;margin:8px 0}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px 20px;box-shadow:var(--shadow);min-height:245px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;animation:cardIn .22s ease}
+    @keyframes cardIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
     .meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
     .tag{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)}
-    .ref{font-size:.75rem;color:var(--muted);font-weight:700}
-    .big{font-size:1.3rem;line-height:1.38;font-weight:800;margin:0}
-    .sub{font-size:.94rem;line-height:1.5;color:var(--muted);margin:0}
+    .ref{font-size:.74rem;color:var(--gold);font-weight:800;padding:3px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+    .big{font-size:1.32rem;line-height:1.36;font-weight:800;margin:0}
+    .sub{font-size:.95rem;line-height:1.52;color:var(--muted);margin:0}
     .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    button.btn{appearance:none;border:1px solid var(--border);border-radius:12px;padding:13px 14px;font-size:.92rem;font-weight:800;cursor:pointer;background:var(--surface-2);color:var(--text)}
+    button.btn{appearance:none;border:1px solid var(--border);border-radius:12px;padding:13px 14px;font-size:.92rem;font-weight:800;cursor:pointer;background:var(--surface-2);color:var(--text);transition:transform .08s}
+    button.btn:active{transform:scale(.98)}
     button.btn-ok{background:var(--ok);color:#052E16;border-color:var(--ok)}
     button.btn-gold{background:var(--gold);color:#080E1B;border-color:var(--gold)}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
-    .link-btn{background:none;border:none;color:var(--muted);font-size:.82rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:4px}
-    .done-box{text-align:center;padding:28px 18px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+    .link-btn{background:none;border:none;color:var(--muted);font-size:.82rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:6px 4px}
+    .link-btn:disabled{opacity:.38;cursor:default;text-decoration:none}
+    .swipe-hint{text-align:center;font-size:.74rem;color:var(--muted);margin:0}
+    .done-box{text-align:center;padding:30px 18px;align-items:center}
+    .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:9px 14px;border-radius:999px;font-size:.82rem;font-weight:700;box-shadow:var(--shadow);transition:.2s;z-index:20}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
 </head>
 <body>
@@ -56,27 +68,37 @@
     <header>
       <a class="back" href="../../index.html">← App</a>
       <h1>Modo Véspera</h1>
-      <span class="chip" id="progChip">0/0</span>
+      <span class="chip" id="progChip">✓ 0/16</span>
     </header>
     <div class="track"><div class="fill" id="progFill"></div></div>
-    <div class="filters" id="filters"></div>
+    <div class="toolbar">
+      <div class="filters" id="filters"></div>
+      <button type="button" class="icon-btn" id="btnShuffle" title="Embaralhar cartões">⇄</button>
+    </div>
     <main class="stage" id="stage"></main>
+    <p class="swipe-hint">Dica: deslize o cartão para o lado ou use as setas ← →</p>
     <div class="row">
       <button class="link-btn" id="btnPrev" type="button">← Anterior</button>
+      <button class="link-btn" id="btnUndo" type="button" disabled>Desfazer</button>
       <button class="link-btn" id="btnReset" type="button">Zerar "Já sei"</button>
       <button class="link-btn" id="btnNext" type="button">Próximo →</button>
     </div>
   </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
     (() => {
+      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
       try {
         const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
         const t = st?.prefs?.theme;
-        if (t) document.documentElement.setAttribute('data-theme', t);
+        if (t && META_COLORS[t]) {
+          document.documentElement.setAttribute('data-theme', t);
+          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+        }
       } catch (_) {}
 
       const KEY = 'arena_do_altar_vespera_v1';
-      const CARDS = [
+      const BASE_CARDS = [
         { id:'v1', cat:'Números', ref:'L01', big:'56× "Disse o Senhor a Moisés"', sub:'Principal prova interna da autoria mosaica em Levítico.' },
         { id:'v2', cat:'Números', ref:'L01', big:'73× "santo" em Levítico', sub:'5 esferas: Tabernáculo/móveis, sacerdotes, vestes, ofertas e festas (Lv 20.26).' },
         { id:'v3', cat:'Números', ref:'L03', big:'6 perguntas retóricas em Malaquias', sub:'2 por capítulo: Ml 1.2,6 • 2.14,17 • 3.7,13.' },
@@ -95,21 +117,28 @@
         { id:'v16', cat:'Família', ref:'L03', big:'Porneia & 3 promessas (Ml 3.10-12)', sub:'Exceção ao divórcio (Mt 5.32; 19.9), preferindo perdão (Ml 2.16). Promessas: multiplicação, proteção e prosperidade.' }
       ];
 
-      const CATS = ['Todos', ...Array.from(new Set(CARDS.map(c => c.cat)))];
-      let cat = 'Todos';
-      let idx = 0;
+      let cards = [...BASE_CARDS];
+      const CATS = ['Todos', ...Array.from(new Set(BASE_CARDS.map(c => c.cat)))];
+      let cat = 'Todos', idx = 0, lastDone = null, toastTimer = null;
       let done = new Set();
       try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (_) {}
       const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (_) {} };
 
-      function pool() {
-        return CARDS.filter(c => (cat === 'Todos' || c.cat === cat) && !done.has(c.id));
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
       }
 
+      const pool = () => cards.filter(c => (cat === 'Todos' || c.cat === cat) && !done.has(c.id));
+
       function renderFilters() {
-        document.getElementById('filters').innerHTML = CATS.map(c =>
-          `<button type="button" class="seg${c === cat ? ' active' : ''}" data-cat="${c}">${c}</button>`
-        ).join('');
+        document.getElementById('filters').innerHTML = CATS.map(c => {
+          const left = cards.filter(x => (c === 'Todos' || x.cat === c) && !done.has(x.id)).length;
+          return `<button type="button" class="seg${c === cat ? ' active' : ''}" data-cat="${c}">${c} (${left})</button>`;
+        }).join('');
         document.querySelectorAll('[data-cat]').forEach(b => {
           b.onclick = () => { cat = b.dataset.cat; idx = 0; render(); };
         });
@@ -118,17 +147,23 @@
       function render() {
         renderFilters();
         const doneCount = done.size;
-        document.getElementById('progChip').textContent = `${doneCount}/${CARDS.length}`;
-        document.getElementById('progFill').style.width = `${Math.round((doneCount / CARDS.length) * 100)}%`;
+        document.getElementById('progChip').textContent = `✓ ${doneCount}/${cards.length}`;
+        document.getElementById('progFill').style.width = `${Math.round((doneCount / cards.length) * 100)}%`;
+        document.getElementById('btnUndo').disabled = !lastDone;
 
         const list = pool();
         const stage = document.getElementById('stage');
         if (!list.length) {
-          stage.innerHTML = `<div class="card done-box"><p class="tag">Revisão concluída</p><p class="big">Tudo dominado neste filtro!</p><p class="sub">Você marcou ${doneCount} de ${CARDS.length} cartões como "Já sei".</p><button class="btn btn-gold" id="btnAllReset" type="button">Recomeçar</button></div>`;
+          stage.innerHTML = `<div class="card done-box">
+            <p class="tag">Revisão concluída</p>
+            <h2 class="big">Tudo dominado neste filtro!</h2>
+            <p class="sub">Você marcou ${doneCount} de ${cards.length} cartões como "Já sei".</p>
+            <button class="btn btn-gold" id="btnAllReset" type="button">Recomeçar este filtro</button>
+          </div>`;
           document.getElementById('btnAllReset').onclick = () => {
             if (cat === 'Todos') done.clear();
-            else CARDS.filter(c => c.cat === cat).forEach(c => done.delete(c.id));
-            save(); idx = 0; render();
+            else cards.filter(c => c.cat === cat).forEach(c => done.delete(c.id));
+            lastDone = null; save(); idx = 0; render(); toast('Cartões liberados!');
           };
           return;
         }
@@ -136,14 +171,12 @@
         if (idx < 0) idx = list.length - 1;
         const c = list[idx];
         stage.innerHTML = `
-          <article class="card">
+          <article class="card" id="activeCard">
             <div class="meta">
-              <span class="tag">${c.cat} • ${idx + 1}/${list.length}</span>
+              <span class="tag">${c.cat} • Cartão ${idx + 1} de ${list.length}</span>
               <span class="ref">${c.ref}</span>
             </div>
-            <div>
-              <h2 class="big">${c.big}</h2>
-            </div>
+            <div><h2 class="big">${c.big}</h2></div>
             <p class="sub">${c.sub}</p>
             <div class="actions">
               <button class="btn" id="btnSkip" type="button">Rever depois</button>
@@ -151,12 +184,40 @@
             </div>
           </article>`;
         document.getElementById('btnSkip').onclick = () => { idx = (idx + 1) % list.length; render(); };
-        document.getElementById('btnKnow').onclick = () => { done.add(c.id); save(); render(); };
+        document.getElementById('btnKnow').onclick = () => {
+          lastDone = c.id; done.add(c.id); save(); render();
+          toast('Marcado como dominado ✓');
+        };
       }
 
       document.getElementById('btnPrev').onclick = () => { idx--; render(); };
       document.getElementById('btnNext').onclick = () => { idx++; render(); };
-      document.getElementById('btnReset').onclick = () => { done.clear(); save(); idx = 0; render(); };
+      document.getElementById('btnUndo').onclick = () => {
+        if (!lastDone) return;
+        done.delete(lastDone); lastDone = null; save(); render();
+        toast('Último cartão restaurado');
+      };
+      document.getElementById('btnShuffle').onclick = () => {
+        cards = [...cards].sort(() => Math.random() - 0.5); idx = 0; render();
+        toast('Ordem embaralhada');
+      };
+      document.getElementById('btnReset').onclick = () => {
+        if (!done.size) return;
+        done.clear(); lastDone = null; save(); idx = 0; render();
+        toast('Progresso zerado');
+      };
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { idx--; render(); }
+        if (e.key === 'ArrowRight') { idx++; render(); }
+      });
+      let startX = 0;
+      document.getElementById('stage').addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+      document.getElementById('stage').addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - startX;
+        if (Math.abs(dx) > 48) { idx += dx < 0 ? 1 : -1; render(); }
+      }, { passive: true });
+
       render();
     })();
   </script>
