@@ -3,42 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080E1B">
+  <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Batalha de Referências — Arena do Altar</title>
   <style>
-    :root {
+    :root{
       --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
       --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
     }
-    [data-theme="light"] {
+    [data-theme="light"]{
       --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.28);
+      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
     }
-    [data-theme="emerald"] {
+    [data-theme="emerald"]{
       --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
       --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
     }
-    [data-theme="oled"] {
-      --bg:#000000;--surface:#0A0A0D;--surface-2:#14141A;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.14);
+    [data-theme="oled"]{
+      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
     }
-    *{box-sizing:border-box}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
     .wrap{max-width:680px;margin:0 auto;padding:14px 16px 32px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:700}
-    h1{margin:0;font-size:1.05rem}
-    .chip{font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--gold);border:1px solid var(--border)}
-    .bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:14px 0}
+    header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
+    h1{margin:0;font-size:1.02rem}
+    .head-r{display:flex;align-items:center;gap:6px}
+    .chip{font-size:.74rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--gold);border:1px solid var(--border)}
+    .sound-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:6px 9px;border-radius:999px;font-size:.78rem;cursor:pointer}
+    .bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:14px 0 8px}
     .bar-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--bad),var(--gold),var(--ok));transition:width .1s linear}
-    .stats{display:flex;justify-content:space-between;font-size:.84rem;color:var(--muted);font-weight:700;margin-bottom:8px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 18px;text-align:center}
+    .stats{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);font-weight:700;margin-bottom:10px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px 18px;text-align:center}
     .prompt{font-size:1.12rem;line-height:1.45;font-weight:800;margin:8px 0 18px}
+    .modes{display:flex;gap:8px;justify-content:center;margin:12px 0 16px}
+    .seg{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);padding:8px 13px;border-radius:999px;font-size:.8rem;font-weight:700;cursor:pointer}
+    .seg.active{background:var(--teal);color:#042F2E;border-color:var(--teal)}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .opt{padding:14px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.94rem;font-weight:800;cursor:pointer}
-    .opt.ok{background:rgba(74,222,128,.2);border-color:var(--ok)}
-    .opt.bad{background:rgba(248,113,113,.2);border-color:var(--bad)}
-    .cta{padding:13px 22px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-size:.96rem;font-weight:800;cursor:pointer;margin-top:12px}
+    .opt{padding:14px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.95rem;font-weight:800;cursor:pointer}
+    .opt.ok{background:rgba(74,222,128,.22);border-color:var(--ok)}
+    .opt.bad{background:rgba(248,113,113,.22);border-color:var(--bad)}
+    .cta{padding:13px 22px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-size:.96rem;font-weight:800;cursor:pointer;margin-top:10px}
+    .miss-list{text-align:left;margin-top:14px;display:grid;gap:7px}
+    .miss{padding:9px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:.84rem}
   </style>
 </head>
 <body>
@@ -46,20 +53,34 @@
     <header>
       <a class="back" href="../../index.html">← App</a>
       <h1>Batalha de Referências</h1>
-      <span class="chip" id="bestChip">Rec: 0</span>
+      <div class="head-r">
+        <button type="button" class="sound-btn" id="btnSound" title="Ativar/desativar som">🔇</button>
+        <span class="chip" id="bestChip">Rec: 0</span>
+      </div>
     </header>
     <div class="bar"><div class="bar-fill" id="timerFill"></div></div>
-    <div class="stats"><span id="scoreLbl">Pontos: 0</span><span id="timeLbl">10.0s</span><span id="roundLbl">0/10</span></div>
+    <div class="stats">
+      <span id="scoreLbl">Pontos: 0</span>
+      <span id="comboLbl" style="color:var(--teal)">Combo: 0</span>
+      <span id="timeLbl">10.0s</span>
+      <span id="roundLbl">0/10</span>
+    </div>
     <main id="stage"></main>
   </div>
   <script>
     (() => {
+      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
       try {
         const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
-        if (st?.prefs?.theme) document.documentElement.setAttribute('data-theme', st.prefs.theme);
+        const t = st?.prefs?.theme;
+        if (t && META_COLORS[t]) {
+          document.documentElement.setAttribute('data-theme', t);
+          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+        }
       } catch (_) {}
 
       const BEST_KEY = 'arena_do_altar_refs_best_v1';
+      const SOUND_KEY = 'arena_do_altar_refs_sound_v1';
       const BANK = [
         { q:'“Amarás o teu próximo como a ti mesmo” (base em Levítico)', a:'Lv 19.18', o:['Lv 19.18','Lv 11.44','Lv 4.12','Lv 23.2'] },
         { q:'“Santos sereis, porque eu sou santo” (citado em 1Pe 1.16)', a:'Lv 11.44', o:['Lv 11.44','Lv 2.13','Lv 5.7','Lv 16.4'] },
@@ -75,29 +96,60 @@
         { q:'Tríplice paz: Cristo trouxe a paz pela cruz', a:'Cl 1.20', o:['Cl 1.20','Ef 2.14','Ef 2.17','Hb 10.22'] }
       ];
 
-      let round = [], i = 0, score = 0, streak = 0, timer = null, left = 10000, locked = false;
+      let soundOn = localStorage.getItem(SOUND_KEY) === '1';
+      let roundMs = 10000, round = [], misses = [], i = 0, score = 0, streak = 0, timer = null, left = 10000, locked = false;
+
+      const soundBtn = document.getElementById('btnSound');
+      const syncSoundBtn = () => { soundBtn.textContent = soundOn ? '🔊' : '🔇'; };
+      syncSoundBtn();
+      soundBtn.onclick = () => {
+        soundOn = !soundOn;
+        try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (_) {}
+        syncSoundBtn();
+      };
+
+      function beep(ok) {
+        if (!soundOn) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = ok ? 'triangle' : 'sawtooth';
+          osc.frequency.value = ok ? 660 : 210;
+          g.gain.value = 0.08;
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.14);
+        } catch (_) {}
+      }
+
       const updateBest = () => {
-        const b = Number(localStorage.getItem(BEST_KEY) || 0);
-        document.getElementById('bestChip').textContent = `Rec: ${b}`;
+        document.getElementById('bestChip').textContent = `Rec: ${Number(localStorage.getItem(BEST_KEY) || 0)}`;
       };
       updateBest();
 
       function showIntro() {
         document.getElementById('timerFill').style.width = '100%';
         document.getElementById('roundLbl').textContent = '0/10';
-        document.getElementById('timeLbl').textContent = '10.0s';
+        document.getElementById('timeLbl').textContent = `${(roundMs / 1000).toFixed(1)}s`;
         document.getElementById('scoreLbl').textContent = 'Pontos: 0';
+        document.getElementById('comboLbl').textContent = 'Combo: 0';
         document.getElementById('stage').innerHTML = `
           <div class="card">
-            <p class="prompt">10 rodadas • 10 segundos por pergunta.<br><span style="color:var(--muted);font-weight:500;font-size:.92rem">Acerto rápido vale mais pontos e combo aumenta o placar.</span></p>
+            <p class="prompt">10 rodadas de memória rápida.<br><span style="color:var(--muted);font-weight:500;font-size:.9rem">Escolha o ritmo e tente bater seu recorde local.</span></p>
+            <div class="modes">
+              <button type="button" class="seg${roundMs === 10000 ? ' active' : ''}" data-ms="10000">Normal (10s)</button>
+              <button type="button" class="seg${roundMs === 6000 ? ' active' : ''}" data-ms="6000">Relâmpago (6s)</button>
+            </div>
             <button class="cta" id="btnStart" type="button">Iniciar Batalha</button>
           </div>`;
+        document.querySelectorAll('[data-ms]').forEach(b => {
+          b.onclick = () => { roundMs = Number(b.dataset.ms); showIntro(); };
+        });
         document.getElementById('btnStart').onclick = start;
       }
 
       function start() {
         round = [...BANK].sort(() => Math.random() - 0.5).slice(0, 10);
-        i = 0; score = 0; streak = 0; nextQ();
+        misses = []; i = 0; score = 0; streak = 0; nextQ();
       }
 
       function end() {
@@ -105,55 +157,62 @@
         const prev = Number(localStorage.getItem(BEST_KEY) || 0);
         if (score > prev) { try { localStorage.setItem(BEST_KEY, String(score)); } catch (_) {} }
         updateBest();
+        const missHtml = misses.length
+          ? `<div class="miss-list">${misses.map(m => `<div class="miss"><strong>${m.a}</strong> — ${m.q}</div>`).join('')}</div>`
+          : `<p style="color:var(--ok);font-weight:700;margin:8px 0 0">Perfeito! Nenhuma referência perdida.</p>`;
         document.getElementById('stage').innerHTML = `
           <div class="card">
             <p style="color:var(--teal);font-weight:800;margin:0">FIM DE BATALHA</p>
             <h2 style="font-size:2.4rem;margin:8px 0">${score} pts</h2>
             <p style="color:var(--muted);margin:0 0 8px">Recorde local: ${Math.max(prev, score)} pts</p>
+            ${missHtml}
             <button class="cta" id="btnReplay" type="button">Jogar de novo</button>
           </div>`;
-        document.getElementById('btnReplay').onclick = start;
+        document.getElementById('btnReplay').onclick = showIntro;
       }
 
       function nextQ() {
         clearInterval(timer);
         if (i >= round.length) return end();
         locked = false;
-        left = 10000;
+        left = roundMs;
         const cur = round[i];
         const opts = [...cur.o].sort(() => Math.random() - 0.5);
         document.getElementById('roundLbl').textContent = `${i + 1}/${round.length}`;
         document.getElementById('scoreLbl').textContent = `Pontos: ${score}`;
+        document.getElementById('comboLbl').textContent = `Combo: ${streak}`;
         document.getElementById('stage').innerHTML = `
           <div class="card">
             <p class="prompt">${cur.q}</p>
             <div class="grid">${opts.map(o => `<button class="opt" type="button" data-o="${o}">${o}</button>`).join('')}</div>
           </div>`;
         document.querySelectorAll('.opt').forEach(btn => {
-          btn.onclick = () => pick(btn.dataset.o, cur.a);
+          btn.onclick = () => pick(btn.dataset.o, cur);
         });
         timer = setInterval(() => {
           left -= 100;
-          if (left <= 0) { left = 0; pick('', cur.a); }
-          document.getElementById('timerFill').style.width = `${(left / 10000) * 100}%`;
+          if (left <= 0) { left = 0; pick('', cur); }
+          document.getElementById('timerFill').style.width = `${(left / roundMs) * 100}%`;
           document.getElementById('timeLbl').textContent = `${(left / 1000).toFixed(1)}s`;
         }, 100);
       }
 
-      function pick(val, ans) {
+      function pick(val, cur) {
         if (locked) return;
         locked = true;
         clearInterval(timer);
-        const ok = val === ans;
+        const ok = val === cur.a;
+        beep(ok);
         if (ok) { streak++; score += 10 + Math.floor(left / 1000) + Math.min(streak, 5) * 2; }
-        else streak = 0;
+        else { streak = 0; misses.push(cur); }
         document.querySelectorAll('.opt').forEach(b => {
-          if (b.dataset.o === ans) b.classList.add('ok');
+          if (b.dataset.o === cur.a) b.classList.add('ok');
           else if (b.dataset.o === val) b.classList.add('bad');
           b.disabled = true;
         });
         document.getElementById('scoreLbl').textContent = `Pontos: ${score}`;
-        setTimeout(() => { i++; nextQ(); }, 850);
+        document.getElementById('comboLbl').textContent = `Combo: ${streak}`;
+        setTimeout(() => { i++; nextQ(); }, 820);
       }
       showIntro();
     })();
