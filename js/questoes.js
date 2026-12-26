@@ -133,7 +133,7 @@
     { id: 'F302', ch: 'L3', front: 'Malakhyah × Maleachy', back: 'Malakhyah = “anjo/mensageiro de Jeová” • Maleachy = “meu mensageiro”.' },
     { id: 'F303', ch: 'L3', front: 'Massa & 6 partes / 3 capítulos', back: 'Massa = peso/sentença/oráculo (Ml 1.1). 6 partes no livro; 3 capítulos na Bíblia Hebraica.' },
     { id: 'F304', ch: 'L3', front: 'Cronologia pós-exílica (L03)', back: '537 (Zorobabel) → 516 (Templo) → 457 (Esdras) → 444 (muros/Neemias) → 432 / 433–425 a.C.' },
-    { id: 'F305', ch: 'L3', front: 'Artaxerxes I, Longímano', back: 'Rei da Pérsia de 465 a 425 a.C.; “ano trinta e dois” em Ne 13.6,7 (ausência de Neemias: 433–425 a.C. em 1.3; volta: 432 a.C. em 2.1).' },
+    { id: 'F305', ch: 'L3', front: 'Artaxerxes I, Longímano', back: 'Rei da Pérsia de 465 a 425 a.C.; ano 32 em Ne 13.6,7.' },
     { id: 'F306', ch: 'L3', front: 'Matrimônio & Porneia (L03)', back: 'União indissolúvel (Mt 19.6); exceção: porneia (Mt 5.32; 19.9); preferência de Deus: perdão/restauração (Ml 2.16).' },
     { id: 'F307', ch: 'L3', front: '3 promessas aos dizimistas (L03)', back: 'Multiplicação (Ml 3.10) • Proteção (Ml 3.11) • Prosperidade material (Ml 3.12).' },
 
