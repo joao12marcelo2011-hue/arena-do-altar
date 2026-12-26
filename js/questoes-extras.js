@@ -2217,7 +2217,6 @@
     { id: 'FX306', ch: 'L3', front: 'Sol da Justiça & Elias/João Batista', back: 'Ml 4.2 = “Sol da Justiça”. Elias (Ml 4.5,6) = João Batista (Ml 3.1; 4.6; Mc 1.2; Mt 11.10,14; 17.11).' },
     { id: 'FX307', ch: 'L3', front: 'Rm 9.13 × Rm 12.1 (não troque!)', back: 'Rm 9.13 = “amei a Jacó e aborreci Esaú” (Ml 1.2,3). Rm 12.1 = “culto racional” (L03 e L04).' },
     { id: 'FX308', ch: 'L3', front: '4 ausências que datam Malaquias', back: 'Não menciona: 1. muros • 2. construção da Casa de Deus • 3. Esdras • 4. Neemias → Templo já pronto (ao menos 1 século após retorno; Mears, 1997, p. 295).' },
-    { id: 'FX309', ch: 'L3', front: 'Artaxerxes I, Longímano', back: 'Rei da Pérsia de 465 a 425 a.C.; “ano trinta e dois” em Ne 13.6,7 (ausência de Neemias: 433–425 a.C. em 1.3; volta: 432 a.C. em 2.1).' },
     { id: 'FX310', ch: 'L3', front: 'Zorobabel (L03, item 2.1)', back: 'Nomeado governador da Judeia em 537 a.C.; não se sabe quando morreu; nenhum filho o sucedeu.' },
     { id: 'FX311', ch: 'L3', front: 'Sequência 537 → 516 → 457 → 444 → 432', back: 'Zorobabel (537) • Templo (516) • Esdras restaura culto (457) • Muros/Neemias (444) • Volta à Pérsia (432; 1.3 diz 433–425).' },
     { id: 'FX312', ch: 'L3', front: 'Cadeia da crise dos dízimos (Elissen, 2004)', back: 'Retenção dos dízimos → fracasso das colheitas → sacerdotes sem sustento → descuido no Templo → moral deteriorada.' },
