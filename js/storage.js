@@ -1,22 +1,18 @@
 /* =====================================================================
- * Arena do Altar v2.8.1 — Persistência local isolada (arena_do_altar_v1)
+ * Arena do Altar v3.0.0 — Persistência local isolada (arena_do_altar_v1)
+ * - Autosave leve de simulado 60/97 (arena_exam_session_v1)
  * - Favoritas / Dúvidas (favorites: [])
- * - Histórico de ritmo (answerTimes: []) preservado entre reloads/backups
+ * - Histórico de ritmo (answerTimes: []) ampliado para 400 registros
  * - Ofensiva de dias integrada ao state (studyDays: {}, migra chave legada)
- * - Timestamp de último backup (lastBackupAt)
- * - Histórico de simulados preparado para revisão completa
- * Correções v2.8.1:
- * - Fallback seguro caso window.ALTAR_UTILS ainda não tenha carregado
- * - Deduplicação/sanitização de IDs (readLessons, scheduleDone, claimed, favorites)
- * - Limite correct <= total em sanitizeExamHistory
- * - Proteção contra datas futuras absurdas em sanitizeStudyDays (+1 dia fuso)
- * - Normalização de cardId/qid e proteção de tipos em save/isFlashXpEligible/updateSrs
+ * - Persistência corrigida de claimed.confusionPaid
+ * - Histórico de simulados com negOnly / negTotal / negWrong
  * ===================================================================== */
 (function () {
   'use strict';
 
   const KEY = 'arena_do_altar_v1';
   const LEGACY_DAYS_KEY = 'arena_do_altar_days_v1';
+  const EXAM_SESSION_KEY = 'arena_exam_session_v1';
   const VALID_THEMES = ['dark', 'light', 'emerald', 'oled'];
 
   const LEVEL_THRESHOLDS = [
@@ -82,6 +78,82 @@
     return Array.from(seen);
   }
 
+  function sanitizeIndexMap(rawMap) {
+    const clean = {};
+    if (!isPlainObj(rawMap)) return clean;
+    Object.keys(rawMap).forEach((qid) => {
+      if (Array.isArray(rawMap[qid])) {
+        clean[String(qid)] = rawMap[qid].map((n) => toNonNegInt(n, 0));
+      }
+    });
+    return clean;
+  }
+
+  function sanitizeExamFilters(rawFilters) {
+    if (!isPlainObj(rawFilters)) return null;
+    return {
+      lessons: sanitizeIdList(rawFilters.lessons),
+      types: sanitizeIdList(rawFilters.types),
+      trapOnly: Boolean(rawFilters.trapOnly),
+      favOnly: Boolean(rawFilters.favOnly),
+      negOnly: Boolean(rawFilters.negOnly),
+      prioritizeErrors: Boolean(rawFilters.prioritizeErrors),
+      challenge: Boolean(rawFilters.challenge)
+    };
+  }
+
+  function sanitizeExamSession(raw) {
+    if (!isPlainObj(raw)) return null;
+    const questionIds = sanitizeIdList(raw.questionIds);
+    const hasQuestionsArr = Array.isArray(raw.questions) && raw.questions.length > 0;
+    if (!questionIds.length && !hasQuestionsArr) return null;
+
+    const totalLen = questionIds.length || raw.questions.length;
+    const cur = Math.min(Math.max(0, totalLen - 1), toNonNegInt(raw.cur, 0));
+    const session = {
+      cur,
+      optOrders: sanitizeIndexMap(raw.optOrders),
+      answers: sanitizeIndexMap(raw.answers),
+      flags: sanitizeIdList(raw.flags),
+      remainSec: toNonNegInt(raw.remainSec, 0),
+      totalSec: toNonNegInt(raw.totalSec, 0),
+      elapsedSec: toNonNegInt(raw.elapsedSec, 0),
+      paceTargetSec: toNonNegInt(raw.paceTargetSec, 90),
+      updatedAt: toNonNegInt(raw.updatedAt, Date.now())
+    };
+    const filters = sanitizeExamFilters(raw.filters);
+    if (filters) session.filters = filters;
+    if (questionIds.length) session.questionIds = questionIds;
+    else session.questions = raw.questions;
+    return session;
+  }
+
+  function saveExamSession(session) {
+    const clean = sanitizeExamSession(session);
+    if (!clean) return false;
+    clean.updatedAt = Date.now();
+    try {
+      localStorage.setItem(EXAM_SESSION_KEY, JSON.stringify(clean));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function loadExamSession() {
+    try {
+      const str = localStorage.getItem(EXAM_SESSION_KEY);
+      if (!str) return null;
+      return sanitizeExamSession(JSON.parse(str));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearExamSession() {
+    try { localStorage.removeItem(EXAM_SESSION_KEY); } catch (_) { /* noop */ }
+  }
+
   function sanitizeStudyDays(rawDays) {
     const out = {};
     const cutoff = new Date();
@@ -120,7 +192,7 @@
   function sanitizeAnswerTimes(rawList) {
     if (!Array.isArray(rawList)) return [];
     return rawList
-      .slice(0, 200)
+      .slice(0, 400)
       .filter((r) => isPlainObj(r) && r.id != null)
       .map((r) => ({
         id: String(r.id),
@@ -145,37 +217,18 @@
       };
       if (Number.isFinite(Number(h.avgSec))) entry.avgSec = Math.max(0, Math.round(Number(h.avgSec)));
       if (Number.isFinite(Number(h.paceTargetSec))) entry.paceTargetSec = Math.max(0, Math.round(Number(h.paceTargetSec)));
+      if (Number.isFinite(Number(h.negTotal))) {
+        entry.negTotal = Math.min(total, toNonNegInt(h.negTotal, 0));
+        entry.negWrong = Math.min(entry.negTotal, toNonNegInt(h.negWrong, 0));
+      }
       if (Array.isArray(h.questionIds) && h.questionIds.length) {
         const cleanIds = sanitizeIdList(h.questionIds);
         if (cleanIds.length) entry.questionIds = cleanIds;
       }
-      if (isPlainObj(h.answers)) {
-        const cleanAns = {};
-        Object.keys(h.answers).forEach((qid) => {
-          if (Array.isArray(h.answers[qid])) {
-            cleanAns[qid] = h.answers[qid].map((n) => toNonNegInt(n, 0));
-          }
-        });
-        entry.answers = cleanAns;
-      }
-      if (isPlainObj(h.optOrders)) {
-        const cleanOrd = {};
-        Object.keys(h.optOrders).forEach((qid) => {
-          if (Array.isArray(h.optOrders[qid])) {
-            cleanOrd[qid] = h.optOrders[qid].map((n) => toNonNegInt(n, 0));
-          }
-        });
-        entry.optOrders = cleanOrd;
-      }
-      if (isPlainObj(h.filters)) {
-        entry.filters = {
-          lessons: sanitizeIdList(h.filters.lessons),
-          types: sanitizeIdList(h.filters.types),
-          trapOnly: Boolean(h.filters.trapOnly),
-          favOnly: Boolean(h.filters.favOnly),
-          prioritizeErrors: Boolean(h.filters.prioritizeErrors)
-        };
-      }
+      if (isPlainObj(h.answers)) entry.answers = sanitizeIndexMap(h.answers);
+      if (isPlainObj(h.optOrders)) entry.optOrders = sanitizeIndexMap(h.optOrders);
+      const filters = sanitizeExamFilters(h.filters);
+      if (filters) entry.filters = filters;
       return entry;
     });
   }
@@ -183,7 +236,7 @@
   function defaultState() {
     const today = getTodayKey();
     return {
-      version: 5,
+      version: 6,
       xp: 0,
       streak: 0,
       bestStreak: 0,
@@ -208,6 +261,7 @@
         lessons: [],
         schedule: [],
         quizFirst: [],
+        confusionPaid: [],
         dailyDate: today,
         pairRounds: [],
         chronoRounds: [],
@@ -232,6 +286,7 @@
       lessons: [],
       schedule: [],
       quizFirst: [],
+      confusionPaid: [],
       dailyDate: today,
       pairRounds: [],
       chronoRounds: [],
@@ -244,6 +299,7 @@
       lessons: sanitizeIdList(rawClaimed.lessons),
       schedule: sanitizeIdList(rawClaimed.schedule),
       quizFirst: sanitizeIdList(rawClaimed.quizFirst),
+      confusionPaid: sanitizeIdList(rawClaimed.confusionPaid),
       dailyDate: today,
       pairRounds: sameDay ? sanitizeIdList(rawClaimed.pairRounds) : [],
       chronoRounds: sameDay ? sanitizeIdList(rawClaimed.chronoRounds) : [],
@@ -289,7 +345,7 @@
 
     return {
       ...base,
-      version: 5,
+      version: 6,
       xp: toNonNegInt(raw.xp, 0),
       streak,
       bestStreak,
@@ -338,7 +394,6 @@
     if (!isPlainObj(state)) return false;
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
-      // Mantém espelho leve na chave legada para compatibilidade
       if (isPlainObj(state.studyDays)) {
         try {
           localStorage.setItem(LEGACY_DAYS_KEY, JSON.stringify(sanitizeStudyDays(state.studyDays)));
@@ -353,7 +408,8 @@
   function sizeKB() {
     try {
       const raw = localStorage.getItem(KEY) || '';
-      return (new Blob([raw]).size / 1024).toFixed(1);
+      const rawExam = localStorage.getItem(EXAM_SESSION_KEY) || '';
+      return ((new Blob([raw]).size + new Blob([rawExam]).size) / 1024).toFixed(1);
     } catch (_) {
       return '0.0';
     }
@@ -361,7 +417,7 @@
 
   function exportJSON(state) {
     return JSON.stringify(
-      { app: 'arena_do_altar_v1', version: 5, exportedAt: new Date().toISOString(), state },
+      { app: 'arena_do_altar_v1', version: 6, exportedAt: new Date().toISOString(), state },
       null,
       2
     );
@@ -372,7 +428,6 @@
     if (!isPlainObj(parsed)) throw new Error('Formato inválido');
     const payload = parsed.state !== undefined ? parsed.state : parsed;
     if (!isPlainObj(payload)) throw new Error('Formato inválido');
-    // Backup restaurado prevalece sobre dias locais antigos
     return mergeState(payload, false);
   }
 
@@ -380,6 +435,7 @@
     const fresh = defaultState();
     try { localStorage.removeItem(KEY); } catch (_) { /* noop */ }
     try { localStorage.removeItem(LEGACY_DAYS_KEY); } catch (_) { /* noop */ }
+    clearExamSession();
     return fresh;
   }
 
@@ -552,10 +608,14 @@
   window.ALTAR_STORAGE = {
     KEY,
     LEGACY_DAYS_KEY,
+    EXAM_SESSION_KEY,
     LEVEL_THRESHOLDS,
     defaultState,
     load,
     save,
+    saveExamSession,
+    loadExamSession,
+    clearExamSession,
     sizeKB,
     exportJSON,
     parseBackup,
