@@ -1,30 +1,35 @@
 /* =====================================================================
- * Arena do Altar v2.8 — Persistência local isolada (arena_do_altar_v1)
- *  - Favoritas / Dúvidas (favorites: [])
- *  - Histórico de ritmo (answerTimes: []) preservado entre reloads/backups
- *  - Ofensiva de dias integrada ao state (studyDays: {}, migra chave legada)
- *  - Timestamp de último backup (lastBackupAt)
- *  - Histórico de simulados preparado para revisão completa
+ * Arena do Altar v2.8.1 — Persistência local isolada (arena_do_altar_v1)
+ * - Favoritas / Dúvidas (favorites: [])
+ * - Histórico de ritmo (answerTimes: []) preservado entre reloads/backups
+ * - Ofensiva de dias integrada ao state (studyDays: {}, migra chave legada)
+ * - Timestamp de último backup (lastBackupAt)
+ * - Histórico de simulados preparado para revisão completa
+ * Correções v2.8.1:
+ * - Fallback seguro caso window.ALTAR_UTILS ainda não tenha carregado
+ * - Deduplicação/sanitização de IDs (readLessons, scheduleDone, claimed, favorites)
+ * - Limite correct <= total em sanitizeExamHistory
+ * - Proteção contra datas futuras absurdas em sanitizeStudyDays (+1 dia fuso)
+ * - Normalização de cardId/qid e proteção de tipos em save/isFlashXpEligible/updateSrs
  * ===================================================================== */
 (function () {
   'use strict';
 
   const KEY = 'arena_do_altar_v1';
   const LEGACY_DAYS_KEY = 'arena_do_altar_days_v1';
-  const U = window.ALTAR_UTILS;
   const VALID_THEMES = ['dark', 'light', 'emerald', 'oled'];
 
   const LEVEL_THRESHOLDS = [
-    0,      // Nível 1: Iniciante do Altar
-    250,    // Nível 2: Ouvinte Fiel
-    650,    // Nível 3: Estudante da Lei
-    1250,   // Nível 4: Levita em Treino
-    2100,   // Nível 5: Escriba Fiel
-    3200,   // Nível 6: Guardião da Aliança
-    4600,   // Nível 7: Mestre das Ofertas
-    6400,   // Nível 8: Doutor da Palavra
-    8600,   // Nível 9: Sacerdote do Estudo
-    11500   // Nível 10: Campeão do Altar
+    0,     // Nível 1: Iniciante do Altar
+    250,   // Nível 2: Ouvinte Fiel
+    650,   // Nível 3: Estudante da Lei
+    1250,  // Nível 4: Levita em Treino
+    2100,  // Nível 5: Escriba Fiel
+    3200,  // Nível 6: Guardião da Aliança
+    4600,  // Nível 7: Mestre das Ofertas
+    6400,  // Nível 8: Doutor da Palavra
+    8600,  // Nível 9: Sacerdote do Estudo
+    11500  // Nível 10: Campeão do Altar
   ];
 
   const RANKS = [
@@ -57,15 +62,41 @@
     return `${y}-${m}-${day}`;
   }
 
+  function getTodayKey() {
+    const u = window.ALTAR_UTILS;
+    if (u && typeof u.todayKey === 'function') {
+      const k = u.todayKey();
+      if (typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+    }
+    return dateKeyFromDate(new Date());
+  }
+
+  function sanitizeIdList(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    rawList.forEach((item) => {
+      if (item === null || item === undefined) return;
+      const clean = String(item).trim();
+      if (clean) seen.add(clean);
+    });
+    return Array.from(seen);
+  }
+
   function sanitizeStudyDays(rawDays) {
     const out = {};
     const cutoff = new Date();
     cutoff.setHours(12, 0, 0, 0);
     cutoff.setDate(cutoff.getDate() - 90);
     const minKey = dateKeyFromDate(cutoff);
+
+    const maxDate = new Date();
+    maxDate.setHours(12, 0, 0, 0);
+    maxDate.setDate(maxDate.getDate() + 1);
+    const maxKey = dateKeyFromDate(maxDate);
+
     if (!isPlainObj(rawDays)) return out;
     Object.keys(rawDays).forEach((k) => {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= minKey) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= minKey && k <= maxKey) {
         const n = toNonNegInt(rawDays[k], 0);
         if (n > 0) out[k] = n;
       }
@@ -83,13 +114,7 @@
   }
 
   function sanitizeFavorites(rawFavs) {
-    if (!Array.isArray(rawFavs)) return [];
-    const seen = new Set();
-    rawFavs.forEach((id) => {
-      const clean = String(id ?? '').trim();
-      if (clean) seen.add(clean);
-    });
-    return Array.from(seen);
+    return sanitizeIdList(rawFavs);
   }
 
   function sanitizeAnswerTimes(rawList) {
@@ -109,17 +134,20 @@
   function sanitizeExamHistory(rawList) {
     if (!Array.isArray(rawList)) return [];
     return rawList.slice(0, 30).filter((h) => isPlainObj(h)).map((h) => {
+      const total = Math.max(1, toNonNegInt(h.total, 1));
+      const correct = Math.min(total, toNonNegInt(h.correct, 0));
       const entry = {
-        date: typeof h.date === 'string' ? h.date : new Date().toISOString(),
-        total: Math.max(1, toNonNegInt(h.total, 1)),
-        correct: toNonNegInt(h.correct, 0),
+        date: typeof h.date === 'string' && h.date ? h.date : new Date().toISOString(),
+        total,
+        correct,
         grade: Number.isFinite(Number(h.grade)) ? Math.max(0, Math.min(10, Number(h.grade))) : 0,
         seconds: Math.max(1, toNonNegInt(h.seconds, 1))
       };
       if (Number.isFinite(Number(h.avgSec))) entry.avgSec = Math.max(0, Math.round(Number(h.avgSec)));
       if (Number.isFinite(Number(h.paceTargetSec))) entry.paceTargetSec = Math.max(0, Math.round(Number(h.paceTargetSec)));
       if (Array.isArray(h.questionIds) && h.questionIds.length) {
-        entry.questionIds = h.questionIds.map((x) => String(x));
+        const cleanIds = sanitizeIdList(h.questionIds);
+        if (cleanIds.length) entry.questionIds = cleanIds;
       }
       if (isPlainObj(h.answers)) {
         const cleanAns = {};
@@ -141,8 +169,8 @@
       }
       if (isPlainObj(h.filters)) {
         entry.filters = {
-          lessons: Array.isArray(h.filters.lessons) ? h.filters.lessons.map(String) : [],
-          types: Array.isArray(h.filters.types) ? h.filters.types.map(String) : [],
+          lessons: sanitizeIdList(h.filters.lessons),
+          types: sanitizeIdList(h.filters.types),
           trapOnly: Boolean(h.filters.trapOnly),
           favOnly: Boolean(h.filters.favOnly),
           prioritizeErrors: Boolean(h.filters.prioritizeErrors)
@@ -153,7 +181,7 @@
   }
 
   function defaultState() {
-    const today = U.todayKey();
+    const today = getTodayKey();
     return {
       version: 5,
       xp: 0,
@@ -213,20 +241,20 @@
     if (!isPlainObj(rawClaimed)) return base;
     const sameDay = rawClaimed.dailyDate === today;
     return {
-      lessons: Array.isArray(rawClaimed.lessons) ? rawClaimed.lessons.slice() : [],
-      schedule: Array.isArray(rawClaimed.schedule) ? rawClaimed.schedule.slice() : [],
-      quizFirst: Array.isArray(rawClaimed.quizFirst) ? rawClaimed.quizFirst.slice() : [],
+      lessons: sanitizeIdList(rawClaimed.lessons),
+      schedule: sanitizeIdList(rawClaimed.schedule),
+      quizFirst: sanitizeIdList(rawClaimed.quizFirst),
       dailyDate: today,
-      pairRounds: sameDay && Array.isArray(rawClaimed.pairRounds) ? rawClaimed.pairRounds.slice() : [],
-      chronoRounds: sameDay && Array.isArray(rawClaimed.chronoRounds) ? rawClaimed.chronoRounds.slice() : [],
-      shortPaid: sameDay && Array.isArray(rawClaimed.shortPaid) ? rawClaimed.shortPaid.slice() : [],
-      flashPaid: sameDay && Array.isArray(rawClaimed.flashPaid) ? rawClaimed.flashPaid.slice() : []
+      pairRounds: sameDay ? sanitizeIdList(rawClaimed.pairRounds) : [],
+      chronoRounds: sameDay ? sanitizeIdList(rawClaimed.chronoRounds) : [],
+      shortPaid: sameDay ? sanitizeIdList(rawClaimed.shortPaid) : [],
+      flashPaid: sameDay ? sanitizeIdList(rawClaimed.flashPaid) : []
     };
   }
 
   function mergeState(raw, includeLegacyDays = true) {
     const base = defaultState();
-    const today = U.todayKey();
+    const today = getTodayKey();
     if (!isPlainObj(raw)) return base;
 
     const rawPrefs = isPlainObj(raw.prefs) ? raw.prefs : {};
@@ -270,17 +298,17 @@
       recoveredErrors: toNonNegInt(raw.recoveredErrors, 0),
       goalDate: today,
       goalDone: isSameGoalDay ? toNonNegInt(raw.goalDone, 0) : 0,
-      readLessons: Array.isArray(raw.readLessons) ? raw.readLessons.slice() : [],
+      readLessons: sanitizeIdList(raw.readLessons),
       favorites: sanitizeFavorites(raw.favorites),
       answerTimes: sanitizeAnswerTimes(raw.answerTimes),
       studyDays: stateDays,
       lastBackupAt,
-      scheduleDone: Array.isArray(raw.scheduleDone) ? raw.scheduleDone.slice() : [],
+      scheduleDone: sanitizeIdList(raw.scheduleDone),
       examHistory: sanitizeExamHistory(raw.examHistory),
-      chapterStats: isPlainObj(raw.chapterStats) ? raw.chapterStats : {},
-      errors: isPlainObj(raw.errors) ? raw.errors : {},
-      srs: isPlainObj(raw.srs) ? raw.srs : {},
-      pairBest: isPlainObj(raw.pairBest) ? raw.pairBest : {},
+      chapterStats: isPlainObj(raw.chapterStats) ? { ...raw.chapterStats } : {},
+      errors: isPlainObj(raw.errors) ? { ...raw.errors } : {},
+      srs: isPlainObj(raw.srs) ? { ...raw.srs } : {},
+      pairBest: isPlainObj(raw.pairBest) ? { ...raw.pairBest } : {},
       savedExam: validSavedExam,
       claimed: mergeClaimed(raw.claimed, today),
       prefs: {
@@ -307,11 +335,14 @@
   }
 
   function save(state) {
+    if (!isPlainObj(state)) return false;
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
       // Mantém espelho leve na chave legada para compatibilidade
       if (isPlainObj(state.studyDays)) {
-        try { localStorage.setItem(LEGACY_DAYS_KEY, JSON.stringify(sanitizeStudyDays(state.studyDays))); } catch (_) { /* noop */ }
+        try {
+          localStorage.setItem(LEGACY_DAYS_KEY, JSON.stringify(sanitizeStudyDays(state.studyDays)));
+        } catch (_) { /* noop */ }
       }
       return true;
     } catch (_) {
@@ -338,7 +369,8 @@
 
   function parseBackup(text) {
     const parsed = JSON.parse(String(text || '').trim());
-    const payload = parsed && parsed.state ? parsed.state : parsed;
+    if (!isPlainObj(parsed)) throw new Error('Formato inválido');
+    const payload = parsed.state !== undefined ? parsed.state : parsed;
     if (!isPlainObj(payload)) throw new Error('Formato inválido');
     // Backup restaurado prevalece sobre dias locais antigos
     return mergeState(payload, false);
@@ -352,14 +384,15 @@
   }
 
   function isFavorite(state, qid) {
-    if (!state || !qid) return false;
-    return Array.isArray(state.favorites) && state.favorites.includes(String(qid));
+    const id = String(qid ?? '').trim();
+    if (!state || !id) return false;
+    return Array.isArray(state.favorites) && state.favorites.includes(id);
   }
 
   function toggleFavorite(state, qid) {
-    if (!state || !qid) return false;
-    const id = String(qid);
-    if (!Array.isArray(state.favorites)) state.favorites = [];
+    const id = String(qid ?? '').trim();
+    if (!isPlainObj(state) || !id) return false;
+    state.favorites = sanitizeFavorites(state.favorites);
     const idx = state.favorites.indexOf(id);
     if (idx === -1) {
       state.favorites.push(id);
@@ -372,7 +405,7 @@
   function syncStudyDay(state, doneCount) {
     if (!isPlainObj(state)) return {};
     state.studyDays = sanitizeStudyDays(state.studyDays);
-    const today = U.todayKey();
+    const today = getTodayKey();
     const count = Math.max(0, toNonNegInt(doneCount, state.goalDone || 0));
     if (count > 0) {
       state.studyDays[today] = Math.max(state.studyDays[today] || 0, count);
@@ -437,8 +470,8 @@
     const accConfidence = Math.min(1, answered / 20);
     const acc = rawAcc * accConfidence;
     const vol = Math.min(1, answered / 60);
-    const readsCount = Array.isArray(s.readLessons) ? new Set(s.readLessons).size : 0;
-    const schedCount = Array.isArray(s.scheduleDone) ? new Set(s.scheduleDone).size : 0;
+    const readsCount = sanitizeIdList(s.readLessons).length;
+    const schedCount = sanitizeIdList(s.scheduleDone).length;
     const examsCount = Array.isArray(s.examHistory) ? s.examHistory.length : 0;
     const reads = Math.min(1, readsCount / Math.max(1, toNonNegInt(totalLessons, 4)));
     const sched = Math.min(1, schedCount / Math.max(1, toNonNegInt(totalSchedule, 8)));
@@ -455,7 +488,7 @@
   }
 
   function ensureFlashClaimed(state) {
-    const today = U.todayKey();
+    const today = getTodayKey();
     if (!isPlainObj(state.claimed)) {
       state.claimed = mergeClaimed(null, today);
       return today;
@@ -466,23 +499,27 @@
       state.claimed.chronoRounds = [];
       state.claimed.shortPaid = [];
       state.claimed.flashPaid = [];
-    } else if (!Array.isArray(state.claimed.flashPaid)) {
-      state.claimed.flashPaid = [];
+    } else {
+      state.claimed.flashPaid = sanitizeIdList(state.claimed.flashPaid);
     }
     return today;
   }
 
   function isFlashXpEligible(state, cardId) {
+    const id = String(cardId ?? '').trim();
+    if (!isPlainObj(state) || !id) return false;
     const today = ensureFlashClaimed(state);
-    const cur = isPlainObj(state.srs) ? state.srs[cardId] : null;
+    const cur = isPlainObj(state.srs) ? state.srs[id] : null;
     const isDue = !cur || !cur.due || cur.due <= today;
-    return isDue && !state.claimed.flashPaid.includes(cardId);
+    return isDue && !state.claimed.flashPaid.includes(id);
   }
 
   function updateSrs(state, cardId, outcome) {
+    const id = String(cardId ?? '').trim();
+    if (!isPlainObj(state) || !id) return 0;
     const today = ensureFlashClaimed(state);
     if (!isPlainObj(state.srs)) state.srs = {};
-    const raw = state.srs[cardId];
+    const raw = state.srs[id];
     const cur = {
       box: isPlainObj(raw) && Number.isFinite(Number(raw.box))
         ? Math.min(5, Math.max(1, Math.floor(Number(raw.box))))
@@ -502,13 +539,13 @@
     } else if (outcome === 'ok') {
       cur.box = Math.min(5, cur.box + 1);
       cur.due = addDaysToToday(intervals[cur.box] || 14);
-      if (wasDue && !state.claimed.flashPaid.includes(cardId)) {
-        state.claimed.flashPaid.push(cardId);
+      if (wasDue && !state.claimed.flashPaid.includes(id)) {
+        state.claimed.flashPaid.push(id);
         xpEarned = 5;
         state.xp = toNonNegInt(state.xp, 0) + xpEarned;
       }
     }
-    state.srs[cardId] = cur;
+    state.srs[id] = cur;
     return xpEarned;
   }
 
