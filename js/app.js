@@ -197,6 +197,7 @@
   let duelTimeLeft = 15;
   let duelMaxTime = 15;
   let duelTimerId = null;
+  let duelNextTimeoutId = null;
   let duelLocked = false;
 
   // Confusion mini-quiz state — v2.7 (6)
@@ -699,9 +700,16 @@
         confQuizAnswered = true;
         const pick = btn.dataset.cans;
         const ok = pick === item.quizAns;
+        let earnedXp = 0;
         if (ok) {
           confQuizScore += 1;
-          state.xp += 5;
+          ensureToday();
+          if (!Array.isArray(state.claimed.confusionPaid)) state.claimed.confusionPaid = [];
+          if (!state.claimed.confusionPaid.includes(item.id)) {
+            state.claimed.confusionPaid.push(item.id);
+            state.xp += 5;
+            earnedXp = 5;
+          }
           persist();
           window.ALTAR_SFX?.play('correct');
         } else {
@@ -716,7 +724,7 @@
         if (fb) {
           fb.classList.remove('hidden');
           fb.innerHTML = ok
-            ? `<strong style="color:var(--ok);">✓ Exato! (+5 XP)</strong> ${U.escapeHtml(item.tip)}`
+            ? `<strong style="color:var(--ok);">✓ Exato!${earnedXp ? ` (+${earnedXp} XP)` : ' (já pontuado)'}</strong> ${U.escapeHtml(item.tip)}`
             : `<strong style="color:var(--bad);">✕ Quase!</strong> ${U.escapeHtml(item.tip)}`;
         }
         U.$('#btnConfNext', box)?.classList.remove('hidden');
@@ -1058,8 +1066,10 @@
   // ==================== DESAFIO OFFLINE COM CÓDIGO ====================
   function encodeChallengeCode(qIds, paceSec) {
     const compact = `${paceSec}|${qIds.join(',')}`;
-    const b64 = btoa(unescape(encodeURIComponent(compact)))
-      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const bytes = new TextEncoder().encode(compact);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     return `ALTAR1:${b64}`;
   }
 
@@ -1068,7 +1078,10 @@
     if (!clean.startsWith('ALTAR1:')) throw new Error('Prefixo inválido');
     const b64 = clean.slice(7).replace(/-/g, '+').replace(/_/g, '/');
     const padded = b64 + '==='.slice((b64.length + 3) % 4);
-    const decoded = decodeURIComponent(escape(atob(padded)));
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    const decoded = new TextDecoder().decode(bytes);
     const parts = decoded.split('|');
     if (parts.length !== 2) throw new Error('Formato inválido');
     const paceSec = Math.max(0, Number(parts[0]) || 0);
@@ -1671,7 +1684,7 @@
     if (tabId === 'erros') renderErrorsTab();
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'prova') updateExamAvailability();
-    if (tabId === 'jogo') { ensureDuelUI(); }
+    if (tabId === 'jogo') { ensureDuelUI(); resumeDuelTimerIfNeeded(); }
     else { pausePairsTimer(); stopDuelTimer(); }
     if (tabId === 'quiz') {
       ensureGuessFilterButton();
@@ -2416,7 +2429,9 @@
       });
 
       U.$$('[data-elim]', optsEl).forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           if (mcAnsweredMap[q.id]) return;
           const orig = Number(btn.dataset.elim);
           if (!mcEliminated[q.id]) mcEliminated[q.id] = new Set();
@@ -2774,10 +2789,26 @@
     return `${mode}:${lesson}`;
   }
 
+  function clearDuelNextTimeout() {
+    if (duelNextTimeoutId) {
+      clearTimeout(duelNextTimeoutId);
+      duelNextTimeoutId = null;
+    }
+  }
+
   function stopDuelTimer() {
     if (duelTimerId) {
       clearInterval(duelTimerId);
       duelTimerId = null;
+    }
+    clearDuelNextTimeout();
+  }
+
+  function resumeDuelTimerIfNeeded() {
+    if (!duelActive || duelMaxTime <= 0 || duelTimeLeft <= 0) return;
+    const cfg = getDuelConfig();
+    if ((!cfg.timerPerQ || !duelLocked) && !duelTimerId) {
+      startDuelTimer(!cfg.timerPerQ);
     }
   }
 
@@ -2970,7 +3001,8 @@
     const key = getDuelBestKey(duelMode, duelLesson);
     const legacy = duelMode === 'survival' ? (Number(bests[duelLesson]) || 0) : 0;
     const best = Math.max(Number(bests[key]) || 0, legacy);
-    const lesLabel = duelLesson === 'all' ? 'Geral' : duelLesson.replace(/^licao-?0?/i, 'L');
+    const lesObj = (D.LESSONS || []).find((l) => l.id === duelLesson);
+    const lesLabel = duelLesson === 'all' ? 'Geral' : (lesObj ? `L${lesObj.numero}` : duelLesson.replace(/^licao-?0?/i, 'L'));
     chip.textContent = `Recorde (${cfg.short} • ${lesLabel}): ${best}`;
   }
 
@@ -3118,7 +3150,9 @@
     if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
     renderDuelLives();
 
-    setTimeout(() => {
+    clearDuelNextTimeout();
+    duelNextTimeoutId = setTimeout(() => {
+      duelNextTimeoutId = null;
       if (!duelActive) return;
       if (Number.isFinite(cfg.lives) && duelLives <= 0) {
         endDuel(false, 'lives');
@@ -3653,11 +3687,21 @@
         });
       });
       U.$$('[data-eelim]', opts).forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           const orig = Number(btn.dataset.eelim);
           if (!examEliminated[q.id]) examEliminated[q.id] = new Set();
-          if (examEliminated[q.id].has(orig)) examEliminated[q.id].delete(orig);
-          else examEliminated[q.id].add(orig);
+          if (examEliminated[q.id].has(orig)) {
+            examEliminated[q.id].delete(orig);
+          } else {
+            examEliminated[q.id].add(orig);
+            if (Array.isArray(exam.answers[q.id]) && exam.answers[q.id].includes(orig)) {
+              exam.answers[q.id] = exam.answers[q.id].filter((x) => x !== orig);
+              state.savedExam = exam;
+              safeSave();
+            }
+          }
           renderExamQuestion();
         });
       });
@@ -3948,7 +3992,7 @@
     const filter = U.$('#errFilter')?.value || 'all';
     const allErrIds = Object.keys(state.errors);
     const errIds = allErrIds.filter((id) => {
-      const q = D.QUESTIONS.find((x) => x.id === id);
+      const q = D.QUESTIONS.find((x) => String(x.id) === String(id));
       if (!q) return false;
       return filter === 'all' || q.ch === filter;
     });
@@ -3962,7 +4006,7 @@
       return;
     }
     listEl.innerHTML = errIds.map((id) => {
-      const q = D.QUESTIONS.find((x) => x.id === id);
+      const q = D.QUESTIONS.find((x) => String(x.id) === String(id));
       const err = state.errors[id];
       const fav = isFavorite(id);
       return `
@@ -4098,10 +4142,32 @@
   }
 
   // ==================== BACKUP & COMPARTILHAR ====================
+  function buildFullBackupJSON() {
+    const base = JSON.parse(S.exportJSON(state));
+    base.extras = {
+      lessonNotes: getLessonNotes(),
+      guesses: getGuessIds(),
+      duelBests: getDuelBests()
+    };
+    return JSON.stringify(base, null, 2);
+  }
+
+  function restoreBackupExtras(rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson);
+      const ex = parsed && parsed.extras;
+      if (ex && typeof ex === 'object') {
+        if (ex.lessonNotes && typeof ex.lessonNotes === 'object') writeJsonLS(LESSON_NOTES_KEY, ex.lessonNotes);
+        if (Array.isArray(ex.guesses)) writeJsonLS(GUESSES_KEY, ex.guesses.map(String));
+        if (ex.duelBests && typeof ex.duelBests === 'object') writeJsonLS(DUEL_BEST_KEY, ex.duelBests);
+      }
+    } catch (_) { /* noop */ }
+  }
+
   async function copyBackup() {
     const prevBackup = state.lastBackupAt;
     if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
-    const json = S.exportJSON(state);
+    const json = buildFullBackupJSON();
     let copied = false;
     try {
       await navigator.clipboard.writeText(json);
@@ -4122,6 +4188,7 @@
       const txt = await navigator.clipboard.readText();
       if (!txt) throw new Error('vazio');
       state = S.parseBackup(txt);
+      restoreBackupExtras(txt);
       syncAllAfterStateReplace();
       U.toast('Backup restaurado!');
     } catch (_) {
@@ -4129,6 +4196,7 @@
       if (!manual) return;
       try {
         state = S.parseBackup(manual);
+        restoreBackupExtras(manual);
         syncAllAfterStateReplace();
         U.toast('Backup restaurado!');
       } catch (_) {
@@ -4141,7 +4209,7 @@
     if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
     safeSave();
     renderBackupStatus();
-    const blob = new Blob([S.exportJSON(state)], { type: 'application/json' });
+    const blob = new Blob([buildFullBackupJSON()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -4205,8 +4273,9 @@
             const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
             const dispIdx = idxMap[lower];
             if (dispIdx !== undefined && dispIdx < order.length) {
-              e.preventDefault();
               const orig = order[dispIdx];
+              if (mcEliminated[q.id]?.has(orig)) return;
+              e.preventDefault();
               if (q.type === 'MS') {
                 if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
                 else mcPendingMS.add(orig);
@@ -4256,7 +4325,9 @@
           const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
           const dispIdx = idxMap[lower];
           if (dispIdx !== undefined && dispIdx < order.length) {
-            e.preventDefault(); selectExamOption(q, order[dispIdx]); return;
+            const orig = order[dispIdx];
+            if (examEliminated[q.id]?.has(orig)) return;
+            e.preventDefault(); selectExamOption(q, orig); return;
           }
         }
       }
@@ -4440,7 +4511,7 @@
         U.$('#gameMode-chrono')?.classList.toggle('hidden', mode !== 'chrono');
         U.$('#gameMode-duel')?.classList.toggle('hidden', mode !== 'duel');
         if (mode !== 'pairs') pausePairsTimer();
-        if (mode === 'duel') ensureDuelUI();
+        if (mode === 'duel') { ensureDuelUI(); resumeDuelTimerIfNeeded(); }
         else stopDuelTimer();
       });
     });
@@ -4546,7 +4617,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        try { state = S.parseBackup(String(reader.result || '')); syncAllAfterStateReplace(); U.toast('.JSON importado!'); }
+        try { const rawTxt = String(reader.result || ''); state = S.parseBackup(rawTxt); restoreBackupExtras(rawTxt); syncAllAfterStateReplace(); U.toast('.JSON importado!'); }
         catch (_) { U.toast('Arquivo inválido.'); }
       };
       reader.readAsText(file); e.target.value = '';
