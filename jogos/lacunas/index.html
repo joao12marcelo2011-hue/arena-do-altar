@@ -3,48 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080E1B">
+  <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Completar Lacunas — Arena do Altar</title>
   <style>
-    :root {
+    :root{
       --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
       --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
     }
-    [data-theme="light"] {
+    [data-theme="light"]{
       --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.28);
+      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
     }
-    [data-theme="emerald"] {
+    [data-theme="emerald"]{
       --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
       --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
     }
-    [data-theme="oled"] {
-      --bg:#000000;--surface:#0A0A0D;--surface-2:#14141A;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.14);
+    [data-theme="oled"]{
+      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
     }
-    *{box-sizing:border-box}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
     .wrap{max-width:680px;margin:0 auto;padding:14px 16px 32px}
     header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:700}
+    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
     h1{margin:0;font-size:1.05rem}
-    .chip{font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--teal);border:1px solid var(--border)}
-    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
-    .kpi span{display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;font-weight:700}
-    .kpi strong{font-size:1.15rem}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-top:8px}
+    .chip{font-size:.75rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--teal);border:1px solid var(--border)}
+    .track{height:7px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:12px 0 10px}
+    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .25s ease}
+    .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+    .filters::-webkit-scrollbar{display:none}
+    .seg{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:6px 11px;border-radius:999px;font-size:.76rem;font-weight:700;cursor:pointer}
+    .seg.active{background:var(--gold);color:#080E1B;border-color:var(--gold)}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 6px;text-align:center}
+    .kpi span{display:block;font-size:.66rem;color:var(--muted);text-transform:uppercase;font-weight:700}
+    .kpi strong{font-size:1.1rem}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-top:8px}
     .meta{font-size:.74rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-    .phrase{font-size:1.14rem;line-height:1.58;font-weight:700;margin:12px 0 18px}
+    .phrase{font-size:1.14rem;line-height:1.6;font-weight:700;margin:12px 0 18px}
     .blank{display:inline-block;min-width:92px;padding:1px 10px;margin:0 2px;border-bottom:2.5px dashed var(--teal);color:var(--teal);text-align:center}
     .bank{display:grid;gap:9px}
     .opt{width:100%;text-align:center;padding:13px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.95rem;font-weight:800;cursor:pointer}
-    .opt.ok{border-color:var(--ok);background:rgba(74,222,128,.18)}
-    .opt.bad{border-color:var(--bad);background:rgba(248,113,113,.18)}
+    .opt.ok{border-color:var(--ok);background:rgba(74,222,128,.2)}
+    .opt.bad{border-color:var(--bad);background:rgba(248,113,113,.2)}
+    .hint-btn{margin-top:12px;background:none;border:1px dashed var(--border);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.78rem;font-weight:700;cursor:pointer}
+    .hint{margin-top:8px;font-size:.83rem;color:var(--gold);padding:8px 10px;border-radius:10px;background:var(--surface-2)}
     .fb{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:.88rem;line-height:1.45}
     .fb.ok{border-color:var(--ok)}.fb.bad{border-color:var(--bad)}
-    .next{margin-top:12px;width:100%;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-weight:800;font-size:.94rem;cursor:pointer}
-    .hint{margin-top:10px;font-size:.82rem;color:var(--muted)}
+    .btn-row{display:grid;gap:8px;margin-top:12px}
+    .next{width:100%;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-weight:800;font-size:.94rem;cursor:pointer}
+    .ghost{width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:700;font-size:.88rem;cursor:pointer}
   </style>
 </head>
 <body>
@@ -54,64 +63,95 @@
       <h1>Completar Lacunas</h1>
       <span class="chip" id="progChip">1/12</span>
     </header>
+    <div class="track"><div class="fill" id="progFill"></div></div>
+    <div class="filters" id="filters"></div>
     <div class="kpis">
       <div class="kpi"><span>Acertos</span><strong id="kOk" style="color:var(--ok)">0</strong></div>
       <div class="kpi"><span>Erros</span><strong id="kBad" style="color:var(--bad)">0</strong></div>
+      <div class="kpi"><span>Combo</span><strong id="kCombo" style="color:var(--teal)">0</strong></div>
       <div class="kpi"><span>Recorde</span><strong id="kBest" style="color:var(--gold)">0%</strong></div>
     </div>
     <main id="app"></main>
   </div>
   <script>
     (() => {
+      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
       try {
         const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
-        if (st?.prefs?.theme) document.documentElement.setAttribute('data-theme', st.prefs.theme);
+        const t = st?.prefs?.theme;
+        if (t && META_COLORS[t]) {
+          document.documentElement.setAttribute('data-theme', t);
+          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+        }
       } catch (_) {}
 
       const BEST_KEY = 'arena_do_altar_lacunas_best_v1';
-      const BANK = [
-        { ref:'L01 • Hebraico', t:'O título hebraico de Levítico é ______, que significa “E chamou”.', a:'Wayyiqra', o:['Wayyiqra','Bereshit','Shemot','Maleachy'], h:'Começa com W.' },
-        { ref:'L01 • Autoria', t:'A expressão “Disse o Senhor a Moisés” aparece ______ vezes em Levítico.', a:'56', o:['56','73','40','27'], h:'Número de vezes que confirma a autoria mosaica.' },
-        { ref:'L01 • Santidade', t:'A palavra “santo” aparece ______ vezes em Levítico, em 5 esferas.', a:'73', o:['73','56','12','44'], h:'Mais de setenta ocorrências.' },
-        { ref:'L02 • Oferta Pacífica', t:'O termo hebraico para a oferta pacífica é ______, ligado à ideia de paz.', a:'shelami', o:['shelami','massa','porneia','Olah'], h:'Relacionado à raiz shalom.' },
-        { ref:'L02 • Holocausto', t:'A oferta queimada totalmente no altar é chamada em hebraico de ______.', a:'Olah', o:['Olah','shelami','Wayyiqra','Maleachy'], h:'Significa “o que sobe”.' },
-        { ref:'L02 • Aves', t:'As aves em Lv 5.7 tipificam a inocência e a ______ de Cristo.', a:'pobreza', o:['pobreza','realeza','justiça','ira'], h:'Veja 2Co 8.9 e Lc 9.58.' },
-        { ref:'L03 • Nome', t:'O nome completo ______ significa “mensageiro de Jeová”.', a:'Malakhyah', o:['Malakhyah','Maleachy','massa','Elissen'], h:'Forma teofórica com “yah”.' },
-        { ref:'L03 • Oráculo', t:'A palavra hebraica ______ em Ml 1.1 significa “peso, sentença pesada, oráculo”.', a:'massa', o:['massa','shelami','Olah','porneia'], h:'Cinco letras, começa com m.' },
-        { ref:'L03 • Família', t:'A exceção bíblica mencionada em Mt 5.32 e 19.9 é ______.', a:'porneia', o:['porneia','massa','anátema','Vulgata'], h:'Termo grego.' },
-        { ref:'L04 • Verdades (Lopes)', t:'Segundo Lopes (2026), o culto “é bíblico ou é ______”.', a:'anátema', o:['anátema','massa','ritual','porneia'], h:'Expressão forte de rejeição.' },
-        { ref:'L04 • Adoração', t:'As 4 marcas são: Sincera, Teocêntrica, Cristocêntrica e ______.', a:'Ultracircunstancial', o:['Ultracircunstancial','Cerimonial','Opcional','Sacerdotal'], h:'Não depende das circunstâncias.' },
-        { ref:'L04 • Bibliografia', t:'Em “Bruce, 2010, p. ______”, o número final indica a página, não o ano.', a:'2026', o:['2026','2007','2004','1997'], h:'Parece o ano atual.' }
+      const ALL = [
+        { l:'L01', ref:'L01 • Hebraico', t:'O título hebraico de Levítico é ______, que significa “E chamou”.', a:'Wayyiqra', o:['Wayyiqra','Bereshit','Shemot','Maleachy'], h:'Começa com W.' },
+        { l:'L01', ref:'L01 • Autoria', t:'A expressão “Disse o Senhor a Moisés” aparece ______ vezes em Levítico.', a:'56', o:['56','73','40','27'], h:'Número que confirma a autoria mosaica.' },
+        { l:'L01', ref:'L01 • Santidade', t:'A palavra “santo” aparece ______ vezes em Levítico, em 5 esferas.', a:'73', o:['73','56','12','44'], h:'Mais de setenta ocorrências.' },
+        { l:'L02', ref:'L02 • Oferta Pacífica', t:'O termo hebraico para a oferta pacífica é ______, ligado à ideia de paz.', a:'shelami', o:['shelami','massa','porneia','Olah'], h:'Relacionado à raiz shalom.' },
+        { l:'L02', ref:'L02 • Holocausto', t:'A oferta queimada totalmente no altar é chamada em hebraico de ______.', a:'Olah', o:['Olah','shelami','Wayyiqra','Maleachy'], h:'Significa “o que sobe”.' },
+        { l:'L02', ref:'L02 • Aves', t:'As aves em Lv 5.7 tipificam a inocência e a ______ de Cristo.', a:'pobreza', o:['pobreza','realeza','justiça','ira'], h:'Veja 2Co 8.9 e Lc 9.58.' },
+        { l:'L03', ref:'L03 • Nome', t:'O nome completo ______ significa “mensageiro de Jeová”.', a:'Malakhyah', o:['Malakhyah','Maleachy','massa','Elissen'], h:'Forma teofórica com “yah”.' },
+        { l:'L03', ref:'L03 • Oráculo', t:'A palavra hebraica ______ em Ml 1.1 significa “peso, sentença pesada, oráculo”.', a:'massa', o:['massa','shelami','Olah','porneia'], h:'Cinco letras, começa com m.' },
+        { l:'L03', ref:'L03 • Família', t:'A exceção bíblica mencionada em Mt 5.32 e 19.9 é ______.', a:'porneia', o:['porneia','massa','anátema','Vulgata'], h:'Termo grego.' },
+        { l:'L04', ref:'L04 • Verdades (Lopes)', t:'Segundo Lopes (2026), o culto “é bíblico ou é ______”.', a:'anátema', o:['anátema','massa','ritual','porneia'], h:'Expressão forte de rejeição.' },
+        { l:'L04', ref:'L04 • Adoração', t:'As 4 marcas são: Sincera, Teocêntrica, Cristocêntrica e ______.', a:'Ultracircunstancial', o:['Ultracircunstancial','Cerimonial','Opcional','Sacerdotal'], h:'Não depende das circunstâncias.' },
+        { l:'L04', ref:'L04 • Bibliografia', t:'Em “Bruce, 2010, p. ______”, o número final indica a página, não o ano.', a:'2026', o:['2026','2007','2004','1997'], h:'Parece o ano atual.' }
       ];
 
-      let list = [...BANK].sort(() => Math.random() - 0.5);
-      let i = 0, ok = 0, bad = 0, locked = false;
+      const FILTERS = ['Todas', 'L01', 'L02', 'L03', 'L04'];
+      let lesson = 'Todas', list = [], misses = [], i = 0, ok = 0, bad = 0, combo = 0, locked = false, hintOpen = false;
+
+      function start(customList) {
+        const src = customList || ALL.filter(it => lesson === 'Todas' || it.l === lesson);
+        list = [...src].sort(() => Math.random() - 0.5);
+        misses = []; i = 0; ok = 0; bad = 0; combo = 0; locked = false; hintOpen = false;
+        render();
+      }
+
+      function renderFilters() {
+        document.getElementById('filters').innerHTML = FILTERS.map(f =>
+          `<button type="button" class="seg${f === lesson ? ' active' : ''}" data-l="${f}">${f}</button>`
+        ).join('');
+        document.querySelectorAll('[data-l]').forEach(b => {
+          b.onclick = () => { lesson = b.dataset.l; start(); };
+        });
+      }
 
       const updateKpis = () => {
         document.getElementById('kOk').textContent = ok;
         document.getElementById('kBad').textContent = bad;
+        document.getElementById('kCombo').textContent = combo;
         document.getElementById('progChip').textContent = `${Math.min(i + 1, list.length)}/${list.length}`;
+        document.getElementById('progFill').style.width = `${list.length ? Math.round((i / list.length) * 100) : 0}%`;
         document.getElementById('kBest').textContent = `${Number(localStorage.getItem(BEST_KEY) || 0)}%`;
       };
 
       function render() {
+        renderFilters();
         updateKpis();
         const app = document.getElementById('app');
         if (i >= list.length) {
-          const pct = Math.round((ok / list.length) * 100);
-          const prev = Number(localStorage.getItem(BEST_KEY) || 0);
-          if (pct > prev) { try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {} }
+          document.getElementById('progFill').style.width = '100%';
+          const pct = list.length ? Math.round((ok / list.length) * 100) : 0;
+          if (lesson === 'Todas') {
+            const prev = Number(localStorage.getItem(BEST_KEY) || 0);
+            if (pct > prev) { try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {} }
+          }
           updateKpis();
           app.innerHTML = `<div class="card" style="text-align:center">
-            <span class="meta">Rodada concluída</span>
+            <span class="meta">Rodada concluída • ${lesson}</span>
             <h2 style="font-size:2.3rem;margin:8px 0">${pct}%</h2>
             <p style="color:var(--muted)">Você preencheu ${ok} de ${list.length} lacunas corretamente.</p>
-            <button class="next" id="btnAgain" type="button">Jogar novamente</button>
+            <div class="btn-row">
+              ${misses.length ? `<button class="next" id="btnRetryMiss" type="button">Revisar só os ${misses.length} erros</button>` : ''}
+              <button class="${misses.length ? 'ghost' : 'next'}" id="btnAgain" type="button">Jogar novamente</button>
+            </div>
           </div>`;
-          document.getElementById('btnAgain').onclick = () => {
-            list = [...BANK].sort(() => Math.random() - 0.5);
-            i = 0; ok = 0; bad = 0; locked = false; render();
-          };
+          document.getElementById('btnAgain').onclick = () => start();
+          document.getElementById('btnRetryMiss')?.addEventListener('click', () => start(misses));
           return;
         }
         const cur = list[i];
@@ -122,18 +162,25 @@
             <span class="meta">${cur.ref}</span>
             <p class="phrase">${textHtml}</p>
             <div class="bank">${opts.map(o => `<button class="opt" type="button" data-o="${o}">${o}</button>`).join('')}</div>
-            <p class="hint">Dica: ${cur.h}</p>
+            <button type="button" class="hint-btn" id="btnHint">${hintOpen ? 'Ocultar dica' : '💡 Ver dica'}</button>
+            <div id="hintBox">${hintOpen ? `<p class="hint">${cur.h}</p>` : ''}</div>
             <div id="fb"></div>
           </article>`;
+        document.getElementById('btnHint').onclick = () => {
+          hintOpen = !hintOpen;
+          document.getElementById('hintBox').innerHTML = hintOpen ? `<p class="hint">${cur.h}</p>` : '';
+          document.getElementById('btnHint').textContent = hintOpen ? 'Ocultar dica' : '💡 Ver dica';
+        };
         app.querySelectorAll('.opt').forEach(btn => {
           btn.onclick = () => {
             if (locked) return;
             locked = true;
             const pick = btn.dataset.o;
             const right = pick === cur.a;
-            if (right) ok++; else bad++;
-            document.getElementById('blankSlot').textContent = cur.a;
-            document.getElementById('blankSlot').style.color = right ? 'var(--ok)' : 'var(--bad)';
+            if (right) { ok++; combo++; } else { bad++; combo = 0; misses.push(cur); }
+            const slot = document.getElementById('blankSlot');
+            slot.textContent = cur.a;
+            slot.style.color = right ? 'var(--ok)' : 'var(--bad)';
             app.querySelectorAll('.opt').forEach(b => {
               b.disabled = true;
               if (b.dataset.o === cur.a) b.classList.add('ok');
@@ -142,12 +189,12 @@
             document.getElementById('fb').innerHTML = `
               <div class="fb ${right ? 'ok' : 'bad'}"><strong>${right ? 'Correto!' : 'Quase!'}</strong> Resposta exata: <strong>${cur.a}</strong>.</div>
               <button class="next" id="btnNext" type="button">${i + 1 === list.length ? 'Ver resultado' : 'Próxima lacuna →'}</button>`;
-            document.getElementById('btnNext').onclick = () => { i++; locked = false; render(); };
+            document.getElementById('btnNext').onclick = () => { i++; locked = false; hintOpen = false; render(); };
             updateKpis();
           };
         });
       }
-      render();
+      start();
     })();
   </script>
 </body>
