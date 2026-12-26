@@ -1,39 +1,10 @@
 /* =====================================================================
-   Arena do Altar v2.5 — Patch Visual da Aba Prova & Toast no Topo
+   Arena do Altar v2.8 — Patch Visual da Aba Prova & Ajustes de UI
    Arquivo: ./css/prova-fix-v25.css
+   (Posicionamento do #toast centralizado exclusivamente em ./css/estilo.css)
    ===================================================================== */
 
-/* 1. Toast SEMPRE no topo, compacto, sem nunca cobrir botões ou abas */
-#toast,
-.toast {
-  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 10px) !important;
-  bottom: auto !important;
-  z-index: 980 !important;
-  max-width: min(92vw, 440px);
-  padding: 8px 14px;
-  border-radius: 14px;
-  font-size: 0.79rem;
-  line-height: 1.32;
-  pointer-events: none;
-  transform: translate(-50%, -14px);
-  transition: opacity 0.2s var(--ease, ease), transform 0.2s var(--ease, ease), top 0.2s var(--ease, ease);
-}
-#toast.show,
-.toast.show {
-  transform: translate(-50%, 0);
-}
-body:has(#updateBar:not(.hidden)) #toast,
-body:has(#updateBar:not(.hidden)) .toast {
-  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 86px) !important;
-}
-@media (min-width: 920px) {
-  #toast,
-  .toast { top: calc(var(--topbar-h, 56px) + 14px) !important; }
-  body:has(#updateBar:not(.hidden)) #toast,
-  body:has(#updateBar:not(.hidden)) .toast { top: calc(var(--topbar-h, 56px) + 82px) !important; }
-}
-
-/* 2. Pílulas de filtro (Lições, Tipos, Extras, Ritmo) — inativas nítidas */
+/* 1. Pílulas de filtro (Lições, Tipos, Extras, Ritmo) — inativas nítidas */
 #tab-prova #examSetup button[data-pf-pill="1"] {
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -48,7 +19,7 @@ body:has(#updateBar:not(.hidden)) .toast {
   color: var(--text);
 }
 
-/* 3. Pílulas e botões de tamanho ATIVOS — alto contraste nos 4 temas */
+/* 2. Pílulas e botões de tamanho ATIVOS — alto contraste nos 4 temas */
 #tab-prova #examSetup button[data-pf-pill="1"][data-pf-active="true"],
 #tab-prova #examSetup button[data-pf-pill="1"]:is(.active, .is-active, .selected, [aria-pressed="true"], [aria-checked="true"], [data-active="true"]),
 #tab-prova #examSetup button[data-elen]:is(.active, .is-active, .selected, [aria-pressed="true"]) {
@@ -80,7 +51,7 @@ body:has(#updateBar:not(.hidden)) .toast {
   box-shadow: 0 2px 8px rgba(122, 90, 10, 0.28);
 }
 
-/* 4. Botões de tamanho (10/20/30) e Iniciar Simulado quando bloqueados */
+/* 3. Botões de tamanho (10/20/30) e Iniciar Simulado quando bloqueados */
 #tab-prova #examSetup button[data-elen]:disabled,
 #tab-prova #examSetup button[data-elen][aria-disabled="true"] {
   background: var(--surface-3);
@@ -100,7 +71,7 @@ body:has(#updateBar:not(.hidden)) .toast {
   cursor: not-allowed;
 }
 
-/* 5. Barra de modos do Quiz: elimina o botão "Duelo [4 modos]" órfão */
+/* 4. Barra de modos do Quiz: elimina o botão "Duelo [4 modos]" órfão */
 #tab-quiz [role="tablist"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -117,7 +88,7 @@ body:has(#updateBar:not(.hidden)) .toast {
   }
 }
 
-/* 6. Garante visibilidade dos botões ↑ / ↓ na Ordem Cronológica */
+/* 5. Garante visibilidade dos botões ↑ / ↓ na Ordem Cronológica */
 .chrono-item {
   display: flex;
   align-items: center;
@@ -143,14 +114,14 @@ body:has(#updateBar:not(.hidden)) .toast {
   border: 1px solid var(--border-strong);
 }
 
-/* 7. Pares corretos legíveis (sem riscar o texto) */
+/* 6. Pares corretos legíveis (sem riscar o texto) */
 .tile.matched {
   text-decoration: none;
   opacity: 0.88;
   border-style: solid;
 }
 
-/* 8. Segurança visual do botão "Resetar tudo" (separa do Importar .JSON) */
+/* 7. Segurança visual do botão "Resetar tudo" (separa do Importar .JSON) */
 #btnResetAll {
   margin-left: auto;
   border-style: dashed;
@@ -163,7 +134,7 @@ body:has(#updateBar:not(.hidden)) .toast {
   }
 }
 
-/* 9. Seletor de velocidade TTS com respiro para a seta */
+/* 8. Seletor de velocidade TTS com respiro para a seta */
 #ttsRateSelect.tts-select {
   padding-left: 8px;
   padding-right: 26px;
