@@ -1403,3 +1403,85 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   font-size: 0.72rem;
   opacity: 0.75;
 }
+
+/* =====================================================================
+ * Arena do Altar — Patch Visual Quiz & Barra Inferior (v2.9)
+ * Cole no final do seu CSS principal
+ * ===================================================================== */
+
+/* 1. Grade 2x2 simétrica para os modos do Quiz (Quiz / Resposta curta / Flashcards / Duelo) */
+#tab-quiz .seg-group,
+#tab-quiz .btn-row:has([data-qmode]) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100%;
+}
+
+#tab-quiz [data-qmode],
+#tab-quiz #btnOpenDuelFromQuiz {
+  width: 100%;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#tab-quiz #btnOpenDuelFromQuiz {
+  border: 1px solid var(--gold, #c9971c);
+  color: var(--gold-text, inherit);
+}
+
+/* 2. Linha de tags (#mcMeta) e contador (1/244) alinhados com flex */
+#tab-quiz .quiz-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+#mcMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+#mcProgress {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+/* 3. Botão de riscar alternativa com ícone limpo */
+.opt-elim-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+}
+
+/* 4. Badge "99+" compacta no botão "Mais" da barra inferior (sem cobrir o ícone) */
+.hn-nav-badge {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 22px);
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  line-height: 16px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface, var(--bg));
+}
