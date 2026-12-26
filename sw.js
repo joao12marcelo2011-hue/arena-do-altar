@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v2.9.3 — Service Worker Offline-First
+ * Arena do Altar v3.0.0 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v2.9.3';
+const SW_VERSION = 'arena-do-altar-v3.0.0';
 
 const PRECACHE_ASSETS = [
   './',
@@ -35,7 +35,13 @@ const PRECACHE_ASSETS = [
   './data/midia-altar.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/apple-touch-icon.png'
+  './assets/apple-touch-icon.png',
+  /* Novas pastas autônomas (sem tocar no app.js) */
+  './modulos/vespera/index.html',
+  './modulos/banca/index.html',
+  './modulos/leitura/index.html',
+  './jogos/referencias/index.html',
+  './jogos/lacunas/index.html'
 ];
 
 self.addEventListener('install', (event) => {
