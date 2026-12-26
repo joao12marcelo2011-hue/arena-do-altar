@@ -1371,3 +1371,387 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] { display: none 
 }
 .kpi-mini-fill.is-done { background: var(--ok); }
 
+/* =====================================================================
+   Arena do Altar v2.9.3 — Upgrade Visual Interno dos Mini-apps
+   Compatível com: dark (Safira), light (Pergaminho), emerald, oled
+   ===================================================================== */
+
+/* ---------- 1. QUIZ & MÚLTIPLA ESCOLHA ---------- */
+#tab-quiz .card {
+  gap: 12px;
+}
+
+#tab-quiz .quiz-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+
+#mcProgress {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-bg);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+#tab-quiz .quiz-filters {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+#mcQuestion,
+#shortQuestion,
+#examQText {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(ellipse 75% 110% at 0% 0%, var(--gold-bg), transparent 65%),
+    var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  box-shadow: var(--surface-rim);
+}
+
+.opt-btn {
+  position: relative;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--surface-rim);
+  transition: transform 0.14s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.opt-btn:hover:not(:disabled):not(.correct):not(.wrong) {
+  transform: translateY(-1px);
+  border-color: var(--border-gold);
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+}
+
+.opt-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.opt-key {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.opt-btn.correct {
+  box-shadow: 0 0 0 1px var(--ok-border), var(--shadow-sm);
+}
+
+.opt-btn.wrong {
+  box-shadow: 0 0 0 1px var(--bad-border), var(--shadow-sm);
+}
+
+.feedback-box {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+}
+
+/* ---------- 2. FLASHCARDS 3D ---------- */
+.fc-stage {
+  padding: 8px 2px 10px;
+}
+
+.fc-face {
+  min-height: 252px;
+  padding: 30px 22px;
+  border-radius: var(--radius-xl);
+  border-width: 1.5px;
+  background-color: var(--surface-2);
+  background-image:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 68%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 45%);
+  box-shadow: var(--shadow-md), var(--surface-rim);
+}
+
+.fc-face::after {
+  content: "";
+  position: absolute;
+  inset: 0 24px auto 24px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, transparent, var(--border-gold), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.fc-face.back {
+  background-color: var(--surface-2);
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, var(--gold-bg-strong), transparent 68%),
+    linear-gradient(160deg, var(--gold-bg), transparent 55%);
+  border-color: var(--border-gold);
+}
+
+.fc-face .kicker,
+.fc-face .chip {
+  letter-spacing: 0.07em;
+}
+
+/* ---------- 3. DUELO RELÂMPAGO ---------- */
+.duel-hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  padding: clamp(16px, 3vw, 22px);
+}
+
+.duel-hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--teal), var(--gold-bright));
+}
+
+.duel-timer-track {
+  height: 10px;
+  min-height: 10px;
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.duel-stats-bar {
+  padding: 8px 11px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.duel-combo-badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-bg);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+}
+
+.duel-mini-fb {
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  box-shadow: var(--surface-rim);
+}
+
+.duel-end-stat {
+  padding: 13px 10px;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 60%),
+    var(--surface-2);
+}
+
+.duel-end-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  color: var(--gold-bright);
+}
+
+/* ---------- 4. JOGO DE ASSOCIAÇÃO (PARES) ---------- */
+.pair-grid {
+  gap: 11px;
+}
+
+.tile {
+  min-height: 64px;
+  padding: 12px 11px;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  line-height: 1.32;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 55%),
+    var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+  transition: transform 0.14s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.tile:hover:not(:disabled):not(.matched) {
+  transform: translateY(-2px);
+  border-color: var(--border-gold);
+  box-shadow: var(--shadow-md);
+}
+
+.tile.selected {
+  transform: translateY(-1px);
+  background:
+    radial-gradient(ellipse 80% 80% at 50% 0%, var(--gold-bg-strong), transparent 70%),
+    var(--surface-3);
+}
+
+.tile.matched {
+  transform: scale(0.98);
+  text-decoration: none;
+  opacity: 0.88;
+}
+
+/* ---------- 5. ORDEM CRONOLÓGICA ---------- */
+.chrono-list {
+  gap: 10px;
+}
+
+.chrono-item {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--gold);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 60%),
+    var(--surface-2);
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+  transition: transform 0.15s var(--ease), border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+
+.chrono-item:hover {
+  border-color: var(--border-gold);
+}
+
+.chrono-item.ok {
+  border-left-color: var(--ok);
+}
+
+.chrono-item.bad {
+  border-left-color: var(--bad);
+}
+
+.chrono-num {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  font-size: 0.82rem;
+  box-shadow: 0 0 0 2px var(--gold-ring);
+}
+
+.chrono-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-3);
+}
+
+/* ---------- 6. SIMULADO / PROVA ---------- */
+.timer-display {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.q-dots {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  gap: 6px;
+}
+
+.q-dot {
+  height: 38px;
+  border-radius: 9px;
+  transition: transform 0.12s var(--ease), background 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+
+.q-dot:hover {
+  transform: translateY(-1px);
+}
+
+.gabarito-item {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+}
+
+/* ---------- 7. PLANO, MEDALHAS, DIAGNÓSTICO & TEMPO×ACERTO ---------- */
+.check-item {
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  box-shadow: var(--surface-rim);
+  transition: transform 0.14s var(--ease), background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.check-item:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-gold);
+}
+
+.medal-card {
+  border-radius: var(--radius-md);
+  padding: 15px;
+  transition: transform 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.medal-card.unlocked {
+  box-shadow: var(--shadow-sm), var(--surface-rim);
+}
+
+.medal-card.unlocked:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.diag-box,
+.ta-box {
+  padding: 13px 11px;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
+    var(--surface-2);
+  box-shadow: var(--surface-rim);
+}
+
+.history-row,
+.ta-row {
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+.history-row:hover,
+.ta-row:hover {
+  border-color: var(--border-gold);
+}
+
+/* ---------- 8. AJUSTES FINOS TEMA CLARO & OLED ---------- */
+[data-theme="light"] :is(.opt-btn, .tile, .chrono-item, .fc-face, .duel-hero-card, .gabarito-item, .check-item) {
+  box-shadow: 0 4px 14px rgba(20, 35, 63, 0.06), var(--surface-rim);
+}
+
+[data-theme="oled"] :is(.opt-btn, .tile, .chrono-item, .fc-face, .q-dots, .duel-stats-bar, .diag-box, .ta-box) {
+  border-color: var(--border-strong);
+}
+
+@media (max-width: 480px) {
+  .fc-face {
+    min-height: 228px;
+    padding: 24px 16px;
+  }
+  .tile {
+    min-height: 58px;
+    padding: 10px 8px;
+    font-size: 0.82rem;
+  }
+  .chrono-item {
+    padding: 10px;
+    gap: 8px;
+  }
+}
+
