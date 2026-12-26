@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080E1B">
+  <title>Leitura ARC — Arena do Altar</title>
+  <style>
+    :root {
+      --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
+    }
+    [data-theme="light"] {
+      --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
+      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.28);
+    }
+    [data-theme="emerald"] {
+      --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
+      --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
+    }
+    [data-theme="oled"] {
+      --bg:#000000;--surface:#0A0A0D;--surface-2:#14141A;--text:#F4F1EA;--muted:#9CA3AF;
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.14);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
+    .wrap{max-width:720px;margin:0 auto;padding:14px 16px 36px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:700}
+    h1{margin:0;font-size:1.05rem}
+    .chip{font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--ok);border:1px solid var(--border)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px}
+    .book-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .book-head h2{margin:0;font-size:1rem}
+    .track{height:7px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin-bottom:12px}
+    .fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--ok));transition:width .25s ease}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:7px}
+    .ch{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:10px;padding:9px 4px;font-size:.84rem;font-weight:800;cursor:pointer;text-align:center}
+    .ch.prio{border-color:var(--gold);color:var(--gold)}
+    .ch.r1{background:rgba(53,198,183,.2);border-color:var(--teal);color:var(--text)}
+    .ch.r2{background:rgba(74,222,128,.22);border-color:var(--ok);color:var(--text)}
+    .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.76rem;color:var(--muted);margin-top:10px}
+    textarea{width:100%;min-height:90px;margin-top:8px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:10px;font:inherit;font-size:.9rem;resize:vertical}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:10px;padding:9px 12px;font-weight:700;font-size:.84rem;cursor:pointer}
+    .btn-gold{background:var(--gold);color:#080E1B;border-color:var(--gold)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="../../index.html">← App</a>
+      <h1>Leitura Bíblica ARC</h1>
+      <span class="chip" id="totalChip">0/31</span>
+    </header>
+
+    <section class="card">
+      <div class="book-head"><h2>Levítico (1–27)</h2><span id="lvCount" style="font-size:.82rem;color:var(--muted);font-weight:700">0/27</span></div>
+      <div class="track"><div class="fill" id="lvFill"></div></div>
+      <div class="grid" id="lvGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="book-head"><h2>Malaquias (1–4)</h2><span id="mlCount" style="font-size:.82rem;color:var(--muted);font-weight:700">0/4</span></div>
+      <div class="track"><div class="fill" id="mlFill"></div></div>
+      <div class="grid" id="mlGrid"></div>
+      <p style="font-size:.8rem;color:var(--gold);margin:10px 0 0"><strong>Dica:</strong> toque no capítulo para alternar: Não lido → Lido 1× → Lido 2×. Priorize <strong>Ml 2</strong> (2.10-16) e <strong>Lv 1–5, 16, 19, 23</strong>.</p>
+    </section>
+
+    <section class="card">
+      <div class="book-head"><h2>Destaques &amp; Notas de Leitura</h2></div>
+      <textarea id="notesBox" placeholder="Anote versículos, palavras-chave ou dúvidas da sua leitura em ARC (salvo automaticamente offline)…"></textarea>
+      <div class="row">
+        <button class="btn btn-gold" id="btnCopy" type="button">Copiar relatório</button>
+        <button class="btn" id="btnClear" type="button">Limpar marcações</button>
+      </div>
+      <div class="legend">
+        <span>□ Não lido</span>
+        <span style="color:var(--teal)">■ Lido 1×</span>
+        <span style="color:var(--ok)">■ Lido 2×</span>
+        <span style="color:var(--gold)">◇ Prioritário</span>
+      </div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      try {
+        const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
+        if (st?.prefs?.theme) document.documentElement.setAttribute('data-theme', st.prefs.theme);
+      } catch (_) {}
+
+      const KEY = 'arena_do_altar_leitura_v1';
+      const PRIO = new Set(['LV1','LV2','LV4','LV5','LV16','LV19','LV23','ML1','ML2','ML3']);
+      let data = { ch: {}, notes: '' };
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+        if (raw && typeof raw === 'object') data = { ch: raw.ch || {}, notes: String(raw.notes || '') };
+      } catch (_) {}
+
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) {} };
+
+      function drawBook(prefix, total, gridId, countId, fillId) {
+        const grid = document.getElementById(gridId);
+        let done = 0;
+        const html = [];
+        for (let n = 1; n <= total; n++) {
+          const id = `${prefix}${n}`;
+          const v = Number(data.ch[id] || 0);
+          if (v > 0) done++;
+          const cls = ['ch'];
+          if (v === 1) cls.push('r1');
+          else if (v >= 2) cls.push('r2');
+          else if (PRIO.has(id)) cls.push('prio');
+          html.push(`<button type="button" class="${cls.join(' ')}" data-id="${id}">${n}${v === 1 ? '·1×' : v >= 2 ? '·2×' : ''}</button>`);
+        }
+        grid.innerHTML = html.join('');
+        document.getElementById(countId).textContent = `${done}/${total}`;
+        document.getElementById(fillId).style.width = `${Math.round((done / total) * 100)}%`;
+        grid.querySelectorAll('.ch').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.id;
+            const cur = Number(data.ch[id] || 0);
+            data.ch[id] = cur >= 2 ? 0 : cur + 1;
+            save();
+            render();
+          };
+        });
+        return done;
+      }
+
+      function render() {
+        const lv = drawBook('LV', 27, 'lvGrid', 'lvCount', 'lvFill');
+        const ml = drawBook('ML', 4, 'mlGrid', 'mlCount', 'mlFill');
+        document.getElementById('totalChip').textContent = `${lv + ml}/31`;
+      }
+
+      const notes = document.getElementById('notesBox');
+      notes.value = data.notes;
+      notes.addEventListener('input', () => { data.notes = notes.value; save(); });
+
+      document.getElementById('btnCopy').onclick = async () => {
+        const readList = Object.entries(data.ch).filter(([, v]) => v > 0).map(([k, v]) => `${k} (${v}×)`).join(', ') || 'nenhum ainda';
+        const txt = `Leitura ARC — Arena do Altar\nCapítulos: ${readList}\n\nNotas:\n${data.notes || '—'}`;
+        try { await navigator.clipboard.writeText(txt); alert('Relatório copiado!'); }
+        catch (_) { window.prompt('Copie o relatório:', txt); }
+      };
+
+      document.getElementById('btnClear').onclick = () => {
+        if (!confirm('Limpar todas as marcações de capítulos? (Suas notas serão mantidas.)')) return;
+        data.ch = {}; save(); render();
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>
