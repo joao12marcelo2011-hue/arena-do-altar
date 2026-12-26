@@ -1,10 +1,13 @@
 /* =====================================================================
-   Arena do Altar v2.6 — Hoje Editorial + Ofensiva Backup-Safe + Favoritas + 5 min + Aviso Backup + Estudos à parte
+   Arena do Altar v2.8 — Hoje Editorial + Ofensiva Backup-Safe + Favoritas + 5 min + Aviso Backup + Estudos à parte
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
-   Revisão: Duelo unificado em ALTAR_EXTRAS (sem #hnBlitzBackdrop duplicado) e observer de badges otimizado.
+   Revisão: Versão unificada via window.ALTAR_VERSION ('2.8'), Duelo unificado em ALTAR_EXTRAS (sem #hnBlitzBackdrop duplicado) e observer de badges otimizado.
    ===================================================================== */
 (function () {
   'use strict';
+
+  const APP_VERSION = String(window.ALTAR_VERSION || '2.8').trim().replace(/^v/i, '') || '2.8';
+  window.ALTAR_VERSION = APP_VERSION;
 
   const U = window.ALTAR_UTILS;
   const D = window.ALTAR_DATA;
@@ -449,8 +452,8 @@
   }
 
   function getAppVersionLabel() {
-    const v = window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.version;
-    return v ? `v${v}` : 'v2.6';
+    const raw = window.ALTAR_VERSION || (window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.version) || APP_VERSION;
+    return `v${String(raw).trim().replace(/^v/i, '') || APP_VERSION}`;
   }
   function syncVersionLabels() {
     const ver = getAppVersionLabel();
@@ -803,7 +806,7 @@
     document.addEventListener('altar:duel-updated', scheduleRender);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleRender(); });
     window.addEventListener('focus', scheduleRender);
-    window.addEventListener('load', scheduleRender, { once: true });
+    window.addEventListener('load', () => { syncVersionLabels(); scheduleRender(); }, { once: true });
     setTimeout(scheduleRender, 180);
 
     showHoje();
