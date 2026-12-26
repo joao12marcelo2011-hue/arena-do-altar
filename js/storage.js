@@ -370,12 +370,12 @@
   function parseBackup(text) {
     const parsed = JSON.parse(String(text || '').trim());
     if (!isPlainObj(parsed)) throw new Error('Formato inválido');
-    if (parsed.app !== undefined && parsed.app !== KEY) throw new Error('Formato inválido');
     const payload = parsed.state !== undefined ? parsed.state : parsed;
     if (!isPlainObj(payload)) throw new Error('Formato inválido');
     // Backup restaurado prevalece sobre dias locais antigos
     return mergeState(payload, false);
   }
+
   function resetAll() {
     const fresh = defaultState();
     try { localStorage.removeItem(KEY); } catch (_) { /* noop */ }
