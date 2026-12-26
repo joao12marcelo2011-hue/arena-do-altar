@@ -2081,3 +2081,168 @@ body {
 [data-theme="light"] .topbar {
   box-shadow: 0 4px 16px rgba(20, 35, 63, 0.06);
 }
+
+/* =====================================================================
+   Arena do Altar — Polimento Visual de Tela v2.9.4
+   (Hero, Topbar, KPIs, Quiz, Cards e Dock — 100% compatível com 4 temas)
+   ===================================================================== */
+
+/* 1. Fundo ambiente mais rico e profundidade sutil */
+body {
+  background-image:
+    radial-gradient(ellipse 90% 42% at 10% -6%, var(--bg-glow-1), transparent 62%),
+    radial-gradient(ellipse 75% 38% at 95% 4%, var(--bg-glow-2), transparent 58%);
+  background-attachment: fixed;
+}
+
+/* 2. Topbar mais elegante com borda dourada discreta */
+.topbar {
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 22%, var(--border));
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16);
+}
+
+.brand-mark {
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+/* 3. Hero da Tela Inicial mais chamativo e limpo */
+.hero {
+  border-radius: 22px;
+  border: 1.5px solid var(--border-gold);
+  background:
+    radial-gradient(ellipse 85% 95% at 96% 0%, var(--gold-bg-strong), transparent 60%),
+    radial-gradient(ellipse 65% 60% at 0% 100%, var(--teal-soft), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-lg), var(--surface-rim);
+}
+
+.hero::before {
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, var(--gold), var(--teal), var(--gold-bright));
+}
+
+.hero h1 {
+  font-size: clamp(1.62rem, 5.4vw, 2.24rem);
+  letter-spacing: -0.03em;
+}
+
+.lvl-badge {
+  border-radius: 16px;
+  border: 1.5px solid var(--border-gold);
+  background:
+    linear-gradient(155deg, var(--gold-bg-strong), var(--gold-bg)),
+    var(--surface-2);
+  box-shadow: var(--shadow-gold), var(--surface-rim);
+}
+
+/* Faixa de pílulas informativas no Hero */
+.hero-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px dashed color-mix(in srgb, var(--gold) 28%, var(--border));
+}
+
+.hero-pill-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+button.hero-pill-info {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease);
+}
+
+button.hero-pill-info:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) {
+  button.hero-pill-info:hover {
+    border-color: var(--border-gold);
+    background: var(--gold-bg);
+    color: var(--text);
+  }
+}
+
+/* 4. KPIs mais vivos e com leve destaque no toque/hover */
+.kpi {
+  border-radius: 16px;
+  padding: 12px 10px;
+  border: 1px solid var(--border-strong);
+  transition: transform 0.16s var(--ease), border-color 0.18s var(--ease);
+}
+
+@media (hover: hover) {
+  .kpi:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-gold);
+  }
+}
+
+/* 5. Barra de XP com brilho sutil */
+.progress-fill {
+  background: linear-gradient(90deg, var(--gold-btn-1), var(--gold-bright));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 42%, transparent);
+}
+
+/* 6. Dock inferior com cara de app nativo */
+.nav-dock {
+  border-top: 1px solid color-mix(in srgb, var(--gold) 22%, var(--border));
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.nav-btn {
+  border-radius: 12px;
+  transition: color 0.14s var(--ease), background 0.16s var(--ease), transform 0.12s var(--ease);
+}
+
+.nav-btn:active {
+  transform: scale(0.94);
+}
+
+.nav-btn[aria-selected="true"] {
+  background: linear-gradient(180deg, var(--gold-bg-strong), var(--gold-bg));
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--surface-rim);
+}
+
+/* 7. Opções do Quiz e Cards de Lição mais gostosos de clicar */
+.opt-btn:hover:not(:disabled) {
+  transform: translateX(2px);
+}
+
+.lesson-card {
+  border-radius: 16px;
+  border-color: var(--border-strong);
+  transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+@media (hover: hover) {
+  .lesson-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md), var(--surface-rim);
+  }
+}
+
+/* Ajuste fino no tema claro (Pergaminho) */
+[data-theme="light"] .hero {
+  box-shadow: 0 12px 30px rgba(20, 35, 63, 0.10), var(--surface-rim);
+}
+[data-theme="light"] .topbar {
+  box-shadow: 0 4px 16px rgba(20, 35, 63, 0.06);
+}
