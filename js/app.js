@@ -1,10 +1,10 @@
 /* =====================================================================
- * Arena do Altar v2.8 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v3.0.0 — Controlador Principal (100% Offline-First)
  *  - Favoritas / Dúvidas com filtro dedicado (#btnFavFilter + ★ no Quiz/Gabarito)
  *  - Diagnóstico offline estruturado no feedback (Sua escolha × Correta, pegadinha, Lição XX, suporte a wrongReasons)
  *  - Alerta de ritmo e tempo médio por questão (Quiz & Simulado)
  *  - Atalhos de teclado no desktop (1–4 / A–D, V/F, Enter, Espaço, ←/→, F)
- *  - Simulado personalizado por Lição, Tipo, Pegadinhas, Favoritas, Erros e Ritmo
+ *  - Simulado personalizado por Lição, Tipo, Pegadinhas, Favoritas, Negativas, Erros e Ritmo
  *  - Revisão completa de simulados antigos (#modalExamReview)
  *  - Micro-barra de Meta Hoje no Hero (#kpiGoalBarFill)
  *  - Aviso de último backup ("hoje / há X dias / nunca")
@@ -19,9 +19,16 @@
  *    (1) Modo "Reta Final / Revisão de Véspera" (15 min: 5 erros + 3 fav + 4 pegadinhas + 3 números)
  *    (2) Gráfico de Evolução das notas (SVG) & Mapa de Calor 12 semanas (estilo GitHub)
  *    (6) Comparador de "Termos que a Banca Confunde" + mini-quiz de 1 clique
- *  - NOVO v2.8:
+ *  - v2.8:
  *    (3+) Duelo Relâmpago em destaque no topo de Jogos + atalhos em Estudo/Quiz +
  *         barra de tempo animada, Combo/bônus, feedback curto e resumo final.
+ *  - NOVO v3.0.0:
+ *    • Filtro & destaque visual de Questões Negativas (EXCETO, INCORRETO, NÃO, FALSA)
+ *    • Simulados 60 e 97 questões com autosave leve (arena_exam_session_v1) e banner Retomar
+ *    • Cartão de Navegação do Simulado (FAB + modal filtrável: Todas / Em branco / Marcadas)
+ *    • Carregamento opcional de config-edicao.json e bancos externos
+ *    • Auto-injeção de #btnFavFilter, #btnNegativeFilter e #btnGuessFilter
+ *    • Correções: timer residual do Duelo no Escape/fechamento, --muted e persistência em visibilitychange
  * ===================================================================== */
 (function () {
   'use strict';
@@ -141,6 +148,17 @@
   let trapOnly = false;
   let favOnly = false;
   let guessOnly = false;
+  let negativeOnly = false;
+  let examCardFilter = 'all'; // 'all' | 'blank' | 'flagged'
+  let editionConfig = {
+    appName: 'Arena do Altar',
+    edition: '2025-molde',
+    bibleVersion: 'ARC',
+    examDate: '',
+    examSizes: [10, 15, 20, 30, 60, 97],
+    defaultMinutesPerQuestion: 1.5,
+    questionBanks: []
+  };
   let finalSprintActive = false; // v2.7 (1)
 
   // Per-question timer state
@@ -213,6 +231,7 @@
     types: new Set(['ME', 'VF', 'MS']),
     trapOnly: false,
     favOnly: false,
+    negOnly: false,
     prioritizeErrors: false,
     paceSec: 90,
     realMode: false
@@ -423,9 +442,11 @@
     trapOnly = false;
     favOnly = false;
     guessOnly = false;
+    negativeOnly = false;
     finalSprintActive = true;
     syncTrapButton();
     syncFavFilterButton();
+    syncNegativeFilterButton();
     syncGuessFilterButton();
 
     mcQueue = U.shuffle(picked);
@@ -509,14 +530,14 @@
         const y = padT + (1 - val / 10) * plotH;
         return `
           <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${val === 5 ? '4 4' : ''}" stroke-width="1"/>
-          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${val}</text>
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${val}</text>
         `;
       }).join('');
 
       const dots = pts.map((p) => `
         <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="var(--gold)" stroke="var(--bg)" stroke-width="1.5"/>
         <text x="${p.x.toFixed(1)}" y="${Math.max(10, p.y - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text)">${p.g.toFixed(1).replace('.', ',')}</text>
-        <text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${p.lbl}</text>
+        <text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--muted)">${p.lbl}</text>
       `).join('');
 
       chartHtml = `
@@ -580,7 +601,7 @@
       <div class="study-block" style="margin-bottom:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <h4 style="margin:0;">Consistência (últimas 12 semanas)</h4>
-          <div style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--text-muted);">
+          <div style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--muted);">
             <span>Menos</span>
             <span style="width:10px;height:10px;border-radius:2px;background:var(--surface-2, rgba(128,128,128,0.16));border:1px solid var(--border);display:inline-block;"></span>
             <span style="width:10px;height:10px;border-radius:2px;background:rgba(20,184,166,0.38);display:inline-block;"></span>
@@ -829,7 +850,7 @@
       sec: Math.max(0, Math.round(sec)),
       ts: Date.now()
     });
-    if (state.answerTimes.length > 200) state.answerTimes = state.answerTimes.slice(0, 200);
+    if (state.answerTimes.length > 400) state.answerTimes = state.answerTimes.slice(0, 400);
   }
 
   function renderTimeAnalysis() {
@@ -1254,7 +1275,7 @@
     if (typeof state.lastBackupAt !== 'string') state.lastBackupAt = '';
     if (!state.claimed || typeof state.claimed !== 'object') {
       state.claimed = {
-        lessons: [], schedule: [], quizFirst: [], dailyDate: today,
+        lessons: [], schedule: [], quizFirst: [], confusionPaid: [], dailyDate: today,
         pairRounds: [], chronoRounds: [], shortPaid: [], flashPaid: []
       };
     } else if (state.claimed.dailyDate !== today) {
@@ -1263,8 +1284,10 @@
       state.claimed.chronoRounds = [];
       state.claimed.shortPaid = [];
       state.claimed.flashPaid = [];
-    } else if (!Array.isArray(state.claimed.flashPaid)) {
-      state.claimed.flashPaid = [];
+      if (!Array.isArray(state.claimed.confusionPaid)) state.claimed.confusionPaid = [];
+    } else {
+      if (!Array.isArray(state.claimed.flashPaid)) state.claimed.flashPaid = [];
+      if (!Array.isArray(state.claimed.confusionPaid)) state.claimed.confusionPaid = [];
     }
   }
 
@@ -1338,32 +1361,363 @@
     return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund|divergen|gralha)\b/.test(text);
   }
 
+  // ==================== v3.0: ESTILOS ESCOPADOS + CONFIG + NEGATIVAS ====================
+  function ensureV3Styles() {
+    if (document.getElementById('altar-v3-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'altar-v3-styles';
+    style.textContent = `
+      mark.neg-mark {
+        background: var(--warn-bg);
+        color: var(--warn);
+        border: 1px solid var(--warn-border);
+        border-radius: 4px;
+        padding: 0 4px;
+        font-weight: 800;
+      }
+      #btnNegativeFilter.is-active {
+        background: var(--bad-bg);
+        color: var(--bad);
+        border-color: var(--bad-border);
+      }
+      .exam-resume-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--teal-border);
+        background: var(--teal-bg);
+      }
+      .exam-resume-banner strong {
+        display: block;
+        color: var(--text);
+        font-size: 0.94rem;
+      }
+      .exam-resume-banner span {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .exam-card-fab {
+        position: fixed;
+        right: 16px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+        z-index: 45;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        font-weight: 700;
+        font-size: 0.86rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+      }
+      .exam-card-fab.hidden {
+        display: none;
+      }
+      body.is-real-exam .exam-card-fab {
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      }
+      .q-dots.is-compact {
+        max-height: 92px;
+        overflow-y: auto;
+        padding: 4px 2px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .exam-card-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .exam-card-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .exam-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+        gap: 6px;
+        max-height: 50vh;
+        overflow-y: auto;
+        padding: 2px;
+      }
+      .exam-grid-btn {
+        position: relative;
+        min-height: 40px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        font-weight: 700;
+        font-size: 0.84rem;
+        cursor: pointer;
+      }
+      .exam-grid-btn.is-answered {
+        background: var(--ok-bg);
+        border-color: var(--ok-border);
+        color: var(--ok);
+      }
+      .exam-grid-btn.is-flagged {
+        border-color: var(--gold);
+        box-shadow: inset 0 0 0 1px var(--gold);
+      }
+      .exam-grid-btn.is-flagged::after {
+        content: '🚩';
+        position: absolute;
+        top: -5px;
+        right: -4px;
+        font-size: 0.68rem;
+        line-height: 1;
+      }
+      .exam-grid-btn.is-current {
+        outline: 2px solid var(--teal);
+        outline-offset: 1px;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function escapeRegExpSafe(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function detectNegativeInfo(q) {
+    if (!q) return { isNeg: false, term: '' };
+    if (q.isNegative === false) return { isNeg: false, term: '' };
+    const stem = String(q.q || '');
+
+    const findTerm = () => {
+      const exc = stem.match(/(?:^|[^A-Za-zÀ-ÿ0-9])(exceto|a exce[cç][aã]o de)(?![A-Za-zÀ-ÿ0-9])/i);
+      if (exc) return exc[1].toUpperCase();
+
+      const inc = stem.match(/(?:^|[^A-Za-zÀ-ÿ0-9])(incorret[ao]s?)(?![A-Za-zÀ-ÿ0-9])/i);
+      if (inc) return inc[1].toUpperCase();
+
+      const fals = stem.match(/(?:^|[^A-Za-zÀ-ÿ0-9])((?:assinale a|marque a|alternativa|afirma[cç][aã]o|proposi[cç][aã]o|[eé])\s+(fals[ao]|errad[ao]))(?![A-Za-zÀ-ÿ0-9])/i);
+      if (fals) return fals[2].toUpperCase();
+
+      // Em V/F comuns, evita marcar toda frase falsa que contenha "não é"
+      if (q.type !== 'VF') {
+        const nao = stem.match(/(?:^|[^A-Za-zÀ-ÿ0-9])(n[aã]o\s+(?:[eé]|s[aã]o|faz(?:em)?|era(?:m)?|foi|foram|pode(?:m)?|podia(?:m)?|pertence(?:m)?|corresponde(?:m)?|constava(?:m)?|se\s+aplica(?:m)?|est[aá](?:o)?|deve(?:m)?|devia(?:m)?|ocorre(?:m)?|acontece(?:m)?|se\s+encontra(?:m)?|indica(?:m)?|representa(?:m)?|expressa(?:m)?|simboliza(?:m)?|menciona(?:m)?|cita(?:m)?|exige(?:m)?|permiti(?:a|u|do|da)?|existe(?:m)?|h[aá]|consta(?:m)?|se\s+trata))(?![A-Za-zÀ-ÿ0-9])/i);
+        if (nao) return nao[1].toUpperCase();
+      }
+      return '';
+    };
+
+    if (q.isNegative === true) {
+      return {
+        isNeg: true,
+        term: String(q.negativeTerm || findTerm() || 'NÃO').trim()
+      };
+    }
+    const autoTerm = findTerm();
+    return { isNeg: Boolean(autoTerm), term: autoTerm };
+  }
+
+  function isNegativeQuestion(q) {
+    return detectNegativeInfo(q).isNeg;
+  }
+
+  function highlightNegativeHtml(text, term) {
+    const safe = U.escapeHtml(String(text || ''));
+    if (!term) return safe;
+    const escapedTerm = escapeRegExpSafe(U.escapeHtml(term));
+    const re = new RegExp(`(^|[^A-Za-zÀ-ÿ0-9])(${escapedTerm})(?![A-Za-zÀ-ÿ0-9])`, 'gi');
+    return safe.replace(re, (_, pre, hit) => `${pre}<mark class="neg-mark">${hit}</mark>`);
+  }
+
+  function normalizeBankQuestion(raw, fallbackLesson = 'L01') {
+    if (!raw || typeof raw !== 'object' || !raw.id) return null;
+    if (raw.type === 'cloze' || raw.type === 'find-error') return { __extraMode: true, item: raw };
+    const opts = Array.isArray(raw.opts) ? raw.opts : (Array.isArray(raw.alternativas) ? raw.alternativas : []);
+    if (!opts.length) return null;
+    let ans = [];
+    if (Array.isArray(raw.ans)) ans = raw.ans.map(Number).filter(Number.isFinite);
+    else if (typeof raw.answer === 'number') ans = [raw.answer];
+    else if (Array.isArray(raw.answer)) ans = raw.answer.map(Number).filter(Number.isFinite);
+    if (!ans.length) return null;
+    return {
+      ...raw,
+      id: String(raw.id),
+      ch: String(raw.ch || raw.licao || fallbackLesson),
+      type: raw.type || (opts.length === 2 ? 'VF' : (ans.length > 1 ? 'MS' : 'ME')),
+      q: String(raw.q || raw.enunciado || ''),
+      opts,
+      ans,
+      exp: String(raw.exp || raw.explicacao || '')
+    };
+  }
+
+  async function loadEditionConfigAndBanks() {
+    try {
+      const res = await fetch('./config-edicao.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const cfg = await res.json();
+      if (!cfg || typeof cfg !== 'object') return;
+      editionConfig = {
+        ...editionConfig,
+        ...cfg,
+        examSizes: Array.isArray(cfg.examSizes) && cfg.examSizes.length
+          ? cfg.examSizes.map((n) => Math.max(1, Math.floor(Number(n)))).filter(Number.isFinite)
+          : editionConfig.examSizes
+      };
+      window.ALTAR_EDITION_CONFIG = editionConfig;
+      updateCountdown();
+      ensureExamSizeButtons();
+      updateExamAvailability();
+
+      if (Array.isArray(cfg.questionBanks) && cfg.questionBanks.length) {
+        const results = await Promise.allSettled(
+          cfg.questionBanks.map((p) => fetch(p, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])))
+        );
+        const byId = new Map((D.QUESTIONS || []).map((q) => [String(q.id), q]));
+        const extras = [];
+        let changed = false;
+        results.forEach((r) => {
+          if (r.status !== 'fulfilled' || !Array.isArray(r.value)) return;
+          r.value.forEach((item) => {
+            const norm = normalizeBankQuestion(item);
+            if (!norm) return;
+            if (norm.__extraMode) extras.push(norm.item);
+            else { byId.set(String(norm.id), norm); changed = true; }
+          });
+        });
+        if (extras.length) window.ALTAR_EXTRA_MODES = extras;
+        if (changed) {
+          D.QUESTIONS = Array.from(byId.values());
+          syncNegativeFilterButton();
+          rebuildMcQueue(false);
+          rebuildShortQueue(false);
+          rebuildFlashQueue(false);
+          updateExamAvailability();
+          renderExamResumeBanner();
+        }
+      }
+    } catch (_) {
+      /* file:// ou ausência de config-edicao.json: mantém defaults */
+    }
+  }
   // ==================== FAVORITAS / DÚVIDAS ====================
   function isFavorite(qid) {
-    return typeof S.isFavorite === 'function'
-      ? S.isFavorite(state, qid)
-      : (Array.isArray(state.favorites) && state.favorites.includes(String(qid)));
+    return Array.isArray(state.favorites) && state.favorites.includes(String(qid));
   }
 
   function toggleFavorite(qid) {
-    if (!qid) return false;
-    const added = typeof S.toggleFavorite === 'function'
-      ? S.toggleFavorite(state, qid)
-      : (() => {
-          const id = String(qid);
-          if (!Array.isArray(state.favorites)) state.favorites = [];
-          const i = state.favorites.indexOf(id);
-          if (i === -1) { state.favorites.push(id); return true; }
-          state.favorites.splice(i, 1);
-          return false;
-        })();
-    safeSave();
+    const id = String(qid);
+    if (!Array.isArray(state.favorites)) state.favorites = [];
+    const idx = state.favorites.indexOf(id);
+    let added = false;
+    if (idx >= 0) {
+      state.favorites.splice(idx, 1);
+      U.toast('Removida das favoritas.');
+    } else {
+      state.favorites.push(id);
+      added = true;
+      U.toast('★ Salva nas favoritas / dúvidas.');
+    }
+    persist();
     syncFavFilterButton();
-    if (isQuizMcVisible()) renderMC();
-    updateExamAvailability();
-    window.ALTAR_HOJE?.render?.();
-    U.toast(added ? '★ Adicionada às Favoritas / Dúvidas' : 'Removida das Favoritas');
     return added;
+  }
+
+  function ensureFilterBarButtons() {
+    const quizControls = U.$('#btnTrapOnly')?.parentElement
+      || U.$('#btnPracticeErrors')?.parentElement
+      || U.$('#mcQuizControls');
+    if (!quizControls) return;
+
+    if (!U.$('#btnFavFilter')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnFavFilter';
+      btn.className = 'btn btn-sm';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = '★ Fav (0)';
+      btn.addEventListener('click', () => {
+        favOnly = !favOnly;
+        if (favOnly) {
+          practiceErrorsOnly = false;
+          trapOnly = false;
+          guessOnly = false;
+          negativeOnly = false;
+          finalSprintActive = false;
+          syncTrapButton();
+          syncNegativeFilterButton();
+          syncGuessFilterButton();
+        }
+        syncFavFilterButton();
+        rebuildMcQueue(true);
+      });
+      quizControls.appendChild(btn);
+    }
+
+    if (!U.$('#btnNegativeFilter')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnNegativeFilter';
+      btn.className = 'btn btn-sm';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = '⊘ Negativas (0)';
+      btn.title = 'Filtrar questões com EXCETO, INCORRETO, NÃO ou FALSA';
+      btn.addEventListener('click', () => {
+        negativeOnly = !negativeOnly;
+        if (negativeOnly) {
+          practiceErrorsOnly = false;
+          trapOnly = false;
+          favOnly = false;
+          guessOnly = false;
+          finalSprintActive = false;
+          syncTrapButton();
+          syncFavFilterButton();
+          syncGuessFilterButton();
+        }
+        syncNegativeFilterButton();
+        rebuildMcQueue(true);
+      });
+      quizControls.appendChild(btn);
+    }
+
+    if (!U.$('#btnGuessFilter')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnGuessFilter';
+      btn.className = 'btn btn-sm';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = '? Chutes (0)';
+      btn.title = 'Treinar apenas questões que você marcou como Chutei';
+      btn.addEventListener('click', () => {
+        guessOnly = !guessOnly;
+        if (guessOnly) {
+          practiceErrorsOnly = false;
+          trapOnly = false;
+          favOnly = false;
+          negativeOnly = false;
+          finalSprintActive = false;
+          syncTrapButton();
+          syncFavFilterButton();
+          syncNegativeFilterButton();
+        }
+        syncGuessFilterButton();
+        rebuildMcQueue(true);
+      });
+      quizControls.appendChild(btn);
+    }
+
+    syncFavFilterButton();
+    syncNegativeFilterButton();
+    syncGuessFilterButton();
   }
 
   function syncFavFilterButton() {
@@ -1372,39 +1726,16 @@
     const count = Array.isArray(state.favorites) ? state.favorites.length : 0;
     btn.classList.toggle('is-active', favOnly);
     btn.setAttribute('aria-pressed', favOnly ? 'true' : 'false');
-    btn.textContent = count > 0 ? `★ Favoritas (${count})` : '★ Favoritas';
+    btn.textContent = `★ Fav (${count})`;
   }
 
-  function setFavMode(on, silent = false) {
-    favOnly = Boolean(on);
-    if (favOnly) { practiceErrorsOnly = false; guessOnly = false; finalSprintActive = false; }
-    syncFavFilterButton();
-    syncGuessFilterButton();
-    rebuildMcQueue(false);
-    if (!silent) {
-      if (favOnly) {
-        U.toast(mcQueue.length
-          ? `Favoritas: ${mcQueue.length} questão${mcQueue.length === 1 ? '' : 'ões'}`
-          : 'Nenhuma favorita para este filtro.');
-      } else {
-        U.toast('Mostrando todas as questões.');
-      }
-    }
-  }
-
-  // ==================== FILTRO ? CHUTES (MAPA DE CONFIANÇA) ====================
-  function ensureGuessFilterButton() {
-    const favBtn = U.$('#btnFavFilter');
-    if (!favBtn || !favBtn.parentElement || U.$('#btnGuessFilter')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'btnGuessFilter';
-    btn.className = 'btn btn-sm';
-    btn.setAttribute('aria-pressed', 'false');
-    btn.title = 'Filtrar questões que você acertou no chute';
-    btn.addEventListener('click', () => setGuessMode(!guessOnly));
-    favBtn.parentElement.insertBefore(btn, favBtn.nextSibling);
-    syncGuessFilterButton();
+  function syncNegativeFilterButton() {
+    const btn = U.$('#btnNegativeFilter');
+    if (!btn) return;
+    const count = (D.QUESTIONS || []).filter((q) => isNegativeQuestion(q)).length;
+    btn.classList.toggle('is-active', negativeOnly);
+    btn.setAttribute('aria-pressed', negativeOnly ? 'true' : 'false');
+    btn.textContent = `⊘ Negativas (${count})`;
   }
 
   function syncGuessFilterButton() {
@@ -1412,1394 +1743,901 @@
     if (!btn) return;
     const count = getGuessIds().length;
     btn.classList.toggle('is-active', guessOnly);
-    btn.classList.toggle('btn-teal', guessOnly);
     btn.setAttribute('aria-pressed', guessOnly ? 'true' : 'false');
-    btn.textContent = count > 0 ? `? Chutes (${count})` : '? Chutes';
-  }
-
-  function setGuessMode(on, silent = false) {
-    guessOnly = Boolean(on);
-    if (guessOnly) { practiceErrorsOnly = false; favOnly = false; finalSprintActive = false; }
-    syncGuessFilterButton();
-    syncFavFilterButton();
-    rebuildMcQueue(false);
-    if (!silent) {
-      if (guessOnly) {
-        U.toast(mcQueue.length
-          ? `Revisão de chutes: ${mcQueue.length} questão${mcQueue.length === 1 ? '' : 'ões'}`
-          : 'Nenhum chute salvo ainda. Ao acertar no Quiz, toque em "Chutei".');
-      } else {
-        U.toast('Mostrando todas as questões.');
-      }
-    }
+    btn.textContent = `? Chutes (${count})`;
   }
 
   function syncTrapButton() {
-    const btn = U.$('#exTrapBtn');
+    const btn = U.$('#btnTrapOnly');
     if (!btn) return;
     btn.classList.toggle('is-active', trapOnly);
     btn.setAttribute('aria-pressed', trapOnly ? 'true' : 'false');
-  }
-
-  function setTrapMode(on, silent = false) {
-    trapOnly = Boolean(on);
-    if (trapOnly) { practiceErrorsOnly = false; finalSprintActive = false; }
-    syncTrapButton();
-    rebuildMcQueue(false);
-    if (!silent) {
-      if (trapOnly) {
-        U.toast(mcQueue.length
-          ? `Só Pegadinhas: ${mcQueue.length} questão${mcQueue.length === 1 ? '' : 'ões'}`
-          : 'Nenhuma pegadinha encontrada para este filtro.');
-      } else {
-        U.toast('Mostrando todas as questões.');
-      }
-    }
-  }
-
-  function syncResetQueueButton() {
-    const nextBtn = U.$('#btnNextQ');
-    if (!nextBtn || !nextBtn.parentElement) return;
-    let btn = U.$('#btnResetMcQueue');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'btnResetMcQueue';
-      btn.className = 'btn btn-sm';
-      btn.style.marginLeft = 'auto';
-      btn.addEventListener('click', resetCurrentMcQueue);
-      nextBtn.parentElement.appendChild(btn);
-    }
-    const hasProgress = mcQueue.some((item) =>
-      Boolean(mcAnsweredMap[item.id]) || (mcEliminated[item.id] && mcEliminated[item.id].size > 0)
-    );
-    btn.textContent = finalSprintActive
-      ? 'Sair da Reta Final'
-      : trapOnly ? 'Zerar pegadinhas' : favOnly ? 'Zerar favoritas' : guessOnly ? 'Zerar chutes' : 'Zerar respostas';
-    btn.classList.toggle('hidden', !hasProgress && !finalSprintActive);
-  }
-
-  function resetCurrentMcQueue() {
-    if (finalSprintActive) {
-      finalSprintActive = false;
-      rebuildMcQueue(false);
-      U.toast('Saiu do Modo Reta Final.');
-      return;
-    }
-    if (!mcQueue.length) return;
-    mcQueue.forEach((item) => {
-      delete mcAnsweredMap[item.id];
-      delete mcEliminated[item.id];
-    });
-    mcPendingMS.clear();
-    qTimerQid = null;
-    qElapsedSec = 0;
-    mcIdx = 0;
-    renderMC();
-    U.toast(trapOnly ? 'Pegadinhas zeradas!' : favOnly ? 'Favoritas zeradas!' : guessOnly ? 'Fila de chutes zerada!' : 'Respostas zeradas!');
-  }
-
-  function formatQuizFlashFront(q) {
-    if (!q) return '';
-    if ((q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length) {
-      const letters = ['A', 'B', 'C', 'D', 'E'];
-      const lines = q.opts.map((opt, i) => `${letters[i] || i + 1}) ${opt}`);
-      return `${q.q}\n\n${lines.join('\n')}`;
-    }
-    return q.q;
-  }
-
-  function formatQuizFlashBack(q) {
-    const ansText = (q.ans || []).map((i) => q.opts[i]).filter(Boolean).join(' / ').trim();
-    const expText = String(q.exp || '').trim();
-    if (!expText) return ansText;
-    if (!ansText) return expText;
-    if (q.type === 'VF') {
-      const escaped = ansText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(`^${escaped}(?=[\\s!.:;—–\\-,]|$)`, 'i');
-      if (re.test(expText)) return expText;
-    }
-    return `${ansText} — ${expText}`;
-  }
-
-  // ==================== TEMA, FONTE & PREFERÊNCIAS ====================
-  function applyPrefs() {
-    const html = document.documentElement;
-    const body = document.body;
-    const theme = getValidTheme(state.prefs.theme);
-    const themeObj = THEMES.find((t) => t.id === theme) || THEMES[0];
-    const font = state.prefs.font === 'serif' ? 'serif' : 'sans';
-    const scale = Math.min(1.25, Math.max(0.85, Number(state.prefs.fontScale) || 1));
-
-    state.prefs.theme = theme;
-    html.setAttribute('data-theme', theme);
-    body.setAttribute('data-theme', theme);
-    html.setAttribute('data-font', font);
-    body.setAttribute('data-font', font);
-    html.style.setProperty('--font-scale', String(scale));
-
-    const metaTheme = U.$('#metaThemeColor');
-    if (metaTheme) metaTheme.setAttribute('content', themeObj.meta);
-
-    const toggleBtn = U.$('#btnThemeToggle');
-    if (toggleBtn) {
-      toggleBtn.innerHTML = themeObj.icon;
-      toggleBtn.setAttribute('aria-label', `Tema atual: ${themeObj.full}. Toque para trocar.`);
-      toggleBtn.setAttribute('title', `Tema: ${themeObj.full} (toque para alternar)`);
-    }
-
-    U.$$('[data-hn-theme]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.hnTheme === theme);
-    });
-
-    const themeSel = U.$('#themeSelect');
-    if (themeSel && themeSel.value !== theme) themeSel.value = theme;
-    const fontSel = U.$('#fontSelect');
-    if (fontSel) fontSel.value = font;
-    const goalSel = U.$('#dailyGoalSelect');
-    if (goalSel) goalSel.value = String(state.prefs.dailyGoal || 10);
-    const examDateEl = U.$('#examDateInput');
-    if (examDateEl) examDateEl.value = state.prefs.examDate || '';
-    const prefSound = U.$('#prefSound');
-    if (prefSound) prefSound.checked = Boolean(state.prefs.sound);
-    const prefVib = U.$('#prefVibrate');
-    if (prefVib) prefVib.checked = Boolean(state.prefs.vibrate);
-    const prefShuf = U.$('#prefShuffleOpts');
-    if (prefShuf) prefShuf.checked = Boolean(state.prefs.shuffleOpts);
-    const chkShuf = U.$('#chkShuffleOpts');
-    if (chkShuf) chkShuf.checked = Boolean(state.prefs.shuffleOpts);
-
-    updateCountdown();
-  }
-
-  function updateCountdown() {
-    const pill = U.$('#countdownPill');
-    if (!pill) return;
-    const raw = state.prefs.examDate;
-    const m = String(raw || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) {
-      pill.textContent = '100% Offline • Local';
-      return;
-    }
-    const targetDay = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    const now = new Date();
-    const todayDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffDays = Math.round((targetDay.getTime() - todayDay.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (Number.isNaN(diffDays)) pill.textContent = '100% Offline • Local';
-    else if (diffDays > 1) pill.textContent = `Faltam ${diffDays} dias p/ a prova`;
-    else if (diffDays === 1) pill.textContent = 'Falta 1 dia p/ a prova!';
-    else if (diffDays === 0) pill.textContent = 'Dia da Prova! Boa sorte!';
-    else pill.textContent = 'Prova realizada';
+    btn.textContent = trapOnly ? '⚠ Pegadinhas: ON' : '⚠ Pegadinhas';
   }
 
   // ==================== HEADER & KPIs ====================
   function renderHeaderKPIs() {
     ensureToday();
-    const lvl = S.getLevelInfo(state.xp);
-    const ready = S.getReadiness(state, D.LESSONS.length, D.SCHEDULE_ITEMS.length);
-    const acc = state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+    const acc = S.accuracy(state);
+    const readCount = state.readLessons.length;
+    const totalLessons = D.LESSONS.length;
+    const errCount = Object.keys(state.errors || {}).length;
     const goal = Math.max(1, Number(state.prefs.dailyGoal) || 10);
     const goalPct = Math.min(100, Math.round((state.goalDone / goal) * 100));
 
-    const elLvl = U.$('#xpLevel');
-    const elRank = U.$('#xpRank');
-    const elLbl = U.$('#xpLabel');
-    const elBar = U.$('#xpBar');
-    const elWrap = U.$('#xpBarWrap');
-    if (elLvl) elLvl.textContent = String(lvl.level);
-    if (elRank) {
-      elRank.textContent = lvl.isMax
-        ? `${lvl.rank} — Nível máximo alcançado!`
-        : `${lvl.rank} — Faltam ${lvl.nextIn} XP para Nível ${lvl.level + 1}`;
-    }
-    if (elLbl) elLbl.textContent = `${state.xp} XP • Prontidão ${ready}%`;
-    if (elBar) elBar.style.width = `${lvl.pct}%`;
-    if (elWrap) elWrap.setAttribute('aria-valuenow', String(lvl.pct));
-
-    if (U.$('#kpiCorrect')) U.$('#kpiCorrect').textContent = String(state.totalCorrect);
+    if (U.$('#kpiXP')) U.$('#kpiXP').textContent = state.xp;
+    if (U.$('#kpiRank')) U.$('#kpiRank').textContent = S.getRank(state.xp);
+    if (U.$('#kpiStreak')) U.$('#kpiStreak').textContent = `${state.streak} dia${state.streak === 1 ? '' : 's'}`;
+    if (U.$('#kpiBest')) U.$('#kpiBest').textContent = `Recorde: ${state.bestStreak || state.streak}`;
     if (U.$('#kpiAcc')) U.$('#kpiAcc').textContent = `${acc}%`;
-    if (U.$('#kpiStreak')) U.$('#kpiStreak').textContent = String(state.streak);
+    if (U.$('#kpiHits')) U.$('#kpiHits').textContent = `${state.totalHits}/${state.totalAttempts} acertos`;
+    if (U.$('#kpiRead')) U.$('#kpiRead').textContent = `${readCount}/${totalLessons}`;
+    if (U.$('#kpiReadPct')) U.$('#kpiReadPct').textContent = `${totalLessons ? Math.round((readCount / totalLessons) * 100) : 0}% do edital`;
     if (U.$('#kpiGoal')) U.$('#kpiGoal').textContent = `${state.goalDone}/${goal}`;
+    if (U.$('#kpiGoalPct')) U.$('#kpiGoalPct').textContent = state.goalDone >= goal ? 'Meta batida! ✓' : `${goalPct}% hoje`;
+    if (U.$('#kpiGoalBarFill')) U.$('#kpiGoalBarFill').style.width = `${goalPct}%`;
+    if (U.$('#kpiErrors')) U.$('#kpiErrors').textContent = errCount;
+    if (U.$('#kpiRecovered')) U.$('#kpiRecovered').textContent = `${state.recoveredErrors || 0} recuperados`;
 
-    const goalFill = U.$('#kpiGoalBarFill');
-    if (goalFill) {
-      goalFill.style.width = `${goalPct}%`;
-      goalFill.classList.toggle('is-done', state.goalDone >= goal);
-    }
-
-    const errCount = Object.keys(state.errors).length;
     const badge = U.$('#errBadge');
     if (badge) {
-      badge.textContent = errCount > 99 ? '99+' : String(errCount);
+      badge.textContent = errCount;
       badge.classList.toggle('hidden', errCount === 0);
     }
-    const readChip = U.$('#readCountChip');
-    if (readChip) readChip.textContent = `${state.readLessons.length}/${D.LESSONS.length} lidas`;
+
     syncFavFilterButton();
+    syncNegativeFilterButton();
     syncGuessFilterButton();
   }
 
-  function renderBackupStatus() {
-    const el = U.$('#backupStatus');
+  function updateCountdown() {
+    const el = U.$('#examCountdown');
     if (!el) return;
-    const days = typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null;
-    const hasProgress = state.totalAnswered >= 10 || (state.readLessons || []).length >= 1;
-    el.classList.remove('is-ok', 'is-warn');
-    if (days === null) {
-      el.textContent = hasProgress
-        ? 'Nenhum backup feito ainda — vale baixar um .JSON ou copiar para não perder seu progresso.'
-        : 'Nenhum backup feito ainda.';
-      if (hasProgress) el.classList.add('is-warn');
-    } else if (days === 0) {
-      el.textContent = '✓ Último backup feito hoje.';
-      el.classList.add('is-ok');
-    } else if (days === 1) {
-      el.textContent = '✓ Último backup feito ontem.';
-      el.classList.add('is-ok');
-    } else if (days >= 7) {
-      el.textContent = `Último backup há ${days} dias — recomendado atualizar seu backup.`;
-      el.classList.add('is-warn');
-    } else {
-      el.textContent = `✓ Último backup há ${days} dias (${U.formatDateBR(state.lastBackupAt)}).`;
-      el.classList.add('is-ok');
+    const rawDate = (editionConfig && editionConfig.examDate) || '';
+    if (!rawDate) {
+      el.textContent = 'Vestibular Bíblico 2027 • data a confirmar';
+      return;
     }
+    const target = new Date(`${rawDate}T08:00:00`);
+    if (Number.isNaN(target.getTime())) {
+      el.textContent = `Edição ${editionConfig.edition || '2027'}`;
+      return;
+    }
+    const diffDays = Math.ceil((target.getTime() - Date.now()) / 86400000);
+    if (diffDays > 0) el.textContent = `Faltam ${diffDays} dia${diffDays === 1 ? '' : 's'} para a prova`;
+    else if (diffDays === 0) el.textContent = 'É hoje! Boa prova!';
+    else el.textContent = `Prova realizada (${U.formatDateBR(rawDate)})`;
   }
 
-  // ==================== BUSCA GLOBAL ====================
-  function hideGlobalSearchResults() {
-    const out = U.$('#globalSearchResults');
-    if (!out) return;
-    out.innerHTML = '';
-    out.classList.add('hidden');
+  function applyPrefs() {
+    const themeId = getValidTheme(state.prefs.theme);
+    document.documentElement.setAttribute('data-theme', themeId);
+    const activeTheme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', activeTheme.meta);
+
+    document.documentElement.setAttribute('data-font', state.prefs.fontScale || 'md');
+    const themeBtn = U.$('#btnTheme');
+    if (themeBtn) {
+      themeBtn.innerHTML = activeTheme.icon;
+      themeBtn.title = `Tema: ${activeTheme.full} (clique para alternar)`;
+      themeBtn.setAttribute('aria-label', `Tema atual: ${activeTheme.full}. Clique para alternar`);
+    }
+    const fontBtn = U.$('#btnFont');
+    if (fontBtn) {
+      const fMap = { sm: 'A-', md: 'A', lg: 'A+' };
+      fontBtn.textContent = fMap[state.prefs.fontScale || 'md'] || 'A';
+    }
+    const soundBtn = U.$('#btnSound');
+    if (soundBtn) {
+      const on = Boolean(state.prefs.sound);
+      soundBtn.classList.toggle('is-active', on);
+      soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    const goalInp = U.$('#prefGoal');
+    if (goalInp && document.activeElement !== goalInp) {
+      goalInp.value = state.prefs.dailyGoal || 10;
+    }
+    U.$$('#themePicker .theme-opt').forEach((btn) => {
+      const isActive = btn.dataset.themeChoice === themeId;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
   }
 
-  // ==================== NAVEGAÇÃO PRINCIPAL ====================
   function switchTab(tabId) {
-    hideGlobalSearchResults();
-    if (tabId !== 'prova' && realExamActive) setRealExamMode(false);
-    U.$$('.nav-btn[data-tab]').forEach((btn) => {
-      const active = btn.dataset.tab === tabId;
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    U.$$('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tabId}`));
+    U.$$('.nav-btn').forEach((b) => {
+      const active = b.dataset.tab === tabId;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-current', active ? 'page' : 'false');
     });
-    ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'].forEach((name) => {
-      const panel = U.$('#tab-' + name);
-      if (panel) panel.classList.toggle('hidden', name !== tabId);
-    });
-    if (tabId === 'estudo') { ensureFinalSprintBanner(); ensureDuelQuickShortcuts(); ensureConfusionComparatorUI(); }
-    if (tabId === 'erros') renderErrorsTab();
-    if (tabId === 'plano') renderPlanoTab();
-    if (tabId === 'prova') updateExamAvailability();
-    if (tabId === 'jogo') { /* Duelo agora abre em overlay na tela inicial */ }
-    else { pausePairsTimer(); stopDuelTimer(); }
-    if (tabId === 'quiz') {
-      ensureGuessFilterButton();
-      ensureDuelQuickShortcuts();
-      if (currentQuizMode === 'mc' && mcQueue.length) {
-        const curQ = mcQueue[mcIdx];
-        if (curQ) startQuestionTimer(curQ.id, Boolean(mcAnsweredMap[curQ.id]));
-      }
+    if (tabId === 'quiz' && currentQuizMode === 'mc') {
+      const q = mcQueue[mcIdx];
+      if (q) startQuestionTimer(q.id, Boolean(mcAnsweredMap[q.id]));
     } else {
       stopQuestionTimer();
+    }
+    if (tabId === 'erros') {
+      renderErrors();
+      renderTimeAnalysis();
+    }
+    if (tabId === 'revisao') renderReview();
+    if (tabId === 'plano') {
+      renderPlano();
+      renderEvolutionAndHeatmap();
+      injectCheatSheetButtonInPlano();
+    }
+    if (tabId === 'simulado') {
+      updateExamAvailability();
+      renderExamResumeBanner();
+      ensureChallengeUI();
+      ensureRealExamActiveButton();
+    }
+    if (tabId === 'estudo') {
+      ensureFinalSprintBanner();
+      ensureConfusionComparatorUI();
+    }
+    if (tabId === 'jogos') {
+      ensureDuelBannerInJogos();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function switchAtlas(paneId) {
-    hideGlobalSearchResults();
-    U.$$('.subrail [data-atlas]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.atlas === paneId);
-    });
-    U.$$('.atlas-pane').forEach((pane) => {
-      pane.classList.toggle('hidden', pane.id !== `atlas-${paneId}`);
-    });
-    if (paneId === 'estudos-aparte') {
-      window.ALTAR_ESTUDOS_APARTE?.render?.();
+  // ==================== ABA ESTUDO ====================
+  function renderStudy() {
+    ensureFinalSprintBanner();
+    const numsBox = U.$('#keyNumbers');
+    if (numsBox) {
+      numsBox.innerHTML = (D.KEY_NUMBERS || []).map((n) => `
+        <div class="num-card">
+          <div class="num-val">${U.escapeHtml(n.val)}</div>
+          <div class="num-lbl">${U.escapeHtml(n.lbl)}</div>
+        </div>
+      `).join('');
     }
-  }
 
-  // ==================== ESTUDO: LIÇÕES, MAPA, TABELAS, BUSCA ====================
-  function renderKeyNumbers() {
-    const grid = U.$('#keyNumbersGrid');
-    if (!grid) return;
-    grid.innerHTML = D.KEY_NUMBERS.map((n) => `
-      <div class="kpi">
-        <span class="kpi-val gold" style="font-size:1.05rem;">${U.escapeHtml(n.val)}</span>
-        <span class="kpi-lbl" style="font-size:0.68rem;text-transform:none;letter-spacing:0;">${U.escapeHtml(n.lbl)}</span>
-      </div>
-    `).join('');
-  }
-
-  function renderLessons() {
-    const grid = U.$('#chaptersGrid');
-    if (!grid) return;
-    grid.innerHTML = D.LESSONS.map((l) => {
-      const isRead = state.readLessons.includes(l.id);
-      const hasNote = Boolean(getLessonNote(l.id).trim());
-      return `
-        <article class="lesson-card${isRead ? ' is-read' : ''}">
-          <div class="quiz-head">
-            <span class="lesson-num">Lição ${U.escapeHtml(l.numero)} • ${U.escapeHtml(l.livro)}</span>
-            <span class="chip ${isRead ? 'ok' : 'teal'}">${isRead ? '✓ Lida' : U.escapeHtml(l.referencia)}</span>
+    const alertsBox = U.$('#alertsList');
+    if (alertsBox) {
+      alertsBox.innerHTML = (D.ALERTS || []).map((a) => `
+        <article class="alert-card ${a.gravidade === 'CRÍTICO' ? 'is-crit' : ''}">
+          <div class="alert-top">
+            <span class="chip ${a.gravidade === 'CRÍTICO' ? 'bad' : 'warn'}">${U.escapeHtml(a.gravidade)}</span>
+            <span class="chip">${U.escapeHtml(a.tipo)}</span>
           </div>
-          <h3>${U.escapeHtml(l.titulo)}</h3>
-          <p class="muted" style="font-size:0.87rem;">${U.escapeHtml(l.resumo)}</p>
-          <p class="lesson-destaque">${U.escapeHtml(l.destaque)}</p>
-          <div class="hebrew-inline">
-            <strong>${U.escapeHtml(l.hebraico.termo)}</strong>
-            ${l.hebraico.glifo ? `<span class="hebrew-glyph"> ${U.escapeHtml(l.hebraico.glifo)}</span>` : ''} — ${U.escapeHtml(l.hebraico.significado)}
-          </div>
-          ${hasNote ? `<span class="chip gold" style="align-self:flex-start;font-size:0.72rem;">✎ Com resumo salvo</span>` : ''}
-          <div class="btn-row" style="margin-top:auto;padding-top:6px;">
-            <button type="button" class="btn btn-primary btn-sm" data-open-lesson="${U.escapeHtml(l.id)}">Estudar lição</button>
-            <button type="button" class="btn btn-sm ${isRead ? 'btn-ok' : ''}" data-toggle-read="${U.escapeHtml(l.id)}">${isRead ? '✓ Concluída' : 'Marcar lida'}</button>
-            <button type="button" class="btn btn-sm btn-teal" data-quiz-lesson="${U.escapeHtml(l.id)}">Quiz ${U.escapeHtml(l.numero)}</button>
-          </div>
+          <h4>${U.escapeHtml(a.titulo)}</h4>
+          <p>${U.escapeHtml(a.texto)}</p>
         </article>
-      `;
-    }).join('');
-
-    U.$$('[data-open-lesson]', grid).forEach((btn) => {
-      btn.addEventListener('click', () => openLessonModal(btn.dataset.openLesson));
-    });
-    U.$$('[data-toggle-read]', grid).forEach((btn) => {
-      btn.addEventListener('click', () => toggleLessonRead(btn.dataset.toggleRead));
-    });
-    U.$$('[data-quiz-lesson]', grid).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        trapOnly = false; favOnly = false; guessOnly = false; practiceErrorsOnly = false; finalSprintActive = false;
-        syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
-        const ch = btn.dataset.quizLesson;
-        const cf = U.$('#chapterFilter');
-        if (cf) cf.value = ch;
-        rebuildMcQueue(); rebuildShortQueue(); rebuildFlashQueue();
-        switchTab('quiz'); switchQuizMode('mc');
-      });
-    });
-  }
-
-  function syncModalReadButton(id) {
-    const btn = U.$('#modalMarkReadBtn');
-    if (!btn || btn.dataset.markRead !== id) return;
-    const isRead = state.readLessons.includes(id);
-    btn.classList.toggle('btn-ok', isRead);
-    btn.classList.toggle('btn-primary', !isRead);
-    btn.textContent = getLessonReadLabel(id);
-  }
-
-  function toggleLessonRead(id) {
-    ensureToday();
-    const idx = state.readLessons.indexOf(id);
-    if (idx === -1) {
-      state.readLessons.push(id);
-      if (!state.claimed.lessons.includes(id)) {
-        state.claimed.lessons.push(id);
-        state.xp += 25;
-        U.toast('Lição lida! +25 XP');
-      } else {
-        U.toast('Marcada como lida.');
-      }
-      U.haptic([15, 25, 15], state.prefs.vibrate);
-    } else {
-      state.readLessons.splice(idx, 1);
-      U.toast('Desmarcada.');
-    }
-    persist();
-    renderLessons();
-    syncModalReadButton(id);
-    document.dispatchEvent(new CustomEvent('altar:lesson-state', {
-      detail: { id, isRead: state.readLessons.includes(id), label: getLessonReadLabel(id) }
-    }));
-  }
-
-  function openLessonModal(id) {
-    ensureToday();
-    const l = D.LESSONS.find((x) => x.id === id);
-    if (!l) return;
-    if (U.$('#modalLessonKicker')) U.$('#modalLessonKicker').textContent = `Lição ${l.numero} • ${l.livro} • ${l.referencia}`;
-    if (U.$('#modalLessonTitle')) U.$('#modalLessonTitle').textContent = l.titulo;
-    const isRead = state.readLessons.includes(l.id);
-    const label = getLessonReadLabel(l.id);
-    const savedNote = getLessonNote(l.id);
-    const body = U.$('#modalLessonBody');
-    if (body) {
-      body.innerHTML = `
-        <div class="alert-banner" style="margin-bottom:10px;"><strong>Alerta de Banca:</strong> ${U.escapeHtml(l.alerta)}</div>
-        ${l.blocos.map((b, i) => `<div class="study-block"><h4>Tópico ${i + 1}</h4><p>${U.escapeHtml(b)}</p></div>`).join('')}
-        <div class="study-block">
-          <h4>Pontos-Chave</h4>
-          <ul>${l.pontosChave.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul>
-        </div>
-        <div class="study-block">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <h4 style="margin:0;">✎ Meu Resumo de Bolso (vai p/ Cola PDF)</h4>
-            <span class="chip" id="lessonNoteStatus" style="font-size:0.72rem;">${savedNote.trim() ? 'Salvo' : 'Opcional'}</span>
-          </div>
-          <textarea id="lessonNoteTextarea" rows="3" placeholder="Anote macetes, versículos ou comparações desta lição…" style="width:100%;resize:vertical;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);padding:10px;font-family:inherit;font-size:0.88rem;line-height:1.45;">${U.escapeHtml(savedNote)}</textarea>
-        </div>
-        <div class="btn-row" style="margin-bottom:12px;">
-          ${l.refs.map((r) => `<button type="button" class="ref-chip" data-open-ref="${U.escapeHtml(r)}">${U.escapeHtml(r)}</button>`).join('')}
-        </div>
-        <div class="btn-row" id="modalLessonActions">
-          <button type="button" class="btn ${isRead ? 'btn-ok' : 'btn-primary'} btn-sm btn-mark-read" id="modalMarkReadBtn" data-mark-read="${U.escapeHtml(l.id)}">${U.escapeHtml(label)}</button>
-          <button type="button" class="btn btn-teal btn-sm" id="modalGoQuizBtn">Treinar Quiz desta lição</button>
-        </div>
-      `;
-      U.$$('[data-open-ref]', body).forEach((b) => {
-        b.addEventListener('click', () => openRefModal(b.dataset.openRef));
-      });
-      const noteArea = U.$('#lessonNoteTextarea', body);
-      const noteStatus = U.$('#lessonNoteStatus', body);
-      noteArea?.addEventListener('input', U.debounce(() => {
-        setLessonNote(l.id, noteArea.value);
-        if (noteStatus) {
-          noteStatus.textContent = noteArea.value.trim() ? '✓ Salvo' : 'Opcional';
-          noteStatus.classList.toggle('ok', Boolean(noteArea.value.trim()));
-        }
-        renderLessons();
-      }, 280));
-      U.$('#modalMarkReadBtn')?.addEventListener('click', () => toggleLessonRead(l.id));
-      U.$('#modalGoQuizBtn')?.addEventListener('click', () => {
-        U.closeModal('#modalLesson');
-        practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false; finalSprintActive = false;
-        syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
-        if (U.$('#chapterFilter')) U.$('#chapterFilter').value = l.id;
-        rebuildMcQueue(); rebuildShortQueue(); rebuildFlashQueue();
-        switchTab('quiz'); switchQuizMode('mc');
-      });
-    }
-    U.openModal('#modalLesson');
-    document.dispatchEvent(new CustomEvent('altar:lesson-state', {
-      detail: { id: l.id, isRead, label }
-    }));
-  }
-
-  function lookupByNormalizedKey(map, ref) {
-    if (!map || typeof map !== 'object') return null;
-    if (map[ref]) return map[ref];
-    const target = normalizeRefKey(ref);
-    const matchKey = Object.keys(map).find((k) => normalizeRefKey(k) === target);
-    return matchKey ? map[matchKey] : null;
-  }
-
-  function openRefModal(ref) {
-    const rich = lookupByNormalizedKey(window.ALTAR_TEXTOS, ref);
-    if (U.$('#modalRefTitle')) U.$('#modalRefTitle').textContent = rich ? rich.titulo : ref;
-    const body = U.$('#modalRefBody');
-    if (!body) return;
-    if (rich) {
-      body.innerHTML = `
-        <div class="study-block"><h4>Contexto</h4><p>${U.escapeHtml(rich.contexto)}</p></div>
-        <div class="study-block"><h4>Síntese para Estudo</h4><p>${U.escapeHtml(rich.resumo)}</p></div>
-        <div class="study-block" style="margin-bottom:0;"><h4>Pontos-Chave de Prova</h4><ul>${(rich.pontos || []).map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul></div>
-      `;
-    } else {
-      const text = lookupByNormalizedKey(D.BIBLICAL_REFS, ref) ||
-        'Referência citada na apostila oficial — confira na sua Bíblia de estudo (ARC).';
-      body.innerHTML = `<div class="study-block" style="margin-bottom:0;"><p>${U.escapeHtml(text)}</p></div>`;
-    }
-    U.openModal('#modalRef');
-  }
-
-  function renderAltar(activeId = 'altar-holocausto') {
-    if (!Array.isArray(D.ALTAR_PLACES) || !D.ALTAR_PLACES.length) return;
-    const place = D.ALTAR_PLACES.find((p) => p.id === activeId) || D.ALTAR_PLACES[0];
-    U.$$('.altar-pin').forEach((pin) => {
-      const isActive = pin.dataset.place === place.id;
-      pin.classList.toggle('active', isActive);
-      pin.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    });
-    const list = U.$('#altarPinList');
-    if (list) {
-      list.style.display = 'grid';
-      list.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
-      list.style.gap = '8px';
-      list.innerHTML = D.ALTAR_PLACES.map((p) => `
-        <button type="button" class="seg-btn${p.id === place.id ? ' active' : ''}" data-pin-btn="${U.escapeHtml(p.id)}" style="width:100%;min-height:40px;font-size:0.79rem;padding:6px 10px;white-space:normal;line-height:1.25;">
-          ${U.escapeHtml(p.nome.split('&')[0].trim())}
-        </button>
-      `).join('');
-      U.$$('[data-pin-btn]', list).forEach((b) => {
-        b.addEventListener('click', () => renderAltar(b.dataset.pinBtn));
-      });
-    }
-    const detail = U.$('#altarDetail');
-    if (detail) {
-      detail.innerHTML = `
-        <span class="chip gold" style="margin-bottom:8px;">${U.escapeHtml(place.badge)}</span>
-        <h3 style="margin-bottom:6px;">${U.escapeHtml(place.nome)}</h3>
-        <p class="muted" style="font-size:0.9rem;margin-bottom:10px;">${U.escapeHtml(place.desc)}</p>
-        <div class="study-block" style="margin-bottom:0;">
-          <h4>Cumprimento em Cristo</h4>
-          <p>${U.escapeHtml(place.cristo)}</p>
-        </div>
-      `;
-    }
-    const tbody = U.$('#offeringsTableBody');
-    if (tbody) {
-      tbody.innerHTML = D.OFFERINGS_TABLE.map((o) => `
-        <tr>
-          <td data-label="Oferta">${U.escapeHtml(o.oferta)}</td>
-          <td data-label="Hebraico">${U.escapeHtml(o.hebraico)}</td>
-          <td data-label="Significado (L01)">${U.escapeHtml(o.significado)}</td>
-          <td data-label="Tipologia em Cristo">${U.escapeHtml(o.cristo)}</td>
-        </tr>
       `).join('');
     }
-  }
 
-  function renderTypology() {
-    const grid = U.$('#typologyGrid');
+    const grid = U.$('#lessonsGrid');
     if (grid) {
-      grid.innerHTML = D.TYPOLOGY_CARDS.map((t) => `
-        <div class="lesson-card">
-          <div class="quiz-head"><h3>${U.escapeHtml(t.titulo)}</h3><span class="chip gold">${U.escapeHtml(t.ref)}</span></div>
-          <p class="muted" style="font-size:0.89rem;">${U.escapeHtml(t.texto)}</p>
-        </div>
-      `).join('');
+      grid.innerHTML = (D.LESSONS || []).map((l) => {
+        const read = state.readLessons.includes(l.id);
+        const qCount = (D.QUESTIONS || []).filter((q) => q.ch === l.id).length;
+        const hasNote = Boolean(getLessonNote(l.id).trim());
+        return `
+          <article class="lesson-card ${read ? 'is-read' : ''}" data-lesson="${U.escapeHtml(l.id)}">
+            <div class="lesson-top">
+              <span class="chip gold">Lição ${U.escapeHtml(l.numero)}</span>
+              <span class="chip ${read ? 'ok' : ''}">${read ? '✓ Lida' : `${qCount} quest.`}</span>
+            </div>
+            <h3>${U.escapeHtml(l.titulo)}</h3>
+            <p class="muted">${U.escapeHtml(l.livro)} • ${U.escapeHtml(l.referencia)}</p>
+            <p class="lesson-sum">${U.escapeHtml(l.resumo)}</p>
+            <div class="btn-row" style="margin-top:auto;">
+              <button type="button" class="btn btn-sm btn-primary" data-open-lesson="${U.escapeHtml(l.id)}">Estudar</button>
+              <button type="button" class="btn btn-sm" data-quiz-lesson="${U.escapeHtml(l.id)}">Quiz</button>
+              <button type="button" class="btn btn-sm" data-duel-lesson="${U.escapeHtml(l.id)}" title="Duelo Relâmpago desta lição">⚡</button>
+              ${hasNote ? `<span class="chip teal" style="font-size:0.7rem;" title="Possui resumo pessoal">📝</span>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      U.$$('[data-open-lesson]', grid).forEach((b) => {
+        b.addEventListener('click', () => openLessonModal(b.dataset.openLesson));
+      });
+      U.$$('[data-quiz-lesson]', grid).forEach((b) => {
+        b.addEventListener('click', () => {
+          const sel = U.$('#quizFilter');
+          if (sel) sel.value = b.dataset.quizLesson;
+          practiceErrorsOnly = false;
+          trapOnly = false;
+          favOnly = false;
+          guessOnly = false;
+          negativeOnly = false;
+          finalSprintActive = false;
+          syncTrapButton();
+          syncFavFilterButton();
+          syncNegativeFilterButton();
+          syncGuessFilterButton();
+          rebuildMcQueue(true);
+          switchTab('quiz');
+          switchQuizMode('mc');
+        });
+      });
+      U.$$('[data-duel-lesson]', grid).forEach((b) => {
+        b.addEventListener('click', () => openDuelModal(b.dataset.duelLesson));
+      });
     }
-    const mGrid = U.$('#manjaresGrid');
-    if (mGrid) {
-      mGrid.innerHTML = D.MANJARES_ELEMENTS.map((m) => `
-        <div class="study-block" style="margin-bottom:0;border-color:${m.tipo.includes('PROIBIDO') ? 'var(--bad-border)' : 'var(--border)'};">
-          <span class="chip ${m.tipo.includes('PROIBIDO') ? 'bad' : 'ok'}" style="margin-bottom:6px;">${U.escapeHtml(m.tipo)}</span>
-          <h4 style="color:var(--text);text-transform:none;letter-spacing:0;font-size:0.92rem;">${U.escapeHtml(m.elem)}</h4>
-          <p style="font-size:0.83rem;">${U.escapeHtml(m.desc)}</p>
-        </div>
-      `).join('');
-    }
+
+    ensureConfusionComparatorUI();
   }
 
-  function renderWorshipCompare() {
-    const grid = U.$('#worshipCompareGrid');
-    if (!grid) return;
-    const w = D.WORSHIP_COMPARE;
-    grid.innerHTML = `
-      <div class="lesson-card">
-        <span class="chip gold">Lição 02 • 6 Princípios no AT</span>
-        <h3>Princípios da adoração no AT</h3>
-        <div class="study-block" style="margin-bottom:0;"><ul>${w.principiosAT.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul></div>
+  function openLessonModal(lessonId) {
+    const l = (D.LESSONS || []).find((x) => x.id === lessonId);
+    if (!l) return;
+    U.$('#modalLessonKicker').textContent = `Lição ${l.numero} • ${l.livro} (${l.referencia})`;
+    U.$('#modalLessonTitle').textContent = l.titulo;
+
+    const pontosHtml = (l.pontosChave || []).map((p) => `<li>${U.escapeHtml(p)}</li>`).join('');
+    const trapHtml = l.pegadinha
+      ? `<div class="study-block" style="border-color:var(--warn-border);background:var(--warn-bg);">
+          <h4>⚠ Pegadinha de Banca</h4>
+          <p>${U.escapeHtml(l.pegadinha)}</p>
+        </div>`
+      : '';
+    const noteVal = getLessonNote(l.id);
+
+    U.$('#modalLessonBody').innerHTML = `
+      <div class="study-block">
+        <h4>Resumo da Lição</h4>
+        <p>${U.escapeHtml(l.resumo)}</p>
       </div>
-      <div class="lesson-card">
-        <span class="chip teal">Lição 04 • 4 Características</span>
-        <h3>Marcas da verdadeira adoração</h3>
-        <div class="study-block" style="margin-bottom:8px;"><ul>${w.marcasMalaquias.map((m) => `<li>${U.escapeHtml(m)}</li>`).join('')}</ul></div>
-        <div class="alert-banner"><strong>2 Verdades (Lopes, 2026):</strong> ${U.escapeHtml(w.duasVerdades.join(' '))}</div>
+      ${pontosHtml ? `<div class="study-block"><h4>Pontos-chave</h4><ul>${pontosHtml}</ul></div>` : ''}
+      ${trapHtml}
+      <div class="study-block" style="border-color:var(--teal-border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <h4 style="margin:0;">📝 Meu Resumo de Bolso</h4>
+          <span class="chip" id="lessonNoteStatus" style="font-size:0.72rem;">Salvo localmente</span>
+        </div>
+        <textarea id="lessonNoteInput" rows="3" placeholder="Anote macetes, versículos-chave ou pegadinhas desta lição... (entra automaticamente na Cola PDF)" style="width:100%;">${U.escapeHtml(noteVal)}</textarea>
+      </div>
+      <div class="btn-row" style="justify-content:space-between;flex-wrap:wrap;">
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="btnModalLessonQuiz">Treinar Quiz</button>
+          <button type="button" class="btn btn-sm btn-teal" id="btnModalLessonDuel">⚡ Duelo</button>
+          <button type="button" class="btn btn-sm" id="btnModalLessonTts">🔊 Ouvir</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnModalLessonRead">${getLessonReadLabel(l.id)}</button>
       </div>
     `;
-  }
 
-  function renderTimeline(filter = 'all') {
-    const el = U.$('#timelineList');
-    if (!el) return;
-    const items = D.TIMELINE.filter((t) => filter === 'all' || t.livro === filter);
-    el.innerHTML = items.map((t) => `
-      <div class="tl-item ${t.livro}">
-        <div class="tl-meta">
-          <span class="chip ${t.livro === 'ml' ? 'teal' : 'gold'}">${U.escapeHtml(t.ano)}</span>
-          <span class="chip">${t.livro === 'ml' ? 'Malaquias / Pós-Exílio' : 'Levítico'}</span>
-        </div>
-        <div class="tl-title">${U.escapeHtml(t.titulo)}</div>
-        <div class="tl-desc">${U.escapeHtml(t.desc)}</div>
-        <div class="tl-note">${U.escapeHtml(t.nota)}</div>
-      </div>
-    `).join('');
-  }
-
-  function renderGlossary() {
-    const grid = U.$('#glossaryGrid');
-    if (!grid) return;
-    const q = U.normalizeText(U.$('#glossarySearch')?.value || '');
-    const f = U.$('#glossaryFilter')?.value || 'all';
-    const items = D.GLOSSARY.filter((g) => {
-      if (f !== 'all' && g.idioma !== f) return false;
-      if (!q) return true;
-      return U.normalizeText(`${g.termo} ${g.def} ${g.idioma}`).includes(q);
+    U.$('#lessonNoteInput')?.addEventListener('input', (e) => {
+      setLessonNote(l.id, e.target.value);
+      const st = U.$('#lessonNoteStatus');
+      if (st) st.textContent = '✓ Salvo';
     });
-    if (!items.length) {
-      grid.innerHTML = `<div class="study-block" style="grid-column:1/-1;text-align:center;"><p class="muted">Nenhum termo encontrado.</p></div>`;
-      return;
-    }
-    grid.innerHTML = items.map((g) => `
-      <div class="lesson-card" style="gap:6px;">
-        <div class="quiz-head">
-          <h3>${U.escapeHtml(g.termo)}</h3>
-          <span class="chip ${g.idioma === 'Grego' ? 'teal' : 'gold'}">${U.escapeHtml(g.idioma)}</span>
-        </div>
-        ${g.glifo ? `<div class="hebrew-glyph" style="font-size:1.3rem;">${U.escapeHtml(g.glifo)}</div>` : ''}
-        <p class="muted" style="font-size:0.88rem;">${U.escapeHtml(g.def)}</p>
-      </div>
-    `).join('');
-  }
 
-  function renderAuthors() {
-    const tbody = U.$('#authorsTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = D.AUTHORS.map((a) => `
-      <tr>
-        <td data-label="Autor / Obra">${U.escapeHtml(a.autor)}</td>
-        <td data-label="Ano">${U.escapeHtml(a.ano)}</td>
-        <td data-label="Lição">${U.escapeHtml(a.licao)}</td>
-        <td data-label="Destaque">${U.escapeHtml(a.tema)}</td>
-      </tr>
-    `).join('');
-  }
+    U.$('#btnModalLessonRead')?.addEventListener('click', () => {
+      ensureToday();
+      const idx = state.readLessons.indexOf(l.id);
+      if (idx >= 0) {
+        state.readLessons.splice(idx, 1);
+        U.toast('Lição desmarcada.');
+      } else {
+        state.readLessons.push(l.id);
+        if (!state.claimed.lessons.includes(l.id)) {
+          state.claimed.lessons.push(l.id);
+          state.xp += 25;
+          U.toast('+25 XP! Lição concluída.');
+        } else {
+          U.toast('Lição marcada como lida.');
+        }
+      }
+      persist();
+      renderStudy();
+      const btn = U.$('#btnModalLessonRead');
+      if (btn) btn.textContent = getLessonReadLabel(l.id);
+    });
 
-  function renderAlerts() {
-    const grid = U.$('#alertsGrid');
-    if (!grid) return;
-    grid.innerHTML = D.ALERTS.map((a) => `
-      <div class="lesson-card" style="border-color:${a.gravidade === 'Alta' || a.gravidade === 'Pegadinha' ? 'var(--warn-border)' : 'var(--border)'};">
-        <div class="quiz-head">
-          <h3>${U.escapeHtml(a.titulo)}</h3>
-          <span class="chip ${a.gravidade === 'Alta' ? 'bad' : a.gravidade === 'Pegadinha' ? 'warn' : 'teal'}">${U.escapeHtml(a.gravidade)}</span>
-        </div>
-        <p class="muted" style="font-size:0.88rem;">${U.escapeHtml(a.texto)}</p>
-      </div>
-    `).join('');
+    U.$('#btnModalLessonQuiz')?.addEventListener('click', () => {
+      U.closeModal('#modalLesson');
+      const sel = U.$('#quizFilter');
+      if (sel) sel.value = l.id;
+      practiceErrorsOnly = false;
+      trapOnly = false;
+      favOnly = false;
+      guessOnly = false;
+      negativeOnly = false;
+      finalSprintActive = false;
+      syncTrapButton();
+      syncFavFilterButton();
+      syncNegativeFilterButton();
+      syncGuessFilterButton();
+      rebuildMcQueue(true);
+      switchTab('quiz');
+      switchQuizMode('mc');
+    });
+
+    U.$('#btnModalLessonDuel')?.addEventListener('click', () => {
+      U.closeModal('#modalLesson');
+      openDuelModal(l.id);
+    });
+
+    U.$('#btnModalLessonTts')?.addEventListener('click', () => {
+      const txt = `${l.titulo}. ${l.resumo}. ${(l.pontosChave || []).join('. ')}`;
+      window.ALTAR_TTS?.speak(txt);
+    });
+
+    U.openModal('#modalLesson');
   }
 
   function runGlobalSearch() {
-    const qRaw = U.$('#globalSearchInput')?.value || '';
-    const q = U.normalizeText(qRaw);
-    const out = U.$('#globalSearchResults');
+    const q = U.normalizeText(U.$('#globalSearch')?.value || '');
+    const out = U.$('#searchResults');
     if (!out) return;
-    if (q.length < 2) { hideGlobalSearchResults(); return; }
+    if (q.length < 2) {
+      out.classList.add('hidden');
+      out.innerHTML = '';
+      return;
+    }
+
     const hits = [];
-    D.LESSONS.forEach((l) => {
-      const hay = U.normalizeText([l.titulo, l.resumo, l.alerta, ...l.blocos, ...l.pontosChave].join(' '));
-      if (hay.includes(q)) hits.push({ tag: `Lição ${l.numero}`, title: l.titulo, sub: l.resumo, action: () => openLessonModal(l.id) });
+    (D.LESSONS || []).forEach((l) => {
+      if (U.normalizeText(`${l.titulo} ${l.livro} ${l.resumo} ${(l.pontosChave || []).join(' ')}`).includes(q)) {
+        hits.push({ kind: 'Lição', title: `Lição ${l.numero}: ${l.titulo}`, sub: l.resumo, action: () => openLessonModal(l.id) });
+      }
     });
-    D.GLOSSARY.forEach((g) => {
-      if (U.normalizeText(`${g.termo} ${g.def}`).includes(q)) {
+    (D.QUESTIONS || []).forEach((item) => {
+      if (U.normalizeText(`${item.q} ${(item.opts || []).join(' ')} ${item.exp || ''}`).includes(q)) {
         hits.push({
-          tag: `Glossário (${g.idioma})`, title: g.termo, sub: g.def,
+          kind: 'Questão',
+          title: item.q.slice(0, 88) + (item.q.length > 88 ? '…' : ''),
+          sub: item.ch,
           action: () => {
-            switchAtlas('glossario');
-            if (U.$('#glossaryFilter')) U.$('#glossaryFilter').value = 'all';
-            if (U.$('#glossarySearch')) U.$('#glossarySearch').value = g.termo;
-            renderGlossary();
+            mcQueue = [item];
+            mcIdx = 0;
+            mcAnsweredMap = {};
+            switchTab('quiz');
+            switchQuizMode('mc');
           }
         });
       }
     });
-    D.ALERTS.forEach((a) => {
-      if (U.normalizeText(`${a.titulo} ${a.texto}`).includes(q)) {
-        hits.push({ tag: `Alerta • ${a.gravidade}`, title: a.titulo, sub: a.texto, action: () => switchAtlas('alertas') });
-      }
-    });
-    D.TIMELINE.forEach((t) => {
-      if (U.normalizeText(`${t.ano} ${t.titulo} ${t.desc}`).includes(q)) {
-        hits.push({ tag: `Linha do Tempo • ${t.ano}`, title: t.titulo, sub: t.desc, action: () => switchAtlas('timeline') });
-      }
-    });
-    D.KEY_NUMBERS.forEach((k) => {
-      if (U.normalizeText(`${k.val} ${k.lbl}`).includes(q)) {
-        hits.push({ tag: 'Número rápido', title: k.val, sub: k.lbl, action: () => switchAtlas('licoes') });
-      }
-    });
-    if (window.ALTAR_ESTUDOS_APARTE && typeof window.ALTAR_ESTUDOS_APARTE.getList === 'function') {
-      const epList = window.ALTAR_ESTUDOS_APARTE.getList() || [];
-      epList.forEach((ep) => {
-        const hay = U.normalizeText([ep.titulo, ep.subtitulo, ep.resumo, ep.descricao, ep.modulo, ...(ep.topicos || []), ...(ep.blocos || [])].join(' '));
-        if (hay.includes(q)) {
-          hits.push({
-            tag: ep.tag || 'Estudo à parte',
-            title: ep.titulo || 'Estudo à parte',
-            sub: ep.resumo || ep.subtitulo || ep.descricao || '',
-            action: () => {
-              switchTab('estudo');
-              switchAtlas('estudos-aparte');
-              if (typeof window.ALTAR_ESTUDOS_APARTE.open === 'function' && ep.id !== undefined) {
-                window.ALTAR_ESTUDOS_APARTE.open(ep.id);
-              } else {
-                window.ALTAR_ESTUDOS_APARTE.render?.();
-              }
-            }
-          });
-        }
+    if (window.ALTAR_EXTRA_SEARCH && typeof window.ALTAR_EXTRA_SEARCH === 'function') {
+      try {
+        const extraHits = window.ALTAR_EXTRA_SEARCH(q) || [];
+        extraHits.forEach((eh) => hits.push(eh));
+      } catch (_) { /* noop */ }
+    }
+
+    if (!hits.length) {
+      out.innerHTML = `<p class="muted" style="padding:10px;">Nenhum resultado para "${U.escapeHtml(q)}".</p>`;
+    } else {
+      out.innerHTML = hits.slice(0, 12).map((h, i) => `
+        <button type="button" class="search-hit" data-hit-idx="${i}">
+          <span class="chip">${U.escapeHtml(h.kind)}</span>
+          <div style="text-align:left;min-width:0;">
+            <strong>${U.escapeHtml(h.title)}</strong>
+            <span class="muted" style="display:block;font-size:0.78rem;">${U.escapeHtml((h.sub || '').slice(0, 90))}</span>
+          </div>
+        </button>
+      `).join('');
+      U.$$('[data-hit-idx]', out).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hit = hits[Number(btn.dataset.hitIdx)];
+          if (hit && typeof hit.action === 'function') hit.action();
+        });
       });
     }
     out.classList.remove('hidden');
-    if (!hits.length) {
-      out.innerHTML = `<div class="study-block" style="margin:0;"><p class="muted">Nenhum resultado para “${U.escapeHtml(qRaw)}”.</p></div>`;
-      return;
-    }
-    out.innerHTML = hits.slice(0, 14).map((h, i) => `
-      <button type="button" class="search-hit" data-hit="${i}">
-        <div class="search-hit-top"><span class="chip gold">${U.escapeHtml(h.tag)}</span><strong>${U.escapeHtml(h.title)}</strong></div>
-        <span class="muted" style="font-size:0.82rem;">${U.escapeHtml(h.sub.slice(0, 130))}${h.sub.length > 130 ? '…' : ''}</span>
-      </button>
-    `).join('');
-    U.$$('[data-hit]', out).forEach((btn) => {
-      btn.addEventListener('click', () => hits[Number(btn.dataset.hit)].action());
-    });
   }
 
-  // ==================== QUIZ, RESPOSTA CURTA & FLASHCARDS ====================
-  function populateChapterFilters() {
-    const opts = [
-      `<option value="all">Todas as lições (01–04)</option>`,
-      ...D.LESSONS.map((l) => `<option value="${U.escapeHtml(l.id)}">Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)}</option>`)
-    ].join('');
-    if (U.$('#chapterFilter')) U.$('#chapterFilter').innerHTML = opts;
-    if (U.$('#errFilter')) U.$('#errFilter').innerHTML = opts;
-  }
+  // ==================== ABA QUIZ ====================
+  function populateFilters() {
+    const sel = U.$('#quizFilter');
+    if (sel) {
+      const cur = sel.value || 'all';
+      sel.innerHTML = `<option value="all">Todas as lições (${(D.QUESTIONS || []).length})</option>` +
+        (D.LESSONS || []).map((l) => {
+          const cnt = (D.QUESTIONS || []).filter((q) => q.ch === l.id).length;
+          return `<option value="${U.escapeHtml(l.id)}">Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)} (${cnt})</option>`;
+        }).join('');
+      if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    }
 
-  function injectKeyboardHints() {
-    const mcPrev = U.$('#btnPrevQ')?.parentElement;
-    if (mcPrev && !U.$('#kbHintMc')) {
-      const d = document.createElement('p');
-      d.id = 'kbHintMc'; d.className = 'kb-hint';
-      d.innerHTML = 'Atalhos: <kbd>1–4</kbd>/<kbd>A–D</kbd> responder • <kbd>V</kbd>/<kbd>F</kbd> em V/F • <kbd>←</kbd><kbd>→</kbd> navegar • <kbd>Enter</kbd> confirmar/avançar • <kbd>F</kbd> favoritar (exceto V/F)';
-      mcPrev.parentElement.appendChild(d);
-    }
-    const fcPrev = U.$('#btnFcPrev')?.parentElement;
-    if (fcPrev && !U.$('#kbHintFlash')) {
-      const d = document.createElement('p');
-      d.id = 'kbHintFlash'; d.className = 'kb-hint';
-      d.innerHTML = 'Atalhos: <kbd>Espaço</kbd> virar • <kbd>1</kbd> Errei • <kbd>2</kbd> Difícil • <kbd>3</kbd> Lembrei • <kbd>←</kbd><kbd>→</kbd> navegar';
-      fcPrev.parentElement.appendChild(d);
-    }
-    const exBtns = U.$('#btnSubmitExam')?.parentElement;
-    if (exBtns && !U.$('#kbHintExam')) {
-      const d = document.createElement('p');
-      d.id = 'kbHintExam'; d.className = 'kb-hint';
-      d.innerHTML = 'Atalhos: <kbd>1–4</kbd>/<kbd>A–D</kbd> marcar • <kbd>←</kbd><kbd>→</kbd> navegar • <kbd>F</kbd> marcar p/ revisar (exceto V/F)';
-      exBtns.parentElement.appendChild(d);
+    const ecLessons = U.$('#ecLessons');
+    if (ecLessons && !ecLessons.children.length) {
+      ecLessons.innerHTML = (D.LESSONS || []).map((l) => `
+        <button type="button" class="chip-toggle" data-ec-lesson="${U.escapeHtml(l.id)}" aria-pressed="false">L${U.escapeHtml(l.numero)}</button>
+      `).join('');
+      U.$$('[data-ec-lesson]', ecLessons).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.ecLesson;
+          if (examCustom.lessons.has(id)) examCustom.lessons.delete(id);
+          else examCustom.lessons.add(id);
+          btn.classList.toggle('active', examCustom.lessons.has(id));
+          btn.setAttribute('aria-pressed', examCustom.lessons.has(id) ? 'true' : 'false');
+          updateExamAvailability();
+        });
+      });
     }
   }
 
   function switchQuizMode(mode) {
     currentQuizMode = mode;
-    U.$$('[data-qmode]').forEach((b) => b.classList.toggle('active', b.dataset.qmode === mode));
-    ['mc', 'short', 'flash'].forEach((m) => U.$('#quizMode-' + m)?.classList.toggle('hidden', m !== mode));
-
-    const isMc = mode === 'mc';
-    U.$('#typeFilter')?.classList.toggle('hidden', !isMc);
-    U.$('#chkShuffleOptsWrap')?.classList.toggle('hidden', !isMc);
-    U.$('#exTrapBtn')?.classList.toggle('hidden', !isMc);
-    U.$('#btnFavFilter')?.classList.toggle('hidden', !isMc);
-    U.$('#btnGuessFilter')?.classList.toggle('hidden', !isMc);
-
-    if (mode !== 'mc') stopQuestionTimer();
-    if (mode === 'mc') { ensureGuessFilterButton(); renderMC(); }
-    if (mode === 'short') renderShort();
-    if (mode === 'flash') { rebuildFlashQueue(false); renderFlash(); }
-  }
-
-  function getOptionOrder(qObj, useShuffle) {
-    if (!mcOptionOrder[qObj.id]) {
-      const idxs = qObj.opts.map((_, i) => i);
-      mcOptionOrder[qObj.id] = (useShuffle && qObj.type !== 'VF') ? U.shuffle(idxs.slice()) : idxs;
-    }
-    return mcOptionOrder[qObj.id];
-  }
-
-  function rebuildMcQueue(doShuffle = false) {
-    finalSprintActive = false;
-    const ch = U.$('#chapterFilter')?.value || 'all';
-    const type = U.$('#typeFilter')?.value || 'all';
-    const guessSet = guessOnly ? new Set(getGuessIds()) : null;
-    let list = D.QUESTIONS.filter((q) => {
-      if (practiceErrorsOnly && !state.errors[q.id]) return false;
-      if (favOnly && !isFavorite(q.id)) return false;
-      if (guessSet && !guessSet.has(String(q.id))) return false;
-      if (ch !== 'all' && q.ch !== ch) return false;
-      if (trapOnly && !isTrapQuestion(q)) return false;
-      if (type !== 'all' && q.type !== type) return false;
-      return true;
+    U.$$('[data-qmode]').forEach((b) => {
+      const active = b.dataset.qmode === mode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    if (doShuffle) {
-      list = U.shuffle(list.slice());
-      Object.keys(mcOptionOrder).forEach((qid) => {
-        if (!mcAnsweredMap[qid]) delete mcOptionOrder[qid];
-      });
-    }
-    mcQueue = list;
-    mcIdx = 0;
-    mcPendingMS.clear();
-    renderMC();
+    U.$('#quizModeMC')?.classList.toggle('hidden', mode !== 'mc');
+    U.$('#quizModeShort')?.classList.toggle('hidden', mode !== 'short');
+    U.$('#quizModeFlash')?.classList.toggle('hidden', mode !== 'flash');
+    if (mode === 'mc') renderMcQuestion();
+    else stopQuestionTimer();
+    if (mode === 'short') renderShortQuestion();
+    if (mode === 'flash') renderFlashcard();
   }
 
-  function recordAnswer(qObj, isOk) {
-    ensureToday();
-    state.totalAnswered += 1;
-    state.goalDone += 1;
-    if (!state.chapterStats[qObj.ch]) state.chapterStats[qObj.ch] = { answered: 0, correct: 0 };
-    state.chapterStats[qObj.ch].answered += 1;
+  function getOptionOrder(q) {
+    if (!mcOptionOrder[q.id]) {
+      const idxs = (q.opts || []).map((_, i) => i);
+      mcOptionOrder[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
+    }
+    return mcOptionOrder[q.id];
+  }
 
-    let xpEarned = 0;
-    let comboBonus = false;
-    let recovered = false;
+  function rebuildMcQueue(resetIndex = true) {
+    const ch = U.$('#quizFilter')?.value || 'all';
+    const type = U.$('#quizTypeFilter')?.value || 'all';
+    let list = (D.QUESTIONS || []).slice();
 
-    if (isOk) {
-      state.totalCorrect += 1;
-      state.chapterStats[qObj.ch].correct += 1;
-      state.streak += 1;
-      state.bestStreak = Math.max(state.bestStreak, state.streak);
-      if (!state.claimed.quizFirst.includes(qObj.id)) {
-        state.claimed.quizFirst.push(qObj.id);
-        xpEarned = 10;
-      } else {
-        xpEarned = 4;
-      }
-      if (state.streak > 0 && state.streak % 5 === 0) {
-        xpEarned += 5;
-        comboBonus = true;
-      }
-      state.xp += xpEarned;
-      if (state.errors[qObj.id]) {
-        delete state.errors[qObj.id];
-        state.recoveredErrors = (state.recoveredErrors || 0) + 1;
-        recovered = true;
-      }
-      U.haptic(15, state.prefs.vibrate);
+    if (practiceErrorsOnly) {
+      const errIds = new Set(Object.keys(state.errors || {}));
+      list = list.filter((q) => errIds.has(String(q.id)));
+    } else if (favOnly) {
+      const favIds = new Set((state.favorites || []).map(String));
+      list = list.filter((q) => favIds.has(String(q.id)));
+    } else if (guessOnly) {
+      const gIds = new Set(getGuessIds());
+      list = list.filter((q) => gIds.has(String(q.id)));
+    } else if (negativeOnly) {
+      list = list.filter((q) => isNegativeQuestion(q));
     } else {
-      state.streak = 0;
-      const prev = state.errors[qObj.id] || { note: '', count: 0 };
-      state.errors[qObj.id] = { note: prev.note || '', count: prev.count + 1, last: new Date().toISOString() };
-      U.haptic([30, 30, 30], state.prefs.vibrate);
+      if (ch !== 'all') list = list.filter((q) => q.ch === ch);
+      if (type !== 'all') list = list.filter((q) => q.type === type);
+      if (trapOnly) list = list.filter((q) => isTrapQuestion(q));
     }
-    persist();
-    return { xpEarned, comboBonus, recovered };
+
+    mcQueue = list;
+    if (resetIndex) {
+      mcIdx = 0;
+      mcPendingMS.clear();
+      qTimerQid = null;
+      qElapsedSec = 0;
+    } else if (mcIdx >= mcQueue.length) {
+      mcIdx = Math.max(0, mcQueue.length - 1);
+    }
+    renderMcQuestion();
   }
 
-  function buildOfflineDiagnosticHtml(q, order, selectedOrig, ok) {
+  function buildWrongDiagnosis(q, selectedOrig) {
     const letters = ['A', 'B', 'C', 'D', 'E'];
-    const dispOf = (origIdx) => {
-      if (q.type === 'VF') return origIdx === 0 ? 'V' : 'F';
-      const pos = order ? order.indexOf(origIdx) : origIdx;
-      return pos >= 0 ? (letters[pos] || String(pos + 1)) : '?';
-    };
-    const pickedArr = selectedOrig || [];
-    const pickedText = pickedArr.map((idx) => `${dispOf(idx)}) ${q.opts[idx]}`).join(' • ') || 'Nenhuma';
-    const rightText = (q.ans || []).map((idx) => `${dispOf(idx)}) ${q.opts[idx]}`).join(' • ');
+    const order = getOptionOrder(q);
+    const chosenText = (selectedOrig || []).map((origIdx) => {
+      const pos = order.indexOf(origIdx);
+      const lbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[pos] || String(pos + 1));
+      return `${lbl}) ${q.opts[origIdx]}`;
+    }).join(' | ');
+    const rightText = (q.ans || []).map((origIdx) => {
+      const pos = order.indexOf(origIdx);
+      const lbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[pos] || String(pos + 1));
+      return `${lbl}) ${q.opts[origIdx]}`;
+    }).join(' | ');
 
-    let compareHtml = '';
-    if (!ok) {
-      let specificReasons = '';
-      if (q.wrongReasons && typeof q.wrongReasons === 'object') {
-        const lines = pickedArr
-          .filter((idx) => !q.ans.includes(idx) && q.wrongReasons[idx])
-          .map((idx) => `<li><strong>${dispOf(idx)}:</strong> ${U.escapeHtml(q.wrongReasons[idx])}</li>`);
-        if (lines.length) specificReasons = `<ul style="margin:6px 0 0 16px;font-size:0.83rem;">${lines.join('')}</ul>`;
-      }
-      compareHtml = `
-        <div class="fb-compare">
-          <div class="fb-compare-item is-wrong">
-            <span class="fb-compare-lbl">Sua escolha</span>
-            ${U.escapeHtml(pickedText)}
+    let specificReason = '';
+    if (q.wrongReasons && selectedOrig && selectedOrig.length === 1) {
+      specificReason = q.wrongReasons[selectedOrig[0]] || '';
+    }
+    const les = (D.LESSONS || []).find((l) => l.id === q.ch);
+
+    return `
+      <div class="diag-box">
+        <div class="diag-grid">
+          <div class="diag-col is-wrong">
+            <span>Sua escolha</span>
+            <strong>${U.escapeHtml(chosenText || '—')}</strong>
           </div>
-          <div class="fb-compare-item is-right">
-            <span class="fb-compare-lbl">Resposta correta</span>
-            ${U.escapeHtml(rightText)}
+          <div class="diag-col is-right">
+            <span>Correta</span>
+            <strong>${U.escapeHtml(rightText || '—')}</strong>
           </div>
         </div>
-        ${specificReasons}
-      `;
-    } else if (q.type === 'MS') {
-      compareHtml = `<div style="font-size:0.84rem;margin:4px 0 6px;opacity:0.95;"><strong>Corretas:</strong> ${U.escapeHtml(q.ans.map(dispOf).sort().join(', '))}</div>`;
-    }
-
-    const trapHtml = isTrapQuestion(q)
-      ? `<div class="fb-trap-note"><strong>Atenção de banca:</strong> esta questão tem perfil de pegadinha — releia termos restritivos, números ou trocas de conceito antes de seguir.</div>`
-      : '';
-
-    return `${compareHtml}${trapHtml}`;
+        ${specificReason ? `<p class="diag-reason"><strong>Por que parece certa:</strong> ${U.escapeHtml(specificReason)}</p>` : ''}
+        ${les ? `<p class="diag-meta">Revise em: <strong>Lição ${U.escapeHtml(les.numero)} — ${U.escapeHtml(les.titulo)}</strong></p>` : ''}
+      </div>
+    `;
   }
 
-  function renderMC() {
-    const meta = U.$('#mcMeta');
-    const prog = U.$('#mcProgress');
-    const qEl = U.$('#mcQuestion');
-    const optsEl = U.$('#mcOptions');
-    const msHint = U.$('#msHint');
-    const btnMS = U.$('#btnConfirmMS');
-    const fb = U.$('#mcFeedback');
+  function renderMcQuestion() {
+    const box = U.$('#mcCard');
+    if (!box) return;
+    ensureFilterBarButtons();
 
     if (!mcQueue.length) {
       stopQuestionTimer();
-      if (meta) meta.innerHTML = '';
-      if (prog) prog.textContent = '0 / 0';
-      if (qEl) qEl.textContent = practiceErrorsOnly
-        ? 'Parabéns! Nenhum erro ativo neste filtro.'
-        : favOnly
-          ? 'Nenhuma questão favoritada neste filtro. Toque em ★ Favoritar para marcar dúvidas!'
-          : guessOnly
-            ? 'Nenhum chute marcado ainda! Ao acertar uma questão, toque em "Chutei" para revisar depois.'
-            : trapOnly
-              ? 'Nenhuma pegadinha encontrada para este filtro.'
-              : 'Nenhuma questão encontrada para este filtro.';
-      if (optsEl) optsEl.innerHTML = '';
-      if (msHint) msHint.classList.add('hidden');
-      if (btnMS) btnMS.classList.add('hidden');
-      if (fb) fb.classList.add('hidden');
-      syncResetQueueButton();
+      let emptyMsg = 'Nenhuma questão encontrada para este filtro.';
+      if (practiceErrorsOnly) emptyMsg = 'Nenhum erro ativo! Você zerou o caderno de erros.';
+      else if (favOnly) emptyMsg = 'Nenhuma questão favoritada ainda. Toque em ☆ nas questões para salvar dúvidas.';
+      else if (guessOnly) emptyMsg = 'Nenhuma questão marcada como Chutei ainda.';
+      else if (negativeOnly) emptyMsg = 'Nenhuma questão negativa (EXCETO / INCORRETO / NÃO / FALSA) encontrada.';
+      box.innerHTML = `<div class="empty-state"><p>${emptyMsg}</p></div>`;
       return;
     }
 
-    mcIdx = Math.max(0, Math.min(mcQueue.length - 1, mcIdx));
     const q = mcQueue[mcIdx];
-    const les = D.LESSONS.find((l) => l.id === q.ch);
+    const order = getOptionOrder(q);
     const ansState = mcAnsweredMap[q.id];
-    const order = getOptionOrder(q, state.prefs.shuffleOpts);
-    const letters = ['A', 'B', 'C', 'D', 'E'];
+    const isAnswered = Boolean(ansState);
     const elimSet = mcEliminated[q.id] || new Set();
     const fav = isFavorite(q.id);
-    const guessed = isGuess(q.id);
-    const avgSec = getSessionAvgSec();
+    const neg = detectNegativeInfo(q);
+    const avg = getSessionAvgSec();
+    const letters = ['A', 'B', 'C', 'D', 'E'];
 
-    startQuestionTimer(q.id, Boolean(ansState));
-    const displaySec = ansState && typeof ansState.timeSec === 'number'
-      ? ansState.timeSec
-      : (qTimerQid === q.id ? qElapsedSec : 0);
+    const qHtml = neg.isNeg ? highlightNegativeHtml(q.q, neg.term) : U.escapeHtml(q.q);
+    const typeLabel = q.type === 'VF' ? 'V/F' : (q.type === 'MS' ? 'Múltipla Seleção' : 'Múltipla Escolha');
+    const trapChip = isTrapQuestion(q) ? `<span class="chip warn">⚠ Pegadinha</span>` : '';
+    const negChip = neg.isNeg ? `<span class="chip bad">⊘ ${U.escapeHtml(neg.term)}</span>` : '';
+    const sprintChip = finalSprintActive ? `<span class="chip gold">🔥 Reta Final</span>` : '';
 
-    if (meta) {
-      meta.innerHTML = `
-        <span class="chip teal">${U.escapeHtml(les ? `Lição ${les.numero}` : q.ch)}</span>
-        <span class="chip">${U.escapeHtml(q.type === 'ME' ? 'Múltipla escolha' : q.type === 'VF' ? 'V / F' : 'Múltipla seleção')}</span>
-        <span class="${timerChipClass(displaySec)}" id="mcQTimer">${timerChipLabel(displaySec)}</span>
-        ${avgSec > 0 ? `<span class="chip" title="Tempo médio por questão nesta sessão">Média: ${avgSec}s</span>` : ''}
-        <button type="button" class="btn-fav-q${fav ? ' is-active' : ''}" id="btnFavToggle" aria-pressed="${fav ? 'true' : 'false'}" title="Marcar como dúvida / favorita (tecla F)">${fav ? '★ Favorita' : '☆ Favoritar'}</button>
-        ${finalSprintActive ? '<span class="chip warn">🔥 Reta Final</span>' : ''}
-        ${practiceErrorsOnly ? '<span class="chip bad">Treinando erros</span>' : ''}
-        ${trapOnly ? '<span class="chip warn">Só Pegadinhas</span>' : ''}
-        ${favOnly ? '<span class="chip gold">Só Favoritas</span>' : ''}
-        ${guessOnly ? '<span class="chip warn">Só Chutes</span>' : ''}
-      `;
-      U.$('#btnFavToggle', meta)?.addEventListener('click', () => toggleFavorite(q.id));
-    }
-    if (prog) prog.textContent = `${mcIdx + 1} / ${mcQueue.length}`;
-    if (qEl) qEl.textContent = q.q;
-    if (msHint) msHint.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
-    if (btnMS) btnMS.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
+    const optsHtml = order.map((origIdx, displayIdx) => {
+      const lbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[displayIdx] || String(displayIdx + 1));
+      const isRight = (q.ans || []).includes(origIdx);
+      const isPicked = isAnswered && (ansState.selected || []).includes(origIdx);
+      const isPending = !isAnswered && q.type === 'MS' && mcPendingMS.has(origIdx);
+      const isElim = !isAnswered && elimSet.has(origIdx);
 
-    if (optsEl) {
-      optsEl.innerHTML = order.map((origIdx, dispIdx) => {
-        const cls = ['opt-btn'];
-        const isCorrectOrig = q.ans.includes(origIdx);
-        const wasPicked = ansState ? ansState.selected.includes(origIdx) : false;
-        const isElim = !ansState && elimSet.has(origIdx);
-        let inlineStyle = '';
-        let tagHtml = '';
-        if (isElim) cls.push('is-eliminated');
-
-        if (ansState) {
-          if (q.type === 'MS') {
-            if (isCorrectOrig && wasPicked) {
-              cls.push('correct');
-              tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-border);white-space:nowrap;">✓ marcada</span>';
-            } else if (isCorrectOrig && !wasPicked) {
-              cls.push('selected');
-              inlineStyle = 'border-style:dashed;border-color:var(--warn-border);background:var(--warn-bg);';
-              tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-border);white-space:nowrap;">+ faltou</span>';
-            } else if (wasPicked) {
-              cls.push('wrong');
-              tagHtml = '<span style="margin-left:auto;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad-border);white-space:nowrap;">✕ errada</span>';
-            }
-          } else {
-            if (isCorrectOrig) cls.push('correct');
-            else if (wasPicked) cls.push('wrong');
-          }
-        } else if (q.type === 'MS' && mcPendingMS.has(origIdx)) {
-          cls.push('selected');
-        }
-
-        const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
-
-        return `
-          <div class="opt-row">
-            <button type="button" class="${cls.join(' ')}" style="${inlineStyle}" data-orig="${origIdx}"${ansState ? ' disabled' : ''}>
-              <span class="opt-key">${keyLbl}</span>
-              <span class="opt-text" style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
-              ${tagHtml}
-            </button>
-            ${q.type !== 'VF' ? `<button type="button" class="opt-elim-btn${isElim ? ' is-active' : ''}" data-elim="${origIdx}" title="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}" aria-label="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}"${ansState ? ' disabled' : ''}>${isElim ? '↶' : '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'}</button>` : ''}
-          </div>
-        `;
-      }).join('');
-
-      U.$$('.opt-btn', optsEl).forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (mcAnsweredMap[q.id]) return;
-          const orig = Number(btn.dataset.orig);
-          if (q.type === 'MS') {
-            if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
-            else mcPendingMS.add(orig);
-            renderMC();
-          } else {
-            commitSingleMcAnswer(q, orig);
-          }
-        });
-      });
-
-      U.$$('[data-elim]', optsEl).forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (mcAnsweredMap[q.id]) return;
-          const orig = Number(btn.dataset.elim);
-          if (!mcEliminated[q.id]) mcEliminated[q.id] = new Set();
-          if (mcEliminated[q.id].has(orig)) mcEliminated[q.id].delete(orig);
-          else mcEliminated[q.id].add(orig);
-          if (q.type === 'MS' && mcEliminated[q.id].has(orig)) mcPendingMS.delete(orig);
-          renderMC();
-        });
-      });
-    }
-
-    if (fb) {
-      if (ansState) {
-        fb.classList.remove('hidden', 'ok', 'bad');
-        fb.classList.add(ansState.ok ? 'ok' : 'bad');
-        const xpTxt = ansState.comboBonus ? `+${ansState.xpEarned} XP (combo!)` : `+${ansState.xpEarned || 0} XP`;
-        const recTxt = ansState.recovered ? ' • Volta por cima!' : '';
-        const tTxt = typeof ansState.timeSec === 'number' ? ` em ${ansState.timeSec}s` : '';
-        const diagHtml = buildOfflineDiagnosticHtml(q, order, ansState.selected, ansState.ok);
-
-        const confHtml = ansState.ok
-          ? `<div class="btn-row" style="align-items:center;margin-top:8px;gap:6px;flex-wrap:wrap;">
-               <span class="muted" style="font-size:0.78rem;font-weight:700;">Confiança:</span>
-               <button type="button" class="seg-btn${!guessed ? ' active' : ''}" id="btnConfSure" style="padding:4px 10px;font-size:0.78rem;">✓ Certeza</button>
-               <button type="button" class="seg-btn${guessed ? ' active' : ''}" id="btnConfGuess" style="padding:4px 10px;font-size:0.78rem;">? Chutei</button>
-             </div>`
-          : '';
-
-        fb.innerHTML = `
-          <strong>${ansState.ok ? `✓ Correta${tTxt}! (${xpTxt}${recTxt})` : `✕ Incorreta${tTxt} — foi para Erros`}</strong>
-          ${diagHtml}
-          <div style="margin-top:6px;">${U.escapeHtml(q.exp)}</div>
-          ${confHtml}
-          <div class="ai-help-row">
-            ${les ? `<button type="button" class="btn btn-sm" id="btnOpenLessonFromFb">Abrir Lição ${U.escapeHtml(les.numero)}</button>` : ''}
-            <button type="button" class="btn btn-sm" id="btnAiCopy">Copiar prompt p/ IA</button>
-            <button type="button" class="btn btn-sm btn-teal" id="btnAiGemini">Explicar no Gemini</button>
-            <button type="button" class="btn btn-sm" id="btnAiChatGpt">ChatGPT</button>
-          </div>
-        `;
-        U.$('#btnConfSure', fb)?.addEventListener('click', () => {
-          setGuess(q.id, false);
-          U.toast('Marcada como Certeza — removida dos Chutes.');
-          renderMC();
-        });
-        U.$('#btnConfGuess', fb)?.addEventListener('click', () => {
-          setGuess(q.id, true);
-          U.toast('Salva em ? Chutes para revisão leve!');
-          renderMC();
-        });
-        U.$('#btnOpenLessonFromFb', fb)?.addEventListener('click', () => openLessonModal(q.ch));
-        const prompt = buildAiPrompt(q, ansState.selected);
-        U.$('#btnAiCopy', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'copy'));
-        U.$('#btnAiGemini', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'gemini'));
-        U.$('#btnAiChatGpt', fb)?.addEventListener('click', () => copyAndOpenAi(prompt, 'chatgpt'));
-      } else {
-        fb.classList.add('hidden');
+      const cls = ['opt-btn'];
+      if (isPending) cls.push('is-selected');
+      if (isElim) cls.push('is-elim');
+      if (isAnswered) {
+        if (isRight) cls.push('correct');
+        else if (isPicked) cls.push('wrong');
       }
+
+      return `
+        <div class="opt-row">
+          <button type="button" class="${cls.join(' ')}" data-orig="${origIdx}" ${isAnswered ? 'disabled' : ''}>
+            <span class="opt-key">${lbl}</span>
+            <span class="opt-text">${U.escapeHtml(q.opts[origIdx])}</span>
+          </button>
+          ${!isAnswered ? `<button type="button" class="opt-elim-btn" data-elim="${origIdx}" title="Riscar alternativa" aria-label="Riscar alternativa ${lbl}">${isElim ? '↺' : '✕'}</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    let fbHtml = '';
+    if (isAnswered) {
+      const ok = ansState.ok;
+      const diag = !ok ? buildWrongDiagnosis(q, ansState.selected) : '';
+      const guessedNow = isGuess(q.id);
+      fbHtml = `
+        <div class="feedback ${ok ? 'ok' : 'bad'}">
+          <div class="fb-head">
+            <strong>${ok ? '✓ Resposta correta!' : '✕ Resposta incorreta'}</strong>
+            <span class="chip">${ansState.sec ?? 0}s${avg ? ` • média ${avg}s` : ''}</span>
+          </div>
+          ${diag}
+          ${q.exp ? `<p class="readable" style="margin-top:8px;">${U.escapeHtml(q.exp)}</p>` : ''}
+          <div class="btn-row" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm ${guessedNow ? 'btn-primary' : ''}" id="btnMarkGuess">${guessedNow ? '? Marcada: Chutei' : '? Marcar: Chutei'}</button>
+              <button type="button" class="btn btn-sm" id="btnExplainAi">Explicar na IA</button>
+              <button type="button" class="btn btn-sm" id="btnOpenLessonFromFb">Ver Lição</button>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnTtsFb">🔊 Ouvir</button>
+          </div>
+        </div>
+      `;
     }
-    syncResetQueueButton();
+
+    box.innerHTML = `
+      <div class="q-meta">
+        <div class="chip-row">
+          <span class="chip gold">${mcIdx + 1} / ${mcQueue.length}</span>
+          <span class="chip">${U.escapeHtml(q.ch)}</span>
+          <span class="chip teal">${typeLabel}</span>
+          ${negChip}
+          ${trapChip}
+          ${sprintChip}
+        </div>
+        <div class="chip-row">
+          <span class="${timerChipClass(isAnswered ? (ansState.sec || 0) : qElapsedSec)}" id="mcQTimer">${timerChipLabel(isAnswered ? (ansState.sec || 0) : qElapsedSec)}</span>
+          <button type="button" class="btn btn-sm ${fav ? 'btn-primary' : ''}" id="btnFavCurrent" aria-pressed="${fav ? 'true' : 'false'}" title="Favoritar / Dúvida (atalho F)">${fav ? '★' : '☆'}</button>
+          <button type="button" class="btn btn-sm" id="btnMcDuelShortcut" title="Abrir Duelo Relâmpago">⚡</button>
+        </div>
+      </div>
+      <h3 class="q-stem readable">${qHtml}</h3>
+      <div class="opts-list">${optsHtml}</div>
+      ${(!isAnswered && q.type === 'MS') ? `<div class="btn-row" style="margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" id="btnConfirmMS">Confirmar seleção (${mcPendingMS.size})</button></div>` : ''}
+      ${fbHtml}
+      <div class="q-nav">
+        <button type="button" class="btn btn-sm" id="btnMcPrev" ${mcIdx === 0 ? 'disabled' : ''}>← Anterior</button>
+        <span class="muted" style="font-size:0.78rem;">Atalhos: 1–4 / V/F • Enter • F</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btnMcNext" ${mcIdx >= mcQueue.length - 1 ? 'disabled' : ''}>Próxima →</button>
+      </div>
+    `;
+
+    U.$$('[data-orig]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isAnswered) return;
+        const orig = Number(btn.dataset.orig);
+        if (q.type === 'MS') {
+          if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
+          else mcPendingMS.add(orig);
+          renderMcQuestion();
+        } else {
+          submitMcAnswer(q, [orig]);
+        }
+      });
+    });
+
+    U.$$('[data-elim]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const orig = Number(btn.dataset.elim);
+        if (!mcEliminated[q.id]) mcEliminated[q.id] = new Set();
+        if (mcEliminated[q.id].has(orig)) mcEliminated[q.id].delete(orig);
+        else mcEliminated[q.id].add(orig);
+        renderMcQuestion();
+      });
+    });
+
+    U.$('#btnConfirmMS', box)?.addEventListener('click', () => {
+      if (!mcPendingMS.size) { U.toast('Selecione pelo menos uma opção.'); return; }
+      submitMcAnswer(q, Array.from(mcPendingMS));
+    });
+
+    U.$('#btnFavCurrent', box)?.addEventListener('click', () => {
+      toggleFavorite(q.id);
+      renderMcQuestion();
+    });
+
+    U.$('#btnMcDuelShortcut', box)?.addEventListener('click', () => openDuelModal(q.ch || 'all'));
+    U.$('#btnMcPrev', box)?.addEventListener('click', () => { if (mcIdx > 0) { mcIdx -= 1; renderMcQuestion(); } });
+    U.$('#btnMcNext', box)?.addEventListener('click', () => { if (mcIdx < mcQueue.length - 1) { mcIdx += 1; renderMcQuestion(); } });
+
+    U.$('#btnMarkGuess', box)?.addEventListener('click', () => {
+      const now = !isGuess(q.id);
+      setGuess(q.id, now);
+      U.toast(now ? '? Marcada como Chutei.' : 'Removida dos Chutes.');
+      renderMcQuestion();
+    });
+
+    U.$('#btnExplainAi', box)?.addEventListener('click', () => {
+      const prompt = buildAiPrompt(q, ansState ? ansState.selected : []);
+      copyAndOpenAi(prompt, 'chatgpt');
+    });
+
+    U.$('#btnOpenLessonFromFb', box)?.addEventListener('click', () => openLessonModal(q.ch));
+    U.$('#btnTtsFb', box)?.addEventListener('click', () => {
+      window.ALTAR_TTS?.speak(`${q.q}. ${q.exp || ''}`);
+    });
+
+    startQuestionTimer(q.id, isAnswered);
   }
 
-  function commitSingleMcAnswer(q, orig) {
+  function submitMcAnswer(q, selectedOrig) {
     stopQuestionTimer();
-    const ok = q.ans.includes(orig);
-    recordAnswerTime(q, ok, qElapsedSec);
-    const res = recordAnswer(q, ok);
-    mcSessionTimes.push(qElapsedSec);
-    window.ALTAR_SFX?.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
-    mcAnsweredMap[q.id] = {
-      selected: [orig], ok,
-      xpEarned: res.xpEarned, comboBonus: res.comboBonus,
-      recovered: res.recovered, timeSec: qElapsedSec
-    };
-    renderMC();
-  }
+    const sec = Math.max(1, qElapsedSec);
+    const ansSorted = (q.ans || []).slice().sort((a, b) => a - b);
+    const selSorted = (selectedOrig || []).slice().sort((a, b) => a - b);
+    const ok = ansSorted.length === selSorted.length && ansSorted.every((v, i) => v === selSorted[i]);
 
-  function confirmMS() {
-    const q = mcQueue[mcIdx];
-    if (!q || q.type !== 'MS' || mcAnsweredMap[q.id]) return;
-    if (mcPendingMS.size === 0) { U.toast('Marque ao menos uma opção.'); return; }
-    stopQuestionTimer();
-    const sel = Array.from(mcPendingMS).sort((a, b) => a - b);
-    const tgt = q.ans.slice().sort((a, b) => a - b);
-    const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
-    recordAnswerTime(q, ok, qElapsedSec);
-    const res = recordAnswer(q, ok);
-    mcSessionTimes.push(qElapsedSec);
-    window.ALTAR_SFX?.play(ok ? (res.comboBonus ? 'combo' : 'correct') : 'wrong');
-    mcAnsweredMap[q.id] = {
-      selected: sel, ok,
-      xpEarned: res.xpEarned, comboBonus: res.comboBonus,
-      recovered: res.recovered, timeSec: qElapsedSec
-    };
+    mcAnsweredMap[q.id] = { selected: selSorted, ok, sec };
     mcPendingMS.clear();
-    renderMC();
+    mcSessionTimes.push(sec);
+    recordAnswerTime(q, ok, sec);
+
+    ensureToday();
+    state.totalAttempts += 1;
+    state.goalDone += 1;
+    if (ok) {
+      state.totalHits += 1;
+      if (!state.claimed.quizFirst.includes(String(q.id))) {
+        state.claimed.quizFirst.push(String(q.id));
+        state.xp += 10;
+      }
+      if (state.errors && state.errors[q.id]) {
+        delete state.errors[q.id];
+        state.recoveredErrors = (state.recoveredErrors || 0) + 1;
+        U.toast('✓ Volta por cima! Erro recuperado.');
+      }
+      window.ALTAR_SFX?.play('correct');
+    } else {
+      if (!state.errors) state.errors = {};
+      const prev = state.errors[q.id] || { count: 0, note: '' };
+      state.errors[q.id] = { count: (prev.count || 0) + 1, last: new Date().toISOString(), note: prev.note || '' };
+      window.ALTAR_SFX?.play('wrong');
+    }
+
+    if (typeof S.bumpStreak === 'function') S.bumpStreak(state);
+    persist();
+    renderMcQuestion();
   }
 
-  // Resposta curta
-  function rebuildShortQueue(doShuffle = false) {
-    const ch = U.$('#chapterFilter')?.value || 'all';
-    const list = D.SHORT_ANSWERS.filter((s) => ch === 'all' || s.ch === ch);
-    shortQueue = doShuffle ? U.shuffle(list.slice()) : list;
-    shortIdx = 0;
+  // ==================== RESPOSTA CURTA ====================
+  function rebuildShortQueue(resetIndex = true) {
+    const ch = U.$('#quizFilter')?.value || 'all';
+    let list = (D.SHORT_QUESTIONS || []).slice();
+    if (ch !== 'all') list = list.filter((s) => s.ch === ch);
+    shortQueue = list;
+    if (resetIndex) shortIdx = 0;
+    else if (shortIdx >= shortQueue.length) shortIdx = Math.max(0, shortQueue.length - 1);
+    renderShortQuestion();
   }
 
-  function renderShort() {
-    const chEl = U.$('#shortChapter');
-    const prog = U.$('#shortProgress');
-    const qEl = U.$('#shortQuestion');
-    const inp = U.$('#shortInput');
-    const fb = U.$('#shortFeedback');
+  function renderShortQuestion() {
+    const box = U.$('#shortCard');
+    if (!box) return;
     if (!shortQueue.length) {
-      if (chEl) chEl.textContent = '—';
-      if (prog) prog.textContent = '0 / 0';
-      if (qEl) qEl.textContent = 'Nenhum desafio para este filtro.';
-      if (inp) inp.value = '';
-      if (fb) fb.classList.add('hidden');
+      box.innerHTML = `<div class="empty-state"><p>Nenhuma pergunta de resposta curta para esta lição.</p></div>`;
       return;
     }
-    shortIdx = Math.max(0, Math.min(shortQueue.length - 1, shortIdx));
-    const s = shortQueue[shortIdx];
-    const les = D.LESSONS.find((l) => l.id === s.ch);
-    if (chEl) chEl.textContent = les ? `Lição ${les.numero} — ${les.livro}` : s.ch;
-    if (prog) prog.textContent = `${shortIdx + 1} / ${shortQueue.length}`;
-    if (qEl) qEl.textContent = s.q;
-    if (inp) inp.value = '';
-    if (fb) fb.classList.add('hidden');
-  }
+    const item = shortQueue[shortIdx];
+    const sid = getShortId(item);
+    const done = shortAnsweredSet.has(sid);
+    const revealed = shortRevealedSet.has(sid);
 
-  function checkShort() {
-    ensureToday();
-    const s = shortQueue[shortIdx];
-    if (!s) return;
-    const raw = (U.$('#shortInput')?.value || '').trim();
-    const fb = U.$('#shortFeedback');
-    if (!raw) { U.toast('Digite sua resposta primeiro.'); return; }
+    box.innerHTML = `
+      <div class="q-meta">
+        <span class="chip gold">${shortIdx + 1} / ${shortQueue.length}</span>
+        <span class="chip">${U.escapeHtml(item.ch)}</span>
+      </div>
+      <h3 class="q-stem readable">${U.escapeHtml(item.q)}</h3>
+      <div class="search-row" style="margin-top:10px;">
+        <input type="text" id="shortInput" placeholder="Digite sua resposta..." ${done ? 'disabled' : ''}>
+        <button type="button" class="btn btn-primary btn-sm" id="btnShortCheck" ${done ? 'disabled' : ''}>Conferir</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button type="button" class="btn btn-sm" id="btnShortReveal">${revealed ? 'Ocultar resposta' : 'Ver resposta'}</button>
+        <button type="button" class="btn btn-sm" id="btnShortPrev" ${shortIdx === 0 ? 'disabled' : ''}>← Anterior</button>
+        <button type="button" class="btn btn-sm" id="btnShortNext" ${shortIdx >= shortQueue.length - 1 ? 'disabled' : ''}>Próxima →</button>
+      </div>
+      ${(done || revealed) ? `<div class="feedback ${done ? 'ok' : ''}" style="margin-top:10px;"><strong>Resposta esperada:</strong> ${U.escapeHtml((item.accept || [])[0] || item.ans || '')}${item.exp ? `<p style="margin-top:4px;">${U.escapeHtml(item.exp)}</p>` : ''}</div>` : ''}
+    `;
 
-    const ok = isShortMatch(raw, s.accepted);
-    const sid = getShortId(s);
-    const wasRevealed = shortRevealedSet.has(sid);
-    const alreadySession = shortAnsweredSet.has(sid);
-    let xpMsg = '';
-
-    if (wasRevealed && !alreadySession) {
-      xpMsg = ' (revelada — 0 XP)';
-    } else if (!alreadySession) {
-      shortAnsweredSet.add(sid);
-      state.totalAnswered += 1;
-      state.goalDone += 1;
-      if (ok) {
-        state.totalCorrect += 1;
-        state.streak += 1;
-        state.bestStreak = Math.max(state.bestStreak, state.streak);
+    const check = () => {
+      const val = U.$('#shortInput')?.value || '';
+      const accept = Array.isArray(item.accept) ? item.accept : [item.ans];
+      if (isShortMatch(val, accept)) {
+        shortAnsweredSet.add(sid);
+        ensureToday();
         if (!state.claimed.shortPaid.includes(sid)) {
           state.claimed.shortPaid.push(sid);
-          state.xp += 12;
-          xpMsg = ' (+12 XP)';
-        } else {
-          xpMsg = ' (já pontuado)';
+          state.xp += 8;
         }
-        U.haptic(15, state.prefs.vibrate);
+        window.ALTAR_SFX?.play('correct');
+        U.toast('✓ Correto!');
+        persist();
+        renderShortQuestion();
       } else {
-        state.streak = 0;
-        U.haptic([30, 30], state.prefs.vibrate);
+        shortAttempts[sid] = (shortAttempts[sid] || 0) + 1;
+        window.ALTAR_SFX?.play('wrong');
+        U.toast('Tente novamente ou toque em "Ver resposta".');
       }
-      persist();
-    } else if (ok) {
-      xpMsg = ' (1ª tentativa já salva)';
-    }
-    if (!ok) shortAttempts[sid] = (shortAttempts[sid] || 0) + 1;
+    };
 
-    if (fb) {
-      fb.classList.remove('hidden', 'ok', 'bad');
-      fb.classList.add(ok ? 'ok' : 'bad');
-      if (ok) {
-        const heading = alreadySession && !wasRevealed ? `✓ Agora correto!${xpMsg}` : `✓ Excelente!${xpMsg}`;
-        fb.innerHTML = `<strong>${heading}</strong> ${U.escapeHtml(s.exp)}`;
-      } else if (wasRevealed) {
-        fb.innerHTML = `<strong>✕ Ainda não.</strong> ${U.escapeHtml(s.exp)}`;
-      } else {
-        const hintLine = s.hint ? `<br><span class="muted" style="font-size:0.84rem;"><strong>Dica:</strong> ${U.escapeHtml(s.hint)}</span>` : '';
-        fb.innerHTML = `<strong>✕ Ainda não.</strong> Tente novamente ou toque em <em>Revelar resposta</em>.${hintLine}`;
-      }
-    }
+    U.$('#btnShortCheck', box)?.addEventListener('click', check);
+    U.$('#shortInput', box)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
+    U.$('#btnShortReveal', box)?.addEventListener('click', () => {
+      if (shortRevealedSet.has(sid)) shortRevealedSet.delete(sid);
+      else shortRevealedSet.add(sid);
+      renderShortQuestion();
+    });
+    U.$('#btnShortPrev', box)?.addEventListener('click', () => { if (shortIdx > 0) { shortIdx -= 1; renderShortQuestion(); } });
+    U.$('#btnShortNext', box)?.addEventListener('click', () => { if (shortIdx < shortQueue.length - 1) { shortIdx += 1; renderShortQuestion(); } });
   }
 
-  // Flashcards SRS
-  function rebuildFlashQueue(doShuffle = false) {
-    const ch = U.$('#chapterFilter')?.value || 'all';
-    const base = fcSource === 'fast'
-      ? D.FLASHCARDS.map((c) => ({ ...c, hasOpts: false }))
-      : D.QUESTIONS.map((q) => ({
-          id: `QFC_${q.id}`,
-          ch: q.ch,
-          front: formatQuizFlashFront(q),
-          hasOpts: (q.type === 'ME' || q.type === 'MS') && Array.isArray(q.opts) && q.opts.length > 0,
-          back: formatQuizFlashBack(q)
-        }));
-    const today = U.todayKey();
-    const filtered = base.filter((c) => ch === 'all' || c.ch === ch);
-    fcQueue = doShuffle
-      ? U.shuffle(filtered.slice())
-      : filtered.sort((a, b) => {
-          const da = (state.srs[a.id]?.due || today) <= today ? 0 : 1;
-          const db = (state.srs[b.id]?.due || today) <= today ? 0 : 1;
-          return da - db;
-        });
-    fcIdx = 0;
+  // ==================== FLASHCARDS ====================
+  function rebuildFlashQueue(resetIndex = true) {
+    const src = fcSource === 'all' ? (D.FLASHCARDS || []) : (D.FLASHCARDS || []).slice(0, 20);
+    fcQueue = src.slice();
+    if (resetIndex) fcIdx = 0;
+    else if (fcIdx >= fcQueue.length) fcIdx = Math.max(0, fcQueue.length - 1);
+    renderFlashcard();
   }
 
-  function clearFcResetAnim() {
-    if (fcResetRaf1) { cancelAnimationFrame(fcResetRaf1); fcResetRaf1 = null; }
-    if (fcResetRaf2) { cancelAnimationFrame(fcResetRaf2); fcResetRaf2 = null; }
-  }
-
-  function resetFlashFaceInstant(card) {
-    if (!card) return;
-    clearFcResetAnim();
-    if (card.classList.contains('flipped')) {
-      card.classList.add('no-anim');
-      card.classList.remove('flipped');
-      void card.offsetWidth;
-      fcResetRaf1 = requestAnimationFrame(() => {
-        fcResetRaf1 = null;
-        fcResetRaf2 = requestAnimationFrame(() => {
-          fcResetRaf2 = null;
-          card.classList.remove('no-anim');
-        });
-      });
-    }
-  }
-
-  function renderFlash() {
-    ensureToday();
-    const card = U.$('#fcCard');
-    resetFlashFaceInstant(card);
-
-    const today = U.todayKey();
-    const due = fcQueue.filter((c) => (state.srs[c.id]?.due || today) <= today).length;
-    if (U.$('#fcDueChip')) U.$('#fcDueChip').textContent = `${due} p/ hoje`;
-    if (U.$('#fcProgress')) U.$('#fcProgress').textContent = fcQueue.length ? `${fcIdx + 1} / ${fcQueue.length}` : '0 / 0';
-
-    const btnFail = U.$('#btnFcFail');
-    const btnHard = U.$('#btnFcHard');
-    const btnOk = U.$('#btnFcOk');
-    if (btnFail) { btnFail.textContent = 'Errei'; btnFail.setAttribute('aria-label', 'Errei — voltar para Caixa 1'); }
-    if (btnHard) { btnHard.textContent = 'Difícil'; btnHard.setAttribute('aria-label', 'Difícil — repetir em breve'); }
-
-    const c = fcQueue.length ? fcQueue[fcIdx % fcQueue.length] : null;
-    if (!c) {
-      if (card) card.classList.remove('tall');
-      if (U.$('#fcFrontTag')) U.$('#fcFrontTag').textContent = 'Vazio';
-      const ft = U.$('#fcFrontText');
-      if (ft) { ft.classList.remove('has-opts'); ft.textContent = 'Sem cards para este filtro.'; }
-      if (U.$('#fcBackText')) U.$('#fcBackText').textContent = '';
-      if (U.$('#fcBackMeta')) U.$('#fcBackMeta').textContent = '';
-      if (btnOk) { btnOk.textContent = 'Lembrei'; btnOk.setAttribute('aria-label', 'Lembrei'); }
+  function renderFlashcard() {
+    const box = U.$('#flashBox');
+    if (!box) return;
+    if (!fcQueue.length) {
+      box.innerHTML = `<div class="empty-state"><p>Nenhum flashcard disponível.</p></div>`;
       return;
     }
+    const card = fcQueue[fcIdx];
+    const cid = String(card.id || `${card.ch}_${fcIdx}`);
 
-    const srs = state.srs[c.id] || { box: 1, due: today };
-    const eligible = S.isFlashXpEligible(state, c.id);
-    if (card) card.classList.toggle('tall', Boolean(c.hasOpts));
-    if (U.$('#fcFrontTag')) U.$('#fcFrontTag').textContent = `Caixa ${srs.box} • ${c.ch}`;
-    const ft = U.$('#fcFrontText');
-    if (ft) { ft.classList.toggle('has-opts', Boolean(c.hasOpts)); ft.textContent = c.front; }
-    if (U.$('#fcBackText')) U.$('#fcBackText').textContent = c.back;
-    if (U.$('#fcBackMeta')) {
-      const dueStr = srs.due && srs.due.includes('-') ? `${srs.due}T12:00:00` : srs.due;
-      U.$('#fcBackMeta').textContent = `Próxima revisão: ${U.formatDateBR(dueStr)}`;
-    }
-    if (btnOk) {
-      btnOk.textContent = eligible ? 'Lembrei +5' : 'Lembrei';
-      btnOk.setAttribute('aria-label', eligible ? 'Lembrei — ganhar 5 XP' : 'Lembrei — registrar revisão');
-    }
-  }
+    box.innerHTML = `
+      <div class="q-meta">
+        <span class="chip gold">${fcIdx + 1} / ${fcQueue.length}</span>
+        <span class="chip">${U.escapeHtml(card.ch || '')}</span>
+      </div>
+      <div class="flashcard" id="fcCard" tabindex="0" role="button" aria-label="Toque para virar o cartão">
+        <div class="fc-inner">
+          <div class="fc-front"><p>${U.escapeHtml(card.front)}</p><span class="muted">Toque para ver a resposta</span></div>
+          <div class="fc-back"><p>${U.escapeHtml(card.back)}</p></div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:12px;justify-content:center;">
+        <button type="button" class="btn btn-sm" id="btnFcHard">Difícil</button>
+        <button type="button" class="btn btn-sm btn-teal" id="btnFcGood">Dominei (+3 XP)</button>
+        <button type="button" class="btn btn-sm" id="btnFcPrev" ${fcIdx === 0 ? 'disabled' : ''}>←</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnFcNext" ${fcIdx >= fcQueue.length - 1 ? 'disabled' : ''}>→</button>
+      </div>
+    `;
 
-  function rateFlash(outcome) {
-    ensureToday();
-    if (!fcQueue.length) return;
-    const c = fcQueue[fcIdx % fcQueue.length];
-    if (!c) return;
-    const earned = S.updateSrs(state, c.id, outcome);
-    persist();
-    if (outcome === 'ok') U.toast(earned > 0 ? `Avançou! +${earned} XP` : 'Revisão salva.');
-    else if (outcome === 'fail') U.toast('Voltou p/ Caixa 1.');
-    fcIdx = (fcIdx + 1) % fcQueue.length;
-    renderFlash();
-  }
-
-  // ==================== PONTE PÚBLICA P/ EXTRAS & HOJE ====================
-  window.ALTAR_APP = {
-    recordQuickAnswer: (qObj, isOk) => {
-      if (!qObj || !qObj.id) return { xpEarned: 0, comboBonus: false };
-      return recordAnswer(qObj, Boolean(isOk));
-    },
-    recordQuickFlash: (cardId, outcome) => {
-      if (!cardId) return 0;
-      ensureToday();
-      const earned = S.updateSrs(state, cardId, outcome);
+    const fcEl = U.$('#fcCard', box);
+    fcEl?.addEventListener('click', () => fcEl.classList.toggle('is-flipped'));
+    U.$('#btnFcHard', box)?.addEventListener('click', () => {
+      if (typeof S.reviewCard === 'function') S.reviewCard(state, cid, 2);
       persist();
-      return earned;
-    },
-    getLastExamGrade: () => {
-      const hist = state.examHistory || [];
-      if (hist.length && Number.isFinite(Number(hist[0].grade))) {
-        return Number(hist[0].grade).toFixed(1).replace('.', ',');
-      }
-      return '—';
-    },
-    getQuizMode: () => currentQuizMode,
-    getLessonReadState: (id) => ({
-      isRead: state.readLessons.includes(id),
-      label: getLessonReadLabel(id)
-    }),
-    toggleLessonRead,
-    refreshState: () => {
-      state = S.load();
+      if (fcIdx < fcQueue.length - 1) { fcIdx += 1; renderFlashcard(); }
+    });
+    U.$('#btnFcGood', box)?.addEventListener('click', () => {
       ensureToday();
+      if (!state.claimed.flashPaid.includes(cid)) {
+        state.claimed.flashPaid.push(cid);
+        state.xp += 3;
+      }
+      if (typeof S.reviewCard === 'function') S.reviewCard(state, cid, 4);
+      persist();
+      if (fcIdx < fcQueue.length - 1) { fcIdx += 1; renderFlashcard(); }
+    });
+    U.$('#btnFcPrev', box)?.addEventListener('click', () => { if (fcIdx > 0) { fcIdx -= 1; renderFlashcard(); } });
+    U.$('#btnFcNext', box)?.addEventListener('click', () => { if (fcIdx < fcQueue.length - 1) { fcIdx += 1; renderFlashcard(); } });
+  }
+
+  // ==================== PONTE PARA MÓDULOS EXTERNOS ====================
+  window.ALTAR_APP = {
+    getState: () => state,
+    save: persist,
+    switchTab,
+    openLessonModal,
+    openDuelModal,
+    isNegativeQuestion,
+    highlightNegativeHtml,
+    refreshStats: () => {
       renderHeaderKPIs();
+      renderReview();
+      renderPlano();
+      renderEvolutionAndHeatmap();
       updateDiagnostics();
-      renderBackupStatus();
     },
-    startFinalSprint,
-    openDuelDirect,
-    setTrapMode,
-    isTrapMode: () => trapOnly,
-    isTrapQuestion,
-    setFavMode,
-    isFavMode: () => favOnly,
-    isFavorite,
-    toggleFavorite,
-    getFavoritesCount: () => (Array.isArray(state.favorites) ? state.favorites.length : 0),
-    setGuessMode,
-    isGuessMode: () => guessOnly,
-    isGuess,
-    getGuessesCount: () => getGuessIds().length,
-    getLessonNote,
-    setLessonNote,
-    getSessionAvgSec,
-    openExamReview,
-    exportJson,
-    printCheatSheet: openPrintCheatSheet,
-    setRealExamMode,
-    getDaysSinceBackup: () => (typeof S.getDaysSinceBackup === 'function' ? S.getDaysSinceBackup(state) : null)
+    startCustomQuiz: (questions, title) => {
+      if (!Array.isArray(questions) || !questions.length) {
+        U.toast('Nenhuma questão encontrada.');
+        return;
+      }
+      mcQueue = questions.slice();
+      mcIdx = 0;
+      mcAnsweredMap = {};
+      mcEliminated = {};
+      mcOptionOrder = {};
+      mcPendingMS.clear();
+      practiceErrorsOnly = false;
+      trapOnly = false;
+      favOnly = false;
+      guessOnly = false;
+      negativeOnly = false;
+      finalSprintActive = false;
+      syncTrapButton();
+      syncFavFilterButton();
+      syncNegativeFilterButton();
+      syncGuessFilterButton();
+      switchTab('quiz');
+      switchQuizMode('mc');
+      if (title) U.toast(title);
+    }
   };
 
-  // ==================== DUELO RELÂMPAGO v2.8 (VISÍVEL & DINÂMICO) ====================
-  function getDuelConfig() {
-    return DUEL_MODES[duelMode] || DUEL_MODES.survival;
-  }
-
-  function getDuelBestKey(mode = duelMode, lesson = duelLesson) {
-    return `${mode}:${lesson}`;
-  }
-
-  function clearDuelNextTimeout() {
-    if (duelNextTimeoutId) {
-      clearTimeout(duelNextTimeoutId);
-      duelNextTimeoutId = null;
-    }
+  // ==================== DUELO RELÂMPAGO (v2.8 + fix Escape/timer) ====================
+  function duelBestKey(modeId, lessonId) {
+    return `${modeId}:${lessonId}`;
   }
 
   function stopDuelTimer() {
@@ -2807,1576 +2645,1338 @@
       clearInterval(duelTimerId);
       duelTimerId = null;
     }
-    clearDuelNextTimeout();
-  }
-
-  function resumeDuelTimerIfNeeded() {
-    if (!duelActive || duelMaxTime <= 0 || duelTimeLeft <= 0) return;
-    const cfg = getDuelConfig();
-    if ((!cfg.timerPerQ || !duelLocked) && !duelTimerId) {
-      startDuelTimer(!cfg.timerPerQ);
+    if (duelNextTimeoutId) {
+      clearTimeout(duelNextTimeoutId);
+      duelNextTimeoutId = null;
     }
   }
 
-  function ensureDuelOverlay() {
-    let modal = document.getElementById('modalDuelOverlay');
-    if (modal) return modal;
-
-    modal = document.createElement('div');
-    modal.id = 'modalDuelOverlay';
-    modal.className = 'modal-backdrop hidden';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', 'duelOverlayTitle');
-
-    modal.innerHTML = `
-      <div class="modal-sheet" style="max-width:560px;">
-        <div class="card-head">
-          <div>
-            <span class="kicker">Modo Relâmpago • 4 modos</span>
-            <h3 id="duelOverlayTitle">⚡ Duelo Relâmpago</h3>
-          </div>
-          <button type="button" class="icon-btn" id="btnCloseDuelOverlay" aria-label="Fechar">✕</button>
-        </div>
-        <div id="duelOverlayBody"></div>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
-
-    const close = () => {
-      if (typeof duelTimerId !== 'undefined' && duelTimerId) {
-        clearInterval(duelTimerId);
-        duelTimerId = null;
-      }
-      duelActive = false;
-      modal.classList.add('hidden');
-    };
-
-    modal.querySelector('#btnCloseDuelOverlay').addEventListener('click', close);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) close();
-    });
-
-    return modal;
-  }
-
-  function openDuelDirect(presetMode) {
-    if (presetMode && DUEL_MODES[presetMode]) duelMode = presetMode;
-    const modal = ensureDuelOverlay();
-    const body = modal.querySelector('#duelOverlayBody');
-    if (typeof ensureDuelUI === 'function') {
-      ensureDuelUI(body);
-    }
-    modal.classList.remove('hidden');
-  }
-
-  function ensureDuelQuickShortcuts() {
-    const estudoTab = U.$('#tab-estudo');
-    if (estudoTab && !U.$('#duelQuickStrip')) {
-      const strip = document.createElement('div');
-      strip.id = 'duelQuickStrip';
-      strip.className = 'card';
-      strip.style.cssText = 'margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-color:var(--gold,#eab308);';
-      strip.innerHTML = `
-        <div style="min-width:0;flex:1;">
-          <span class="kicker" style="color:var(--gold);">Atalho Rápido • 4 Modos</span>
-          <strong style="display:block;font-size:0.95rem;">⚡ Duelo Relâmpago</strong>
-          <span class="muted" style="font-size:0.8rem;">60s, Hardcore, Sobrevivência ou Criativo</span>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btnOpenDuelQuick">Jogar agora</button>
-      `;
-      estudoTab.insertBefore(strip, estudoTab.firstChild);
-      U.$('#btnOpenDuelQuick', strip)?.addEventListener('click', openDuelDirect);
-    }
-
-  }
-
-  function renderDuelLives() {
-    const livesEl = U.$('#duelLives');
-    if (!livesEl) return;
-    const cfg = getDuelConfig();
-    if (!Number.isFinite(cfg.lives)) {
-      livesEl.textContent = cfg.id === 'timed60' ? '⏱ 60s' : '∞ Vidas';
-      livesEl.setAttribute(
-        'aria-label',
-        cfg.id === 'timed60' ? '60 segundos contínuos, erros livres' : 'Vidas ilimitadas'
-      );
-      return;
-    }
-    const alive = Math.max(0, duelLives);
-    const lost = Math.max(0, cfg.lives - alive);
-    livesEl.textContent = '❤️'.repeat(alive) + '🖤'.repeat(lost);
-    livesEl.setAttribute('aria-label', `${alive} de ${cfg.lives} vidas restantes`);
-  }
-
-  function updateDuelTimerBar() {
-    const fill = U.$('#duelTimerFill');
-    const tChip = U.$('#duelTimerChip');
-    if (duelMaxTime <= 0) {
-      if (fill) {
-        fill.style.width = '100%';
-        fill.classList.remove('is-bad', 'is-warn');
-      }
-      if (tChip) {
-        tChip.textContent = '∞ Livre';
-        tChip.className = 'chip teal';
-      }
-      return;
-    }
-    const pct = Math.max(0, Math.min(100, (duelTimeLeft / duelMaxTime) * 100));
-    const warnAt = duelMaxTime >= 30 ? 20 : 8;
-    const badAt = duelMaxTime >= 30 ? 10 : 5;
-
-    if (fill) {
-      fill.style.width = `${pct}%`;
-      fill.classList.toggle('is-bad', duelTimeLeft <= badAt);
-      fill.classList.toggle('is-warn', duelTimeLeft > badAt && duelTimeLeft <= warnAt);
-    }
-    if (tChip) {
-      tChip.textContent = `${Math.max(0, duelTimeLeft)}s`;
-      tChip.className = duelTimeLeft <= badAt ? 'chip bad' : duelTimeLeft <= warnAt ? 'chip warn' : 'chip teal';
-    }
-  }
-
-  function ensureDuelUI(container) {
-    const target = container || U.$('#duelOverlayBody');
-    if (!target) return;
-    if (U.$('#duelSurvivalCard', target)) {
-      updateDuelBestChip();
-      return;
-    }
-    const cfg = getDuelConfig();
+  function ensureDuelBannerInJogos() {
+    const tab = U.$('#tab-jogos');
+    if (!tab || U.$('#duelBannerCard')) return;
     const card = document.createElement('div');
-    card.id = 'duelSurvivalCard';
-    card.className = 'card duel-hero-card';
+    card.id = 'duelBannerCard';
+    card.className = 'card';
+    card.style.cssText = 'margin-bottom:14px;border-color:var(--gold);';
     card.innerHTML = `
       <div class="card-head">
         <div>
-          <span class="kicker" id="duelKicker">${U.escapeHtml(cfg.kicker)}</span>
+          <span class="kicker" style="color:var(--gold);">Modo Rápido • 4 Modos</span>
           <h3>⚡ Duelo Relâmpago</h3>
         </div>
-        <span class="chip gold" id="duelBestChip">Recorde: 0</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btnOpenDuelFromJogos">Jogar agora</button>
       </div>
-      <div id="duelSetup">
-        <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Escolha o modo</span>
-        <div class="btn-row" id="duelModeChips" style="margin-bottom:10px;flex-wrap:wrap;">
-          ${Object.values(DUEL_MODES).map((m) => `<button type="button" class="seg-btn${m.id === duelMode ? ' active' : ''}" data-duel-mode="${m.id}">${U.escapeHtml(m.label)}</button>`).join('')}
+      <p class="muted" style="font-size:0.84rem;">60s contínuos, Hardcore (1 erro = fim), Sobrevivência (3 vidas) ou Criativo sem cronômetro — com Combo e recorde por lição.</p>
+    `;
+    tab.insertBefore(card, tab.firstChild);
+    U.$('#btnOpenDuelFromJogos', card)?.addEventListener('click', () => openDuelModal('all'));
+  }
+
+  function ensureDuelModal() {
+    let el = U.$('#modalDuel');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'modalDuel';
+    el.className = 'modal-backdrop hidden';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `
+      <div class="modal-sheet" style="max-width:600px;">
+        <div class="card-head">
+          <div>
+            <span class="kicker" id="duelKicker">⚡ Duelo Relâmpago</span>
+            <h3 id="duelTitle">Escolha o modo</h3>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseDuel" aria-label="Fechar">✕</button>
         </div>
-        <span class="muted" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Lição</span>
-        <div class="btn-row" id="duelLessonChips" style="margin-bottom:12px;flex-wrap:wrap;">
-          <button type="button" class="seg-btn active" data-duel-les="all">Todas</button>
-          ${(D.LESSONS || []).map((l) => `<button type="button" class="seg-btn" data-duel-les="${U.escapeHtml(l.id)}">L${U.escapeHtml(l.numero)}</button>`).join('')}
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btnStartDuel" style="width:100%;">Iniciar Duelo</button>
-      </div>
-      <div id="duelPlay" class="hidden">
-        <div class="duel-timer-track"><div class="duel-timer-fill" id="duelTimerFill"></div></div>
-        <div class="duel-stats-bar">
-          <span id="duelLives" style="font-size:1.05rem;letter-spacing:2px;" aria-label="Vidas restantes">❤️❤️❤️</span>
-          <span class="chip teal" id="duelScoreChip">0 pts</span>
-          <span class="chip gold duel-combo-badge" id="duelComboChip">Combo: x0</span>
-          <span class="chip warn" id="duelTimerChip">15s</span>
-        </div>
-        <p id="duelQuestion" style="font-weight:700;margin-bottom:10px;line-height:1.4;"></p>
-        <div id="duelOpts" style="display:grid;gap:8px;"></div>
-        <div id="duelMiniFb" class="duel-mini-fb hidden"></div>
-        <div class="btn-row" style="margin-top:10px;justify-content:flex-end;">
-          <button type="button" class="btn btn-sm" id="btnStopDuel">Encerrar</button>
-        </div>
-      </div>
-      <div id="duelEnd" class="hidden">
-        <p id="duelEndText" style="font-weight:700;margin-bottom:6px;"></p>
-        <div class="duel-end-grid" id="duelEndStats"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary btn-sm" id="btnRestartDuel">Jogar novamente</button>
-          <button type="button" class="btn btn-sm" id="btnDuelBackSetup">Trocar modo</button>
-        </div>
+        <div id="duelBody"></div>
       </div>
     `;
-    target.innerHTML = '';
-    target.appendChild(card);
-
-    U.$$('[data-duel-mode]', card).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        duelMode = btn.dataset.duelMode;
-        U.$$('[data-duel-mode]', card).forEach((b) => b.classList.toggle('active', b === btn));
-        const kickerEl = U.$('#duelKicker', card);
-        if (kickerEl) kickerEl.textContent = getDuelConfig().kicker;
-        updateDuelBestChip();
-      });
-    });
-
-    U.$$('[data-duel-les]', card).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        duelLesson = btn.dataset.duelLes;
-        U.$$('[data-duel-les]', card).forEach((b) => b.classList.toggle('active', b === btn));
-        updateDuelBestChip();
-      });
-    });
-
-    U.$('#btnStartDuel', card)?.addEventListener('click', startDuel);
-    U.$('#btnStopDuel', card)?.addEventListener('click', () => endDuel(true, 'manual'));
-    U.$('#btnRestartDuel', card)?.addEventListener('click', startDuel);
-    U.$('#btnDuelBackSetup', card)?.addEventListener('click', () => {
-      stopDuelTimer();
-      duelActive = false;
-      U.$('#duelEnd', card)?.classList.add('hidden');
-      U.$('#duelPlay', card)?.classList.add('hidden');
-      U.$('#duelSetup', card)?.classList.remove('hidden');
-      updateDuelBestChip();
-    });
-    updateDuelBestChip();
+    document.body.appendChild(el);
+    U.$('#btnCloseDuel', el)?.addEventListener('click', closeDuelModal);
+    el.addEventListener('click', (e) => { if (e.target === el) closeDuelModal(); });
+    return el;
   }
 
-  function updateDuelBestChip() {
-    const chip = U.$('#duelBestChip');
-    if (!chip) return;
-    const cfg = getDuelConfig();
+  function closeDuelModal() {
+    stopDuelTimer();
+    duelActive = false;
+    duelLocked = false;
+    if (U.$('#modalDuel')) U.closeModal('#modalDuel');
+  }
+
+  function openDuelModal(lessonId = 'all') {
+    duelLesson = lessonId || 'all';
+    ensureDuelModal();
+    renderDuelSetup();
+    U.openModal('#modalDuel');
+  }
+
+  function renderDuelSetup() {
+    stopDuelTimer();
+    duelActive = false;
+    const body = U.$('#duelBody');
+    if (!body) return;
     const bests = getDuelBests();
-    const key = getDuelBestKey(duelMode, duelLesson);
-    const legacy = duelMode === 'survival' ? (Number(bests[duelLesson]) || 0) : 0;
-    const best = Math.max(Number(bests[key]) || 0, legacy);
-    const lesObj = (D.LESSONS || []).find((l) => l.id === duelLesson);
-    const lesLabel = duelLesson === 'all' ? 'Geral' : (lesObj ? `L${lesObj.numero}` : duelLesson.replace(/^licao-?0?/i, 'L'));
-    chip.textContent = `Recorde (${cfg.short} • ${lesLabel}): ${best}`;
+    const lesOpts = `<option value="all">Todas as lições</option>` +
+      (D.LESSONS || []).map((l) => `<option value="${U.escapeHtml(l.id)}" ${duelLesson === l.id ? 'selected' : ''}>Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)}</option>`).join('');
+
+    const modesHtml = Object.values(DUEL_MODES).map((m) => {
+      const rec = Number(bests[duelBestKey(m.id, duelLesson)]) || 0;
+      return `
+        <button type="button" class="duel-mode-btn ${duelMode === m.id ? 'is-active' : ''}" data-dmode="${m.id}">
+          <strong>${m.label}</strong>
+          <span class="muted">${m.kicker}</span>
+          <span class="chip gold" style="margin-top:4px;font-size:0.7rem;">Recorde: ${rec}</span>
+        </button>
+      `;
+    }).join('');
+
+    body.innerHTML = `
+      <div style="margin-bottom:10px;">
+        <label for="duelLessonSelect" class="muted" style="font-size:0.82rem;display:block;margin-bottom:4px;">Conteúdo do Duelo</label>
+        <select id="duelLessonSelect" style="width:100%;">${lesOpts}</select>
+      </div>
+      <div class="duel-mode-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px;">
+        ${modesHtml}
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-sm" id="btnDuelCancel">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnDuelStart">Começar ⚡</button>
+      </div>
+    `;
+
+    U.$('#duelLessonSelect', body)?.addEventListener('change', (e) => {
+      duelLesson = e.target.value;
+      renderDuelSetup();
+    });
+    U.$$('[data-dmode]', body).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        duelMode = btn.dataset.dmode;
+        renderDuelSetup();
+      });
+    });
+    U.$('#btnDuelCancel', body)?.addEventListener('click', closeDuelModal);
+    U.$('#btnDuelStart', body)?.addEventListener('click', startDuelRun);
   }
 
-  function startDuelTimer(isGlobal) {
-    stopDuelTimer();
-    updateDuelTimerBar();
-    duelTimerId = setInterval(() => {
-      if (!duelActive) return;
-      if (!isGlobal && duelLocked) return;
-      duelTimeLeft -= 1;
-      updateDuelTimerBar();
-      if (duelTimeLeft <= 0) {
-        if (isGlobal) {
-          endDuel(false, 'time');
-        } else {
-          const q = duelQueue[duelIdx];
-          if (q) answerDuel(q, -1, null);
-        }
-      }
-    }, 1000);
-  }
+  function startDuelRun() {
+    const cfg = DUEL_MODES[duelMode] || DUEL_MODES.survival;
+    let pool = (D.QUESTIONS || []).filter((q) => q.type !== 'MS');
+    if (duelLesson !== 'all') pool = pool.filter((q) => q.ch === duelLesson);
+    if (!pool.length) { U.toast('Sem questões para esta lição.'); return; }
 
-  function startDuel() {
-    stopDuelTimer();
-    const pool = (D.QUESTIONS || []).filter((q) => q.type !== 'MS' && (duelLesson === 'all' || q.ch === duelLesson));
-    if (!pool.length) {
-      U.toast('Sem questões rápidas para esta lição.');
-      return;
-    }
-    const cfg = getDuelConfig();
     duelQueue = U.shuffle(pool.slice());
     duelIdx = 0;
-    duelLives = cfg.lives;
     duelScore = 0;
     duelCombo = 0;
     duelBestCombo = 0;
     duelHits = 0;
     duelMisses = 0;
-    duelMaxTime = cfg.totalSec;
-    duelTimeLeft = cfg.totalSec;
+    duelLives = cfg.lives;
     duelActive = true;
     duelLocked = false;
-    U.$('#duelSetup')?.classList.add('hidden');
-    U.$('#duelEnd')?.classList.add('hidden');
-    U.$('#duelPlay')?.classList.remove('hidden');
-    if (U.$('#duelKicker')) U.$('#duelKicker').textContent = `${cfg.label} • ${cfg.kicker}`;
+    duelMaxTime = cfg.totalSec;
+    duelTimeLeft = cfg.totalSec;
+
+    if (!cfg.timerPerQ && cfg.totalSec > 0) {
+      stopDuelTimer();
+      duelTimerId = setInterval(() => {
+        if (!duelActive) { stopDuelTimer(); return; }
+        duelTimeLeft -= 1;
+        updateDuelBar();
+        if (duelTimeLeft <= 0) finishDuel('Tempo esgotado!');
+      }, 1000);
+    }
+
     renderDuelQuestion();
-    if (!cfg.timerPerQ && cfg.totalSec > 0) startDuelTimer(true);
+  }
+
+  function updateDuelBar() {
+    const bar = U.$('#duelTimeFill');
+    const txt = U.$('#duelTimeTxt');
+    if (txt) txt.textContent = duelMaxTime > 0 ? `${Math.max(0, duelTimeLeft)}s` : '∞';
+    if (bar && duelMaxTime > 0) {
+      const pct = Math.max(0, Math.min(100, (duelTimeLeft / duelMaxTime) * 100));
+      bar.style.width = `${pct}%`;
+    }
   }
 
   function renderDuelQuestion() {
-    const cfg = getDuelConfig();
-    if (cfg.timerPerQ) stopDuelTimer();
-    if (!duelActive || (Number.isFinite(cfg.lives) && duelLives <= 0)) {
-      endDuel(false, 'lives');
-      return;
-    }
+    if (!duelActive) return;
+    const cfg = DUEL_MODES[duelMode] || DUEL_MODES.survival;
     if (duelIdx >= duelQueue.length) {
       duelQueue = U.shuffle(duelQueue.slice());
       duelIdx = 0;
     }
     const q = duelQueue[duelIdx];
+    const body = U.$('#duelBody');
+    if (!body) return;
     duelLocked = false;
-    if (cfg.timerPerQ) {
-      duelMaxTime = cfg.totalSec;
+
+    if (cfg.timerPerQ && cfg.totalSec > 0) {
+      if (duelTimerId) { clearInterval(duelTimerId); duelTimerId = null; }
       duelTimeLeft = cfg.totalSec;
+      duelMaxTime = cfg.totalSec;
+      duelTimerId = setInterval(() => {
+        if (!duelActive || duelLocked) return;
+        duelTimeLeft -= 1;
+        updateDuelBar();
+        if (duelTimeLeft <= 0) {
+          handleDuelAnswer(q, -1);
+        }
+      }, 1000);
     }
 
-    renderDuelLives();
-    if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
-    if (U.$('#duelComboChip')) U.$('#duelComboChip').textContent = `Combo: x${duelCombo}`;
-    updateDuelTimerBar();
-    if (U.$('#duelQuestion')) U.$('#duelQuestion').textContent = q.q;
+    const neg = detectNegativeInfo(q);
+    const stemHtml = neg.isNeg ? highlightNegativeHtml(q.q, neg.term) : U.escapeHtml(q.q);
+    const livesTxt = cfg.lives === Infinity ? '∞' : '❤️'.repeat(Math.max(0, duelLives));
+    const letters = ['A', 'B', 'C', 'D', 'E'];
 
-    const fb = U.$('#duelMiniFb');
-    if (fb) { fb.classList.add('hidden'); fb.classList.remove('is-ok', 'is-bad'); fb.textContent = ''; }
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <span class="chip gold">Pontos: ${duelScore}</span>
+        <span class="chip teal">Combo: ${duelCombo}x</span>
+        <span class="chip">${livesTxt}</span>
+        <span class="chip" id="duelTimeTxt">${duelMaxTime > 0 ? `${duelTimeLeft}s` : '∞'}</span>
+      </div>
+      ${duelMaxTime > 0 ? `<div style="height:6px;border-radius:999px;background:var(--border);overflow:hidden;margin-bottom:10px;"><div id="duelTimeFill" style="height:100%;background:var(--teal);width:${Math.round((duelTimeLeft / duelMaxTime) * 100)}%;transition:width 0.3s linear;"></div></div>` : ''}
+      <p class="readable" style="font-weight:700;margin-bottom:10px;">${stemHtml}</p>
+      <div class="opts-list">
+        ${q.opts.map((opt, i) => `
+          <button type="button" class="opt-btn" data-dorig="${i}">
+            <span class="opt-key">${q.type === 'VF' ? (i === 0 ? 'V' : 'F') : (letters[i] || i + 1)}</span>
+            <span class="opt-text">${U.escapeHtml(opt)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="btn-row" style="margin-top:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-sm" id="btnDuelQuit">Encerrar</button>
+      </div>
+    `;
 
-    const optsEl = U.$('#duelOpts');
-    if (optsEl) {
-      const idxs = q.opts.map((_, i) => i);
-      const order = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
-      const letters = ['A', 'B', 'C', 'D', 'E'];
-      optsEl.innerHTML = order.map((origIdx, dispIdx) => {
-        const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
-        return `<button type="button" class="opt-btn" data-dorig="${origIdx}"><span class="opt-key">${keyLbl}</span><span class="opt-text" style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`;
-      }).join('');
-      U.$$('[data-dorig]', optsEl).forEach((btn) => {
-        btn.addEventListener('click', () => answerDuel(q, Number(btn.dataset.dorig), btn));
+    U.$('#btnDuelQuit', body)?.addEventListener('click', () => finishDuel('Duelo encerrado'));
+    U.$$('[data-dorig]', body).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (duelLocked || !duelActive) return;
+        handleDuelAnswer(q, Number(btn.dataset.dorig));
       });
-    }
-
-    if (cfg.timerPerQ && cfg.totalSec > 0) startDuelTimer(false);
+    });
   }
 
-  function answerDuel(q, origIdx, clickedBtn) {
-    if (duelLocked || !duelActive) return;
-    const cfg = getDuelConfig();
+  function handleDuelAnswer(q, pickedOrig) {
     duelLocked = true;
-    if (cfg.timerPerQ) stopDuelTimer();
-
-    const ok = origIdx >= 0 && q.ans.includes(origIdx);
-    const optsEl = U.$('#duelOpts');
-    if (optsEl) {
-      U.$$('.opt-btn', optsEl).forEach((b) => {
-        b.disabled = true;
-        const o = Number(b.dataset.dorig);
-        if (q.ans.includes(o)) b.classList.add('correct');
-        else if (b === clickedBtn) b.classList.add('wrong');
-      });
-    }
-
-    if (cfg.id !== 'creative') recordAnswer(q, ok);
-    const fb = U.$('#duelMiniFb');
-    const comboEl = U.$('#duelComboChip');
+    const cfg = DUEL_MODES[duelMode] || DUEL_MODES.survival;
+    const ok = (q.ans || []).includes(pickedOrig);
+    const body = U.$('#duelBody');
 
     if (ok) {
-      duelHits += 1;
       duelCombo += 1;
-      if (duelCombo > duelBestCombo) duelBestCombo = duelCombo;
-      const gain = 10 + Math.min(duelCombo - 1, 5) * 2;
-      duelScore += gain;
-      if (comboEl) {
-        comboEl.textContent = `Combo: x${duelCombo}`;
-        comboEl.classList.add('is-pop');
-        setTimeout(() => comboEl.classList.remove('is-pop'), 220);
-      }
-      if (fb) {
-        fb.className = 'duel-mini-fb is-ok';
-        fb.textContent = `✓ +${gain} pts${duelCombo >= 3 ? ` • Sequência quente (x${duelCombo})!` : ''}`;
-      }
-      window.ALTAR_SFX?.play(duelCombo >= 3 ? 'combo' : 'correct');
+      duelBestCombo = Math.max(duelBestCombo, duelCombo);
+      duelHits += 1;
+      duelScore += 10 + Math.min(20, (duelCombo - 1) * 2);
+      window.ALTAR_SFX?.play('correct');
     } else {
-      duelMisses += 1;
       duelCombo = 0;
-      if (Number.isFinite(cfg.lives)) duelLives -= 1;
-      if (comboEl) comboEl.textContent = 'Combo: x0';
-      if (fb) {
-        const rightTxt = (q.ans || []).map((i) => q.opts[i]).filter(Boolean).join(' / ');
-        fb.className = 'duel-mini-fb is-bad';
-        fb.textContent = origIdx < 0 ? `⏱ Tempo esgotado! Correta: ${rightTxt}` : `✕ Correta: ${rightTxt}`;
-      }
+      duelMisses += 1;
+      if (cfg.lives !== Infinity) duelLives -= 1;
       window.ALTAR_SFX?.play('wrong');
     }
 
-    if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
-    renderDuelLives();
+    if (body) {
+      U.$$('[data-dorig]', body).forEach((b) => {
+        b.disabled = true;
+        const idx = Number(b.dataset.dorig);
+        if ((q.ans || []).includes(idx)) b.classList.add('correct');
+        else if (idx === pickedOrig) b.classList.add('wrong');
+      });
+    }
 
-    clearDuelNextTimeout();
+    if (cfg.lives !== Infinity && duelLives <= 0) {
+      duelNextTimeoutId = setTimeout(() => finishDuel('Sem vidas restantes!'), 550);
+      return;
+    }
+
     duelNextTimeoutId = setTimeout(() => {
-      duelNextTimeoutId = null;
       if (!duelActive) return;
-      if (Number.isFinite(cfg.lives) && duelLives <= 0) {
-        endDuel(false, 'lives');
-      } else {
-        duelIdx += 1;
-        renderDuelQuestion();
-      }
-    }, cfg.timerPerQ ? 900 : 520);
+      duelIdx += 1;
+      renderDuelQuestion();
+    }, 520);
   }
 
-  function endDuel(manual, reason = 'lives') {
+  function finishDuel(reason) {
     stopDuelTimer();
     duelActive = false;
-    const cfg = getDuelConfig();
-    const total = duelHits + duelMisses;
-    const acc = total > 0 ? Math.round((duelHits / total) * 100) : 0;
-    const isNew = saveDuelBest(getDuelBestKey(duelMode, duelLesson), duelScore);
-    updateDuelBestChip();
-    U.$('#duelPlay')?.classList.add('hidden');
-    U.$('#duelSetup')?.classList.add('hidden');
-    U.$('#duelEnd')?.classList.remove('hidden');
+    duelLocked = false;
+    const isRecord = saveDuelBest(duelBestKey(duelMode, duelLesson), duelScore);
+    const body = U.$('#duelBody');
+    if (!body) return;
+    body.innerHTML = `
+      <div style="text-align:center;padding:10px 0;">
+        <span class="chip ${isRecord ? 'gold' : 'teal'}" style="margin-bottom:8px;">${isRecord ? '🏆 Novo Recorde!' : U.escapeHtml(reason || 'Fim de jogo')}</span>
+        <h2 style="font-size:2rem;margin:6px 0;">${duelScore} pts</h2>
+        <p class="muted" style="font-size:0.88rem;">Acertos: <strong>${duelHits}</strong> • Erros: <strong>${duelMisses}</strong> • Maior Combo: <strong>${duelBestCombo}x</strong></p>
+        <div class="btn-row" style="justify-content:center;margin-top:14px;">
+          <button type="button" class="btn btn-sm" id="btnDuelBack">Trocar modo</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnDuelAgain">Jogar de novo ⚡</button>
+        </div>
+      </div>
+    `;
+    U.$('#btnDuelBack', body)?.addEventListener('click', renderDuelSetup);
+    U.$('#btnDuelAgain', body)?.addEventListener('click', startDuelRun);
+  }
+  // ==================== ABA JOGOS (PARES & CRONOLOGIA) ====================
+  function renderGames() {
+    ensureDuelBannerInJogos();
+    renderPairsGame();
+    renderChronoGame();
+  }
 
-    const txt = U.$('#duelEndText');
-    if (txt) {
-      let prefix = 'Duelo encerrado.';
-      if (!manual) {
-        if (reason === 'time') prefix = 'Tempo esgotado! (60s)';
-        else if (cfg.id === 'hardcore') prefix = 'Fim de jogo — no Hardcore, 1 erro já elimina!';
-        else prefix = 'Fim de jogo — suas vidas acabaram!';
-      }
-      txt.textContent = `${prefix}${isNew ? ' 🏆 Novo recorde!' : ''}`;
+  function renderPairsGame() {
+    const box = U.$('#pairsGame');
+    if (!box) return;
+    const rounds = D.PAIR_ROUNDS || [];
+    if (!rounds.length) {
+      box.innerHTML = `<p class="muted">Nenhuma rodada de pares disponível.</p>`;
+      return;
     }
+    const r = rounds[pairRound % rounds.length];
+    const items = r.pairs || [];
+    const rightShuffled = U.shuffle(items.map((p, i) => ({ txt: p.b, idx: i })));
 
-    const statsEl = U.$('#duelEndStats');
-    if (statsEl) {
-      statsEl.innerHTML = `
-        <div class="duel-end-stat"><strong>${duelScore}</strong><span>Pontos</span></div>
-        <div class="duel-end-stat"><strong>${acc}%</strong><span>Precisão (${duelHits}/${total})</span></div>
-        <div class="duel-end-stat"><strong>x${duelBestCombo}</strong><span>Melhor combo</span></div>
-        <div class="duel-end-stat"><strong>${duelMisses}</strong><span>Erros</span></div>
-      `;
-    }
-  }
+    pairSelLeft = null;
+    pairSelRight = null;
+    pairMatched = new Set();
+    pairMistakes = 0;
 
-  // ==================== JOGOS: PARES & CRONOLOGIA ====================
-  function pausePairsTimer() {
-    if (pairTimerId) { clearInterval(pairTimerId); pairTimerId = null; }
-  }
+    box.innerHTML = `
+      <div class="q-meta">
+        <span class="chip gold">Rodada ${(pairRound % rounds.length) + 1} / ${rounds.length}</span>
+        <span class="chip" id="pairStatus">Acertos: 0/${items.length} • Erros: 0</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <div id="pairsLeft" style="display:flex;flex-direction:column;gap:6px;">
+          ${items.map((p, i) => `<button type="button" class="opt-btn" data-pl="${i}">${U.escapeHtml(p.a)}</button>`).join('')}
+        </div>
+        <div id="pairsRight" style="display:flex;flex-direction:column;gap:6px;">
+          ${rightShuffled.map((o) => `<button type="button" class="opt-btn" data-pr="${o.idx}">${U.escapeHtml(o.txt)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-sm" id="btnPairNext">Próxima rodada →</button>
+      </div>
+    `;
 
-  function ensurePairsTimerRunning() {
-    const pairsPane = U.$('#gameMode-pairs');
-    const jogoTab = U.$('#tab-jogo');
-    const round = D.PAIR_ROUNDS && D.PAIR_ROUNDS[pairRound];
-    if (!round || !pairsPane || !jogoTab || jogoTab.classList.contains('hidden') || pairsPane.classList.contains('hidden')) return;
-    if (pairTimerId || pairMatched.size >= round.pairs.length) return;
-    pairTimerId = setInterval(() => {
-      pairElapsed += 1;
-      if (U.$('#pairTimer')) U.$('#pairTimer').textContent = U.formatTime(pairElapsed);
-    }, 1000);
-  }
-
-  function initPairsRound(roundIdx = pairRound) {
-    pausePairsTimer();
-    if (!Array.isArray(D.PAIR_ROUNDS) || !D.PAIR_ROUNDS.length) return;
-    pairRound = (roundIdx + D.PAIR_ROUNDS.length) % D.PAIR_ROUNDS.length;
-    pairSelLeft = null; pairSelRight = null; pairMatched = new Set(); pairMistakes = 0; pairElapsed = 0;
-    const round = D.PAIR_ROUNDS[pairRound];
-    const leftArr = U.shuffle(round.pairs.map((p, i) => ({ idx: i, txt: p[0] })));
-    const rightArr = U.shuffle(round.pairs.map((p, i) => ({ idx: i, txt: p[1] })));
-
-    if (U.$('#pairRoundLabel')) U.$('#pairRoundLabel').textContent = `Rodada ${pairRound + 1} / ${D.PAIR_ROUNDS.length}`;
-    if (U.$('#pairFound')) U.$('#pairFound').textContent = `Pares: 0/${round.pairs.length}`;
-    if (U.$('#pairMistakes')) U.$('#pairMistakes').textContent = 'Erros: 0';
-    if (U.$('#pairTimer')) U.$('#pairTimer').textContent = '00:00';
-    const best = state.pairBest[pairRound];
-    if (U.$('#pairBest')) U.$('#pairBest').textContent = best ? `Recorde: ${U.formatTime(best)}` : 'Recorde: —';
-
-    const leftEl = U.$('#pairsLeft');
-    const rightEl = U.$('#pairsRight');
-    if (leftEl) leftEl.innerHTML = leftArr.map((it) => `<button type="button" class="tile" data-side="L" data-pidx="${it.idx}">${U.escapeHtml(it.txt)}</button>`).join('');
-    if (rightEl) rightEl.innerHTML = rightArr.map((it) => `<button type="button" class="tile" data-side="R" data-pidx="${it.idx}">${U.escapeHtml(it.txt)}</button>`).join('');
-    U.$$('#pairsLeft .tile, #pairsRight .tile').forEach((tile) => {
-      tile.addEventListener('click', () => onPairClick(tile));
-    });
-  }
-
-  function onPairClick(tile) {
-    if (tile.classList.contains('matched')) return;
-    ensurePairsTimerRunning();
-    const side = tile.dataset.side;
-    const idx = Number(tile.dataset.pidx);
-    if (side === 'L') {
-      U.$$('#pairsLeft .tile').forEach((t) => t.classList.remove('selected'));
-      tile.classList.add('selected'); pairSelLeft = { idx, tile };
-    } else {
-      U.$$('#pairsRight .tile').forEach((t) => t.classList.remove('selected'));
-      tile.classList.add('selected'); pairSelRight = { idx, tile };
-    }
-    if (pairSelLeft && pairSelRight) {
-      const a = pairSelLeft, b = pairSelRight;
-      pairSelLeft = null; pairSelRight = null;
-      a.tile.classList.remove('selected'); b.tile.classList.remove('selected');
-      if (a.idx === b.idx) {
-        a.tile.classList.add('matched'); b.tile.classList.add('matched');
-        pairMatched.add(a.idx);
-        const total = D.PAIR_ROUNDS[pairRound].pairs.length;
-        if (U.$('#pairFound')) U.$('#pairFound').textContent = `Pares: ${pairMatched.size}/${total}`;
-        U.haptic(15, state.prefs.vibrate);
-        if (pairMatched.size === total) {
-          pausePairsTimer(); ensureToday();
-          const rKey = String(pairRound);
-          let xpGain = 5;
-          if (!state.claimed.pairRounds.includes(rKey)) {
-            state.claimed.pairRounds.push(rKey); xpGain = 20;
+    const checkPair = () => {
+      if (pairSelLeft === null || pairSelRight === null) return;
+      const lBtn = U.$(`[data-pl="${pairSelLeft}"]`, box);
+      const rBtn = U.$(`[data-pr="${pairSelRight}"]`, box);
+      if (pairSelLeft === pairSelRight) {
+        pairMatched.add(pairSelLeft);
+        if (lBtn) { lBtn.classList.remove('is-selected'); lBtn.classList.add('correct'); lBtn.disabled = true; }
+        if (rBtn) { rBtn.classList.remove('is-selected'); rBtn.classList.add('correct'); rBtn.disabled = true; }
+        window.ALTAR_SFX?.play('correct');
+        if (pairMatched.size === items.length) {
+          ensureToday();
+          const rk = `P_${pairRound % rounds.length}`;
+          if (!state.claimed.pairRounds.includes(rk)) {
+            state.claimed.pairRounds.push(rk);
+            state.xp += 15;
+            U.toast('+15 XP! Rodada de pares concluída.');
+          } else {
+            U.toast('✓ Rodada concluída!');
           }
-          state.xp += xpGain;
-          const prevBest = state.pairBest[pairRound];
-          if (!prevBest || pairElapsed < prevBest) state.pairBest[pairRound] = pairElapsed;
           persist();
-          if (U.$('#pairBest')) U.$('#pairBest').textContent = `Recorde: ${U.formatTime(state.pairBest[pairRound])}`;
-          U.toast(`Concluída em ${U.formatTime(pairElapsed)}! +${xpGain} XP`);
         }
       } else {
         pairMistakes += 1;
-        if (U.$('#pairMistakes')) U.$('#pairMistakes').textContent = `Erros: ${pairMistakes}`;
-        a.tile.classList.add('wrong'); b.tile.classList.add('wrong');
-        U.haptic([30, 30], state.prefs.vibrate);
-        setTimeout(() => { a.tile.classList.remove('wrong'); b.tile.classList.remove('wrong'); }, 380);
+        window.ALTAR_SFX?.play('wrong');
+        if (lBtn) lBtn.classList.remove('is-selected');
+        if (rBtn) rBtn.classList.remove('is-selected');
       }
+      pairSelLeft = null;
+      pairSelRight = null;
+      const st = U.$('#pairStatus', box);
+      if (st) st.textContent = `Acertos: ${pairMatched.size}/${items.length} • Erros: ${pairMistakes}`;
+    };
+
+    U.$$('[data-pl]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        U.$$('[data-pl]', box).forEach((b) => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        pairSelLeft = Number(btn.dataset.pl);
+        checkPair();
+      });
+    });
+    U.$$('[data-pr]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        U.$$('[data-pr]', box).forEach((b) => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        pairSelRight = Number(btn.dataset.pr);
+        checkPair();
+      });
+    });
+    U.$('#btnPairNext', box)?.addEventListener('click', () => {
+      pairRound += 1;
+      renderPairsGame();
+    });
+  }
+
+  function renderChronoGame() {
+    const box = U.$('#chronoGame');
+    if (!box) return;
+    const rounds = D.CHRONO_ROUNDS || [];
+    if (!rounds.length) {
+      box.innerHTML = `<p class="muted">Nenhuma rodada de cronologia disponível.</p>`;
+      return;
     }
-  }
+    const r = rounds[chronoRound % rounds.length];
+    chronoOrder = U.shuffle((r.events || []).map((ev, i) => ({ txt: ev, orig: i })));
 
-  function initChronoRound(idx = chronoRound, doShuffle = true) {
-    if (!Array.isArray(D.CHRONO_ROUNDS) || !D.CHRONO_ROUNDS.length) return;
-    chronoRound = (idx + D.CHRONO_ROUNDS.length) % D.CHRONO_ROUNDS.length;
-    const round = D.CHRONO_ROUNDS[chronoRound];
-    const base = round.items.map((txt, orig) => ({ orig, txt }));
-    chronoOrder = doShuffle ? U.shuffle(base.slice()) : base;
-    if (U.$('#chronoRoundLabel')) U.$('#chronoRoundLabel').textContent = `Rodada ${chronoRound + 1} / ${D.CHRONO_ROUNDS.length}`;
-    if (U.$('#chronoTitle')) U.$('#chronoTitle').textContent = round.title;
-    U.$('#chronoFeedback')?.classList.add('hidden');
-    renderChronoList(null);
-  }
-
-  function renderChronoList(markResult) {
-    const list = U.$('#chronoList');
-    if (!list) return;
-    list.innerHTML = chronoOrder.map((it, pos) => {
-      const cls = markResult ? (it.orig === pos ? ' ok' : ' bad') : '';
-      return `
-        <div class="chrono-item${cls}">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <span class="chrono-num">${pos + 1}</span>
-            <span style="font-size:0.89rem;font-weight:600;">${U.escapeHtml(it.txt)}</span>
-          </div>
-          <div class="chrono-actions">
-            <button type="button" class="icon-btn" data-cmove="${pos}" data-dir="-1" aria-label="Mover para cima"${pos === 0 ? ' disabled' : ''}>↑</button>
-            <button type="button" class="icon-btn" data-cmove="${pos}" data-dir="1" aria-label="Mover para baixo"${pos === chronoOrder.length - 1 ? ' disabled' : ''}>↓</button>
-          </div>
+    const draw = () => {
+      box.innerHTML = `
+        <div class="q-meta">
+          <span class="chip gold">${U.escapeHtml(r.title || `Rodada ${(chronoRound % rounds.length) + 1}`)}</span>
+          <span class="chip">${chronoOrder.length} eventos</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+          ${chronoOrder.map((ev, i) => `
+            <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
+              <span class="chip" style="min-width:28px;justify-content:center;">${i + 1}</span>
+              <span style="flex:1;font-size:0.86rem;">${U.escapeHtml(ev.txt)}</span>
+              <button type="button" class="btn btn-sm" data-cup="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="btn btn-sm" data-cdown="${i}" ${i === chronoOrder.length - 1 ? 'disabled' : ''}>↓</button>
+            </div>
+          `).join('')}
+        </div>
+        <div class="btn-row" style="margin-top:10px;justify-content:space-between;">
+          <button type="button" class="btn btn-sm" id="btnChronoNext">Outra rodada</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnChronoCheck">Conferir ordem</button>
         </div>
       `;
-    }).join('');
-    U.$$('[data-cmove]', list).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pos = Number(btn.dataset.cmove), dir = Number(btn.dataset.dir), tgt = pos + dir;
-        if (tgt < 0 || tgt >= chronoOrder.length) return;
-        const tmp = chronoOrder[pos]; chronoOrder[pos] = chronoOrder[tgt]; chronoOrder[tgt] = tmp;
-        renderChronoList(null);
+
+      U.$$('[data-cup]', box).forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = Number(b.dataset.cup);
+          if (i > 0) {
+            [chronoOrder[i - 1], chronoOrder[i]] = [chronoOrder[i], chronoOrder[i - 1]];
+            draw();
+          }
+        });
       });
-    });
+      U.$$('[data-cdown]', box).forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = Number(b.dataset.cdown);
+          if (i < chronoOrder.length - 1) {
+            [chronoOrder[i + 1], chronoOrder[i]] = [chronoOrder[i], chronoOrder[i + 1]];
+            draw();
+          }
+        });
+      });
+      U.$('#btnChronoNext', box)?.addEventListener('click', () => {
+        chronoRound += 1;
+        renderChronoGame();
+      });
+      U.$('#btnChronoCheck', box)?.addEventListener('click', () => {
+        const ok = chronoOrder.every((ev, i) => ev.orig === i);
+        if (ok) {
+          ensureToday();
+          const rk = `C_${chronoRound % rounds.length}`;
+          if (!state.claimed.chronoRounds.includes(rk)) {
+            state.claimed.chronoRounds.push(rk);
+            state.xp += 15;
+            U.toast('✓ Ordem correta! +15 XP');
+          } else {
+            U.toast('✓ Ordem correta!');
+          }
+          window.ALTAR_SFX?.play('correct');
+          persist();
+        } else {
+          window.ALTAR_SFX?.play('wrong');
+          U.toast('Alguns eventos estão fora de ordem. Tente ajustar!');
+        }
+      });
+    };
+
+    draw();
   }
 
-  function checkChrono() {
-    ensureToday();
-    const okCount = chronoOrder.filter((it, pos) => it.orig === pos).length;
-    const allOk = okCount === chronoOrder.length;
-    renderChronoList(true);
-    const fb = U.$('#chronoFeedback');
-    let xpMsg = '';
-    if (allOk) {
-      const rKey = String(chronoRound);
-      if (!state.claimed.chronoRounds.includes(rKey)) {
-        state.claimed.chronoRounds.push(rKey); state.xp += 20; xpMsg = ' +20 XP';
-      } else { xpMsg = ' (já pontuada hoje)'; }
-      persist();
-      U.haptic([15, 25, 15], state.prefs.vibrate);
-    }
-    if (fb) {
-      fb.classList.remove('hidden', 'ok', 'bad');
-      fb.classList.add(allOk ? 'ok' : 'bad');
-      fb.innerHTML = allOk
-        ? `<strong>✓ Ordem perfeita! (${okCount}/${chronoOrder.length})${xpMsg}</strong>`
-        : `<strong>${okCount}/${chronoOrder.length} na posição correta.</strong> Ajuste os itens em vermelho usando ↑ / ↓.`;
-    }
-  }
+  // ==================== BLOCO D: SIMULADO 60/97 + AUTOSAVE + CARTÃO ====================
+  function ensureExamSizeButtons() {
+    const firstBtn = U.$('[data-exam-len]');
+    const wrap = firstBtn?.parentElement;
+    if (!wrap) return;
+    const sizes = Array.isArray(editionConfig.examSizes) && editionConfig.examSizes.length
+      ? editionConfig.examSizes
+      : [10, 15, 20, 30, 60, 97];
 
-  // ==================== SIMULADO PERSONALIZADO & REVISÃO ====================
-  function ensureExamCustomUI() {
-    const setup = U.$('#examSetup');
-    const startBtn = U.$('#btnStartExam');
-    if (!setup || !startBtn || U.$('#examCustomBox')) return;
-
-    if (examCustom.lessons.size === 0 && Array.isArray(D.LESSONS)) {
-      D.LESSONS.forEach((l) => examCustom.lessons.add(l.id));
-    }
-
-    const box = document.createElement('div');
-    box.id = 'examCustomBox';
-    box.className = 'exam-custom-box';
-    box.innerHTML = `
-      <div class="exam-custom-row">
-        <span class="exam-custom-lbl">Lições incluídas</span>
-        <div class="exam-custom-chips" id="examLessonChips">
-          ${(D.LESSONS || []).map((l) => `<button type="button" class="seg-btn active" data-ec-lesson="${U.escapeHtml(l.id)}">L${U.escapeHtml(l.numero)}</button>`).join('')}
-        </div>
-      </div>
-      <div class="exam-custom-row">
-        <span class="exam-custom-lbl">Tipos de questão</span>
-        <div class="exam-custom-chips" id="examTypeChips">
-          <button type="button" class="seg-btn active" data-ec-type="ME">Múltipla escolha</button>
-          <button type="button" class="seg-btn active" data-ec-type="VF">V / F</button>
-          <button type="button" class="seg-btn active" data-ec-type="MS">Múltipla seleção</button>
-        </div>
-      </div>
-      <div class="exam-custom-row">
-        <span class="exam-custom-lbl">Filtros extras</span>
-        <div class="exam-custom-chips">
-          <button type="button" class="seg-btn" id="ecTrapOnly">Só Pegadinhas</button>
-          <button type="button" class="seg-btn" id="ecFavOnly">Só Favoritas</button>
-          <button type="button" class="seg-btn" id="ecPrioErrors">Priorizar Erros</button>
-          <button type="button" class="seg-btn" id="ecRealMode">Modo Prova Real</button>
-        </div>
-      </div>
-      <div class="exam-custom-row">
-        <span class="exam-custom-lbl">Ritmo do cronômetro</span>
-        <div class="exam-custom-chips" id="examPaceChips">
-          <button type="button" class="seg-btn" data-ec-pace="60">60s/q</button>
-          <button type="button" class="seg-btn active" data-ec-pace="90">90s/q (padrão)</button>
-          <button type="button" class="seg-btn" data-ec-pace="120">120s/q</button>
-          <button type="button" class="seg-btn" data-ec-pace="0">Livre (sem limite)</button>
-        </div>
-      </div>
-      <div class="exam-avail-bar">
-        <span id="examAvailText">Carregando questões…</span>
-        <button type="button" class="btn btn-sm" id="ecResetFilters">Restaurar tudo</button>
-      </div>
-    `;
-    setup.insertBefore(box, startBtn.parentElement);
-
-    U.$$('[data-ec-lesson]', box).forEach((btn) => {
+    sizes.forEach((n) => {
+      if (U.$(`[data-exam-len="${n}"]`, wrap)) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = firstBtn.className.replace(/\bactive\b/g, '').trim();
+      btn.dataset.examLen = String(n);
+      btn.textContent = `${n} quest.`;
       btn.addEventListener('click', () => {
-        const id = btn.dataset.ecLesson;
-        if (examCustom.lessons.has(id)) {
-          if (examCustom.lessons.size > 1) examCustom.lessons.delete(id);
-          else { U.toast('Mantenha ao menos 1 lição selecionada.'); return; }
-        } else {
-          examCustom.lessons.add(id);
-        }
-        btn.classList.toggle('active', examCustom.lessons.has(id));
+        examLen = n;
+        U.$$('[data-exam-len]', wrap).forEach((b) => {
+          const active = Number(b.dataset.examLen) === examLen;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         updateExamAvailability();
       });
+      wrap.appendChild(btn);
     });
-
-    U.$$('[data-ec-type]', box).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const t = btn.dataset.ecType;
-        if (examCustom.types.has(t)) {
-          if (examCustom.types.size > 1) examCustom.types.delete(t);
-          else { U.toast('Mantenha ao menos 1 tipo selecionado.'); return; }
-        } else {
-          examCustom.types.add(t);
-        }
-        btn.classList.toggle('active', examCustom.types.has(t));
-        updateExamAvailability();
-      });
-    });
-
-    U.$('#ecTrapOnly', box)?.addEventListener('click', (e) => {
-      examCustom.trapOnly = !examCustom.trapOnly;
-      e.currentTarget.classList.toggle('active', examCustom.trapOnly);
-      updateExamAvailability();
-    });
-    U.$('#ecFavOnly', box)?.addEventListener('click', (e) => {
-      examCustom.favOnly = !examCustom.favOnly;
-      e.currentTarget.classList.toggle('active', examCustom.favOnly);
-      updateExamAvailability();
-    });
-    U.$('#ecPrioErrors', box)?.addEventListener('click', (e) => {
-      examCustom.prioritizeErrors = !examCustom.prioritizeErrors;
-      e.currentTarget.classList.toggle('active', examCustom.prioritizeErrors);
-      updateExamAvailability();
-    });
-    U.$('#ecRealMode', box)?.addEventListener('click', (e) => {
-      examCustom.realMode = !examCustom.realMode;
-      e.currentTarget.classList.toggle('active', examCustom.realMode);
-    });
-
-    U.$$('[data-ec-pace]', box).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        examCustom.paceSec = Number(btn.dataset.ecPace);
-        U.$$('[data-ec-pace]', box).forEach((b) => b.classList.toggle('active', b === btn));
-        updateExamAvailability();
-      });
-    });
-
-    U.$('#ecResetFilters', box)?.addEventListener('click', () => {
-      examCustom.lessons = new Set((D.LESSONS || []).map((l) => l.id));
-      examCustom.types = new Set(['ME', 'VF', 'MS']);
-      examCustom.trapOnly = false;
-      examCustom.favOnly = false;
-      examCustom.prioritizeErrors = false;
-      examCustom.paceSec = 90;
-      examCustom.realMode = false;
-      U.$$('[data-ec-lesson]', box).forEach((b) => b.classList.add('active'));
-      U.$$('[data-ec-type]', box).forEach((b) => b.classList.add('active'));
-      U.$('#ecTrapOnly', box)?.classList.remove('active');
-      U.$('#ecFavOnly', box)?.classList.remove('active');
-      U.$('#ecPrioErrors', box)?.classList.remove('active');
-      U.$('#ecRealMode', box)?.classList.remove('active');
-      U.$$('[data-ec-pace]', box).forEach((b) => b.classList.toggle('active', b.dataset.ecPace === '90'));
-      updateExamAvailability();
-    });
-
-    ensureChallengeUI();
   }
 
   function getFilteredExamPool() {
-    const pool = (D.QUESTIONS || []).filter((q) => {
-      if (examCustom.lessons.size && !examCustom.lessons.has(q.ch)) return false;
-      if (examCustom.types.size && !examCustom.types.has(q.type)) return false;
-      if (examCustom.trapOnly && !isTrapQuestion(q)) return false;
-      if (examCustom.favOnly && !isFavorite(q.id)) return false;
-      return true;
-    });
-    if (!examCustom.prioritizeErrors) return U.shuffle(pool.slice());
-    const errs = U.shuffle(pool.filter((q) => Boolean(state.errors[q.id])));
-    const rest = U.shuffle(pool.filter((q) => !state.errors[q.id]));
-    return errs.concat(rest);
+    let list = (D.QUESTIONS || []).slice();
+    if (examCustom.lessons.size > 0) {
+      list = list.filter((q) => examCustom.lessons.has(q.ch));
+    }
+    if (examCustom.types.size > 0) {
+      list = list.filter((q) => examCustom.types.has(q.type));
+    }
+    if (examCustom.trapOnly) list = list.filter((q) => isTrapQuestion(q));
+    if (examCustom.favOnly) {
+      const favIds = new Set((state.favorites || []).map(String));
+      list = list.filter((q) => favIds.has(String(q.id)));
+    }
+    if (examCustom.negOnly) list = list.filter((q) => isNegativeQuestion(q));
+
+    if (examCustom.prioritizeErrors) {
+      const errIds = new Set(Object.keys(state.errors || {}));
+      const errs = U.shuffle(list.filter((q) => errIds.has(String(q.id))));
+      const rest = U.shuffle(list.filter((q) => !errIds.has(String(q.id))));
+      return errs.concat(rest);
+    }
+    return U.shuffle(list);
   }
 
   function updateExamAvailability() {
-    ensureExamCustomUI();
-    const availEl = U.$('#examAvailText');
+    const info = U.$('#examAvailInfo');
+    if (!info) return;
+    const pool = getFilteredExamPool();
+    const n = Math.min(examLen, pool.length);
+    const estMin = examCustom.paceSec > 0 ? Math.round((n * examCustom.paceSec) / 60) : 0;
+    info.textContent = `${pool.length} questões disponíveis • Simulado: ${n} questões${estMin ? ` (~${estMin} min)` : ' (sem limite)'}`;
     const startBtn = U.$('#btnStartExam');
-    const poolCount = getFilteredExamPool().length;
+    if (startBtn) startBtn.disabled = pool.length === 0;
+  }
 
-    U.$$('[data-elen]').forEach((b) => {
-      const n = Number(b.dataset.elen) || 10;
-      if (examCustom.paceSec === 0) b.textContent = `${n} questões (livre)`;
-      else {
-        const mins = Math.round((n * examCustom.paceSec) / 60);
-        b.textContent = `${n} questões (${mins} min)`;
-      }
-    });
-
-    if (availEl) {
-      if (poolCount === 0) {
-        availEl.innerHTML = `<strong style="color:var(--bad);">0 questões disponíveis</strong> — ajuste os filtros acima.`;
-      } else if (poolCount < examLen) {
-        availEl.innerHTML = `<strong style="color:var(--warn);">${poolCount} disponíveis</strong> — o simulado usará todas as ${poolCount}.`;
-      } else {
-        availEl.innerHTML = `<strong style="color:var(--ok);">${poolCount} questões disponíveis</strong> para montar sua prova.`;
-      }
+  function saveExamSession() {
+    if (!exam || !Array.isArray(exam.questions) || !exam.questions.length) return;
+    if (typeof S.saveExamSession === 'function') {
+      S.saveExamSession(exam);
+    } else {
+      try {
+        localStorage.setItem('arena_exam_session_v1', JSON.stringify({
+          qIds: exam.questions.map((q) => String(q.id)),
+          optOrders: exam.optOrders || {},
+          answers: exam.answers || {},
+          flags: Array.isArray(exam.flags) ? exam.flags.map(String) : [],
+          cur: Math.max(0, Math.floor(Number(exam.cur) || 0)),
+          remainSec: Math.max(0, Math.floor(Number(exam.remainSec) || 0)),
+          totalSec: Math.max(0, Math.floor(Number(exam.totalSec) || 0)),
+          elapsedSec: Math.max(0, Math.floor(Number(exam.elapsedSec) || 0)),
+          paceTargetSec: Math.max(0, Math.floor(Number(exam.paceTargetSec) || 0)),
+          filters: exam.filters || {},
+          savedAt: Date.now()
+        }));
+      } catch (_) { /* noop */ }
     }
-    if (startBtn) startBtn.disabled = poolCount === 0;
   }
 
-  function stopExamTimer() {
-    if (examTimerId) { clearInterval(examTimerId); examTimerId = null; }
-  }
-
-  function stopFreeTimer() {
-    if (freeTimerId) { clearInterval(freeTimerId); freeTimerId = null; }
-    freeRunning = false;
-  }
-
-  function updateExamPaceChip() {
-    if (!exam) return;
-    const timerEl = U.$('#examTimer');
-    if (!timerEl || !timerEl.parentElement) return;
-    let chip = U.$('#examPaceChip');
-    if (!chip) {
-      chip = document.createElement('span');
-      chip.id = 'examPaceChip';
-      chip.className = 'chip q-timer-chip';
-      timerEl.parentElement.insertBefore(chip, timerEl.nextSibling);
+  function loadExamSessionRaw() {
+    if (typeof S.loadExamSession === 'function') return S.loadExamSession();
+    try {
+      const raw = localStorage.getItem('arena_exam_session_v1');
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      return (p && Array.isArray(p.qIds) && p.qIds.length) ? p : null;
+    } catch (_) {
+      return null;
     }
-    const spent = exam.paceTargetSec === 0 ? (exam.elapsedSec || 0) : Math.max(0, exam.totalSec - exam.remainSec);
-    const answered = Object.values(exam.answers || {}).filter((a) => a.length > 0).length;
-    const avg = answered > 0 ? Math.round(spent / answered) : spent;
-    if (!exam.paceTargetSec) {
-      chip.className = 'chip q-timer-chip';
-      chip.textContent = answered > 0 ? `Média: ${avg}s/q (livre)` : 'Modo livre';
+  }
+
+  function clearExamSession() {
+    if (typeof S.clearExamSession === 'function') S.clearExamSession();
+    else try { localStorage.removeItem('arena_exam_session_v1'); } catch (_) { /* noop */ }
+  }
+
+  function renderExamResumeBanner() {
+    const setup = U.$('#examSetup');
+    if (!setup) return;
+    let banner = U.$('#examResumeBanner');
+    const saved = loadExamSessionRaw();
+    if (!saved || exam) {
+      if (banner) banner.remove();
       return;
     }
-    const target = exam.paceTargetSec;
-    if (answered === 0 && spent < target * 0.7) {
-      chip.className = 'chip q-timer-chip';
-      chip.textContent = `Meta: ${target}s/q`;
-    } else if (avg <= target) {
-      chip.className = 'chip ok q-timer-chip';
-      chip.textContent = `Ritmo ok (${avg}s/q)`;
-    } else if (avg <= target * 1.25) {
-      chip.className = 'chip warn q-timer-chip';
-      chip.textContent = `Atenção (${avg}s/q)`;
-    } else {
-      chip.className = 'chip bad q-timer-chip';
-      chip.textContent = `Acelere! (${avg}s/q)`;
+    const answered = Object.keys(saved.answers || {}).length;
+    const total = saved.qIds.length;
+    const min = Math.floor((saved.remainSec || 0) / 60);
+    const sec = (saved.remainSec || 0) % 60;
+    const timeTxt = saved.totalSec > 0 ? `${min}:${String(sec).padStart(2, '0')} restantes` : 'Sem limite';
+
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'examResumeBanner';
+      banner.className = 'exam-resume-banner';
+      setup.insertBefore(banner, setup.firstChild);
     }
+    banner.innerHTML = `
+      <div>
+        <strong>Simulado salvo em andamento (${answered}/${total} respondidas)</strong>
+        <span>${timeTxt} • Retome de onde parou ou descarte para iniciar um novo.</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm btn-teal" id="btnResumeExam">Retomar</button>
+        <button type="button" class="btn btn-sm" id="btnDiscardExam">Descartar</button>
+      </div>
+    `;
+    U.$('#btnResumeExam', banner)?.addEventListener('click', resumeSavedExam);
+    U.$('#btnDiscardExam', banner)?.addEventListener('click', () => {
+      clearExamSession();
+      renderExamResumeBanner();
+      U.toast('Simulado salvo descartado.');
+    });
   }
 
-  function startExam(saved) {
-    stopExamTimer();
-    examEliminated = {};
-    if (saved && Array.isArray(saved.questions) && saved.questions.length) {
-      exam = saved;
-      if (!exam.optOrders || typeof exam.optOrders !== 'object') exam.optOrders = {};
-      if (!exam.answers || typeof exam.answers !== 'object') exam.answers = {};
-      if (!Array.isArray(exam.flags)) exam.flags = [];
-      if (typeof exam.paceTargetSec !== 'number') {
-        exam.paceTargetSec = Math.round((exam.totalSec || exam.questions.length * 90) / exam.questions.length);
-      }
-      if (typeof exam.remainSec === 'number') exam.remainSec = Math.max(0, exam.remainSec);
-      if (typeof exam.elapsedSec !== 'number') {
-        exam.elapsedSec = exam.paceTargetSec === 0 ? 0 : Math.max(0, (exam.totalSec || 0) - (exam.remainSec || 0));
-      }
-    } else {
-      const pool = getFilteredExamPool();
-      if (!pool.length) { U.toast('Nenhuma questão encontrada para esses filtros.'); return; }
-      const qs = pool.slice(0, Math.min(examLen, pool.length));
-      const orders = {};
-      qs.forEach((q) => {
-        const idxs = q.opts.map((_, i) => i);
-        orders[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
-      });
-      const pace = examCustom.paceSec;
-      const totalSec = pace === 0 ? 0 : qs.length * pace;
-      exam = {
-        questions: qs,
-        optOrders: orders,
-        answers: {},
-        flags: [],
-        cur: 0,
-        remainSec: totalSec,
-        totalSec,
-        elapsedSec: 0,
-        paceTargetSec: pace,
-        filters: {
-          lessons: Array.from(examCustom.lessons),
-          types: Array.from(examCustom.types),
-          trapOnly: examCustom.trapOnly,
-          favOnly: examCustom.favOnly,
-          prioritizeErrors: examCustom.prioritizeErrors
-        }
-      };
+  function resumeSavedExam() {
+    const saved = loadExamSessionRaw();
+    if (!saved) return;
+    const byId = new Map((D.QUESTIONS || []).map((q) => [String(q.id), q]));
+    const questions = saved.qIds.map((id) => byId.get(String(id))).filter(Boolean);
+    if (!questions.length) {
+      clearExamSession();
+      renderExamResumeBanner();
+      U.toast('As questões do simulado salvo não estão mais disponíveis.');
+      return;
     }
-    state.savedExam = exam;
-    persist();
+    startExam({
+      questions,
+      optOrders: saved.optOrders || {},
+      answers: saved.answers || {},
+      flags: Array.isArray(saved.flags) ? saved.flags : [],
+      cur: Math.min(questions.length - 1, Math.max(0, Number(saved.cur) || 0)),
+      remainSec: Math.max(0, Number(saved.remainSec) || 0),
+      totalSec: Math.max(0, Number(saved.totalSec) || 0),
+      elapsedSec: Math.max(0, Number(saved.elapsedSec) || 0),
+      paceTargetSec: Math.max(0, Number(saved.paceTargetSec) || 0),
+      filters: saved.filters || {}
+    });
+    U.toast(`Simulado retomado (${Object.keys(exam.answers).length}/${exam.questions.length} respondidas).`);
+  }
+
+  function startNewExam() {
+    const pool = getFilteredExamPool();
+    if (!pool.length) {
+      U.toast('Nenhuma questão disponível para os filtros selecionados.');
+      return;
+    }
+    const questions = pool.slice(0, Math.min(examLen, pool.length));
+    const orders = {};
+    questions.forEach((q) => {
+      const idxs = q.opts.map((_, i) => i);
+      orders[q.id] = q.type === 'VF' ? idxs : U.shuffle(idxs.slice());
+    });
+    const totalSec = examCustom.paceSec === 0 ? 0 : questions.length * examCustom.paceSec;
+
+    startExam({
+      questions,
+      optOrders: orders,
+      answers: {},
+      flags: [],
+      cur: 0,
+      remainSec: totalSec,
+      totalSec,
+      elapsedSec: 0,
+      paceTargetSec: examCustom.paceSec,
+      filters: {
+        lessons: Array.from(examCustom.lessons),
+        types: Array.from(examCustom.types),
+        trapOnly: examCustom.trapOnly,
+        favOnly: examCustom.favOnly,
+        negOnly: examCustom.negOnly
+      }
+    });
+  }
+
+  function startExam(session) {
+    exam = session;
+    examEliminated = {};
+    if (examTimerId) clearInterval(examTimerId);
     U.$('#examSetup')?.classList.add('hidden');
     U.$('#examResult')?.classList.add('hidden');
     U.$('#examActive')?.classList.remove('hidden');
     ensureRealExamActiveButton();
+    ensureExamCardUI();
     if (examCustom.realMode) setRealExamMode(true);
+    saveExamSession();
+    renderExamResumeBanner();
     renderExamQuestion();
+
     examTimerId = setInterval(() => {
-      if (!exam) return;
-      if (exam.paceTargetSec === 0) {
-        exam.elapsedSec = (exam.elapsedSec || 0) + 1;
-        if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(exam.elapsedSec);
-        if (exam.elapsedSec % 5 === 0) { state.savedExam = exam; safeSave(); }
+      if (!exam) { clearInterval(examTimerId); examTimerId = null; return; }
+      exam.elapsedSec += 1;
+      if (exam.totalSec > 0) {
+        exam.remainSec = Math.max(0, exam.remainSec - 1);
+        updateExamTimerDisplay();
+        if (exam.remainSec === 0) {
+          finishExam(true);
+          return;
+        }
       } else {
-        exam.remainSec -= 1;
-        exam.elapsedSec = Math.max(0, exam.totalSec - exam.remainSec);
-        if (U.$('#examTimer')) U.$('#examTimer').textContent = U.formatTime(Math.max(0, exam.remainSec));
-        if (exam.remainSec % 5 === 0) { state.savedExam = exam; safeSave(); }
-        if (exam.remainSec <= 0) submitExam(true);
+        updateExamTimerDisplay();
       }
-      updateExamPaceChip();
+      if (exam.elapsedSec % 10 === 0) saveExamSession();
     }, 1000);
+  }
+
+  function updateExamTimerDisplay() {
+    const el = U.$('#examTimer');
+    if (!el || !exam) return;
+    if (exam.totalSec > 0) {
+      const m = Math.floor(exam.remainSec / 60);
+      const s = exam.remainSec % 60;
+      el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    } else {
+      const m = Math.floor(exam.elapsedSec / 60);
+      const s = exam.elapsedSec % 60;
+      el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+  }
+
+  function ensureExamCardUI() {
+    if (!U.$('#btnExamCardFab')) {
+      const fab = document.createElement('button');
+      fab.type = 'button';
+      fab.id = 'btnExamCardFab';
+      fab.className = 'exam-card-fab hidden';
+      fab.innerHTML = '▦ Cartão <span id="examCardFabCount">0/0</span>';
+      fab.addEventListener('click', openExamCardModal);
+      document.body.appendChild(fab);
+    }
+
+    if (!U.$('#modalExamCard')) {
+      const modal = document.createElement('div');
+      modal.id = 'modalExamCard';
+      modal.className = 'modal-backdrop hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.innerHTML = `
+        <div class="modal-sheet" style="max-width:560px;">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Navegação Rápida</span>
+              <h3>Cartão do Simulado</h3>
+            </div>
+            <button type="button" class="icon-btn" id="btnCloseExamCard" aria-label="Fechar">✕</button>
+          </div>
+          <div class="exam-card-stats" id="examCardStats"></div>
+          <div class="exam-card-filters">
+            <button type="button" class="chip-toggle active" data-ecard-filter="all">Todas</button>
+            <button type="button" class="chip-toggle" data-ecard-filter="blank">Em branco</button>
+            <button type="button" class="chip-toggle" data-ecard-filter="flagged">Marcadas 🚩</button>
+          </div>
+          <div class="exam-grid" id="examCardGrid"></div>
+          <div class="btn-row" style="margin-top:12px;justify-content:flex-end;">
+            <button type="button" class="btn btn-sm" id="btnExamCardClose2">Fechar</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      U.$('#btnCloseExamCard', modal)?.addEventListener('click', () => U.closeModal('#modalExamCard'));
+      U.$('#btnExamCardClose2', modal)?.addEventListener('click', () => U.closeModal('#modalExamCard'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) U.closeModal('#modalExamCard'); });
+      U.$$('[data-ecard-filter]', modal).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          examCardFilter = btn.dataset.ecardFilter;
+          U.$$('[data-ecard-filter]', modal).forEach((b) => b.classList.toggle('active', b === btn));
+          renderExamCardGrid();
+        });
+      });
+    }
+  }
+
+  function updateExamCardFab() {
+    const fab = U.$('#btnExamCardFab');
+    if (!fab) return;
+    if (!exam) {
+      fab.classList.add('hidden');
+      return;
+    }
+    fab.classList.remove('hidden');
+    const ansCount = Object.keys(exam.answers || {}).length;
+    const cnt = U.$('#examCardFabCount', fab);
+    if (cnt) cnt.textContent = `${ansCount}/${exam.questions.length}`;
+  }
+
+  function openExamCardModal() {
+    if (!exam) return;
+    ensureExamCardUI();
+    renderExamCardGrid();
+    U.openModal('#modalExamCard');
+  }
+
+  function renderExamCardGrid() {
+    if (!exam) return;
+    const total = exam.questions.length;
+    const ansCount = Object.keys(exam.answers || {}).length;
+    const flagCount = (exam.flags || []).length;
+    const blankCount = Math.max(0, total - ansCount);
+
+    const stats = U.$('#examCardStats');
+    if (stats) {
+      stats.innerHTML = `
+        <span class="chip ok">Respondidas: ${ansCount}</span>
+        <span class="chip">Em branco: ${blankCount}</span>
+        <span class="chip gold">Marcadas: ${flagCount}</span>
+      `;
+    }
+
+    const grid = U.$('#examCardGrid');
+    if (!grid) return;
+    const items = exam.questions.map((q, i) => {
+      const answered = Array.isArray(exam.answers[q.id]) && exam.answers[q.id].length > 0;
+      const flagged = (exam.flags || []).includes(q.id);
+      return { i, q, answered, flagged };
+    }).filter((x) => {
+      if (examCardFilter === 'blank') return !x.answered;
+      if (examCardFilter === 'flagged') return x.flagged;
+      return true;
+    });
+
+    if (!items.length) {
+      grid.innerHTML = `<p class="muted" style="grid-column:1/-1;font-size:0.86rem;">Nenhuma questão neste filtro.</p>`;
+      return;
+    }
+
+    grid.innerHTML = items.map((x) => {
+      const cls = ['exam-grid-btn'];
+      if (x.answered) cls.push('is-answered');
+      if (x.flagged) cls.push('is-flagged');
+      if (x.i === exam.cur) cls.push('is-current');
+      return `<button type="button" class="${cls.join(' ')}" data-ecard-idx="${x.i}">${x.i + 1}</button>`;
+    }).join('');
+
+    U.$$('[data-ecard-idx]', grid).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        exam.cur = Number(btn.dataset.ecardIdx);
+        saveExamSession();
+        renderExamQuestion();
+        U.closeModal('#modalExamCard');
+      });
+    });
   }
 
   function renderExamQuestion() {
     if (!exam) return;
-    exam.cur = Math.max(0, Math.min(exam.questions.length - 1, exam.cur));
+    const box = U.$('#examCard');
+    if (!box) return;
     const q = exam.questions[exam.cur];
     const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
-    const chosen = exam.answers[q.id] || [];
-    const elimSet = examEliminated[q.id] || new Set();
+    const picked = Array.isArray(exam.answers[q.id]) ? exam.answers[q.id] : [];
+    const flagged = (exam.flags || []).includes(q.id);
+    const neg = detectNegativeInfo(q);
+    const stemHtml = neg.isNeg ? highlightNegativeHtml(q.q, neg.term) : U.escapeHtml(q.q);
     const letters = ['A', 'B', 'C', 'D', 'E'];
-    if (U.$('#examTimer')) {
-      U.$('#examTimer').textContent = U.formatTime(exam.paceTargetSec === 0 ? (exam.elapsedSec || 0) : Math.max(0, exam.remainSec));
-    }
-    updateExamPaceChip();
-    if (U.$('#examQText')) U.$('#examQText').textContent = `${exam.cur + 1}. ${q.q}`;
-    U.$('#examMsHint')?.classList.toggle('hidden', q.type !== 'MS');
-    const flagBtn = U.$('#btnExamFlag');
-    if (flagBtn) flagBtn.textContent = exam.flags.includes(q.id) ? '★ Marcada' : 'Marcar p/ revisar';
 
-    const dots = U.$('#examDots');
-    if (dots) {
-      dots.innerHTML = exam.questions.map((item, i) => {
+    updateExamTimerDisplay();
+    updateExamCardFab();
+
+    const dotsEl = U.$('#examDots');
+    if (dotsEl) {
+      dotsEl.classList.toggle('is-compact', exam.questions.length > 30);
+      dotsEl.innerHTML = exam.questions.map((item, i) => {
         const cls = ['q-dot'];
-        if ((exam.answers[item.id] || []).length) cls.push('answered');
-        if (exam.flags.includes(item.id)) cls.push('flagged');
-        if (i === exam.cur) cls.push('cur');
+        if (i === exam.cur) cls.push('is-current');
+        if (Array.isArray(exam.answers[item.id]) && exam.answers[item.id].length) cls.push('is-done');
+        if ((exam.flags || []).includes(item.id)) cls.push('is-flagged');
         return `<button type="button" class="${cls.join(' ')}" data-edot="${i}">${i + 1}</button>`;
       }).join('');
-      U.$$('[data-edot]', dots).forEach((b) => {
-        b.addEventListener('click', () => { exam.cur = Number(b.dataset.edot); renderExamQuestion(); });
-      });
-    }
-
-    const opts = U.$('#examQOpts');
-    if (opts) {
-      opts.innerHTML = order.map((origIdx, dispIdx) => {
-        const keyLbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1));
-        const isElim = elimSet.has(origIdx);
-        return `
-          <div class="opt-row">
-            <button type="button" class="opt-btn${chosen.includes(origIdx) ? ' selected' : ''}${isElim ? ' is-eliminated' : ''}" data-eorig="${origIdx}">
-              <span class="opt-key">${keyLbl}</span>
-              <span class="opt-text" style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span>
-            </button>
-            ${q.type !== 'VF' ? `<button type="button" class="opt-elim-btn${isElim ? ' is-active' : ''}" data-eelim="${origIdx}" title="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}" aria-label="${isElim ? 'Restaurar alternativa' : 'Riscar alternativa'}">${isElim ? '↶' : '×'}</button>` : ''}
-          </div>
-        `;
-      }).join('');
-      U.$$('[data-eorig]', opts).forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const orig = Number(btn.dataset.eorig);
-          selectExamOption(q, orig);
-        });
-      });
-      U.$$('[data-eelim]', opts).forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const orig = Number(btn.dataset.eelim);
-          if (!examEliminated[q.id]) examEliminated[q.id] = new Set();
-          if (examEliminated[q.id].has(orig)) {
-            examEliminated[q.id].delete(orig);
-          } else {
-            examEliminated[q.id].add(orig);
-            if (Array.isArray(exam.answers[q.id]) && exam.answers[q.id].includes(orig)) {
-              exam.answers[q.id] = exam.answers[q.id].filter((x) => x !== orig);
-              state.savedExam = exam;
-              safeSave();
-            }
-          }
+      U.$$('[data-edot]', dotsEl).forEach((b) => {
+        b.addEventListener('click', () => {
+          exam.cur = Number(b.dataset.edot);
+          saveExamSession();
           renderExamQuestion();
         });
       });
     }
-  }
 
-  function selectExamOption(q, orig) {
-    if (!exam) return;
-    if (q.type === 'MS') {
-      const set = new Set(exam.answers[q.id] || []);
-      if (set.has(orig)) set.delete(orig);
-      else set.add(orig);
-      exam.answers[q.id] = Array.from(set).sort((a, b) => a - b);
-    } else {
-      exam.answers[q.id] = [orig];
-    }
-    state.savedExam = exam;
-    safeSave();
-    renderExamQuestion();
-  }
+    const flagBtn = U.$('#btnExamFlag');
+    if (flagBtn) flagBtn.textContent = flagged ? '🚩 Marcada' : '🏳 Marcar';
 
-  function submitExam(fromTimeout = false) {
-    if (!exam) return;
-    if (confirmResolver) resolveConfirm(false);
-    ensureToday();
-    stopExamTimer();
-    setRealExamMode(false);
-    let correct = 0;
-    const savedAnswers = {};
-    const savedOrders = {};
-    const questionIds = [];
-    const details = exam.questions.map((q, idx) => {
-      const sel = (exam.answers[q.id] || []).slice().sort((a, b) => a - b);
-      savedAnswers[q.id] = sel;
-      savedOrders[q.id] = exam.optOrders[q.id] || q.opts.map((_, i) => i);
-      questionIds.push(String(q.id));
-      const tgt = q.ans.slice().sort((a, b) => a - b);
-      const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
-      if (ok) {
-        correct += 1;
-        if (state.errors[q.id]) {
-          delete state.errors[q.id];
-          state.recoveredErrors = (state.recoveredErrors || 0) + 1;
-        }
-      } else {
-        const prev = state.errors[q.id] || { note: '', count: 0 };
-        state.errors[q.id] = { note: prev.note || '', count: prev.count + 1, last: new Date().toISOString() };
-      }
-      state.totalAnswered += 1;
-      if (ok) state.totalCorrect += 1;
-      if (!state.chapterStats[q.ch]) state.chapterStats[q.ch] = { answered: 0, correct: 0 };
-      state.chapterStats[q.ch].answered += 1;
-      if (ok) state.chapterStats[q.ch].correct += 1;
-      return { q, sel, ok, origPos: idx + 1 };
-    });
-
-    const total = exam.questions.length;
-    const wrong = total - correct;
-    const spent = exam.paceTargetSec === 0
-      ? Math.max(1, exam.elapsedSec || 1)
-      : Math.max(1, exam.totalSec - Math.max(0, exam.remainSec));
-    const avgSec = Math.round(spent / total);
-    const grade = Math.round((correct / total) * 100) / 10;
-    const completionBonus = grade >= 6 ? 25 : 0;
-    state.xp += correct * 8 + completionBonus;
-    state.goalDone += total;
-    state.savedExam = null;
-    state.examHistory.unshift({
-      date: new Date().toISOString(),
-      total, correct, grade, seconds: spent, avgSec,
-      paceTargetSec: exam.paceTargetSec || 0,
-      questionIds,
-      answers: savedAnswers,
-      optOrders: savedOrders,
-      filters: exam.filters || null
-    });
-    state.examHistory = state.examHistory.slice(0, 30);
-    lastExamResult = { total, correct, wrong, grade, spent, details };
-    exam = null;
-    persist();
-
-    U.beep(state.prefs.sound);
-    U.haptic([25, 40, 25], state.prefs.vibrate);
-    if (fromTimeout) U.toast('Tempo esgotado! Simulado entregue e corrigido.');
-    U.$('#examActive')?.classList.add('hidden');
-    U.$('#examResult')?.classList.remove('hidden');
-    if (U.$('#examGrade')) U.$('#examGrade').textContent = grade.toFixed(1).replace('.', ',');
-    if (U.$('#resCorrect')) U.$('#resCorrect').textContent = String(correct);
-    if (U.$('#resWrong')) U.$('#resWrong').textContent = String(wrong);
-    if (U.$('#resTime')) U.$('#resTime').textContent = U.formatTime(spent);
-    if (U.$('#resPace')) U.$('#resPace').textContent = `${avgSec}s`;
-    gabFilter = 'all';
-    renderGabarito();
-  }
-
-  function renderGabaritoList(container, details, filterMode, onRefresh) {
-    const list = details.filter((d) => filterMode === 'all' || !d.ok);
-    if (!list.length) {
-      container.innerHTML = `<div class="study-block" style="margin-top:10px;text-align:center;"><p class="muted">Nenhum erro neste simulado! Parabéns!</p></div>`;
-      return;
-    }
-    container.innerHTML = list.map((d, i) => {
-      const fav = isFavorite(d.q.id);
-      const les = D.LESSONS.find((l) => l.id === d.q.ch);
-      return `
-        <div class="gabarito-item ${d.ok ? 'ok' : 'bad'}">
-          <div class="quiz-head" style="margin-bottom:6px;align-items:center;">
-            <div class="btn-row">
-              <span class="chip ${d.ok ? 'ok' : 'bad'}">${d.ok ? '✓ Acerto' : '✕ Erro'}</span>
-              <span class="chip teal">${U.escapeHtml(les ? `Lição ${les.numero}` : d.q.ch)}</span>
-            </div>
-            <button type="button" class="btn-fav-q${fav ? ' is-active' : ''}" data-gab-fav="${U.escapeHtml(d.q.id)}" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★ Favorita' : '☆ Favoritar'}</button>
-          </div>
-          <p style="font-weight:700;margin-bottom:6px;">${d.origPos}. ${U.escapeHtml(d.q.q)}</p>
-          <p class="muted" style="font-size:0.86rem;"><strong>Correta:</strong> ${U.escapeHtml(d.q.ans.map((x) => d.q.opts[x]).join(' / '))}</p>
-          ${!d.ok && d.sel.length ? `<p class="muted" style="font-size:0.86rem;"><strong>Sua escolha:</strong> ${U.escapeHtml(d.sel.map((x) => d.q.opts[x]).join(' / '))}</p>` : ''}
-          ${!d.ok && !d.sel.length ? `<p class="muted" style="font-size:0.86rem;"><strong>Sua escolha:</strong> Em branco</p>` : ''}
-          <p style="font-size:0.86rem;margin-top:6px;">${U.escapeHtml(d.q.exp)}</p>
-          <div class="ai-help-row">
-            ${les ? `<button type="button" class="btn btn-sm" data-gab-lesson="${U.escapeHtml(d.q.ch)}">Abrir Lição ${U.escapeHtml(les.numero)}</button>` : ''}
-            <button type="button" class="btn btn-sm" data-gab-ai="${i}" data-target="gemini">Gemini</button>
-            <button type="button" class="btn btn-sm" data-gab-ai="${i}" data-target="chatgpt">ChatGPT</button>
-          </div>
+    box.innerHTML = `
+      <div class="q-meta">
+        <div class="chip-row">
+          <span class="chip gold">${exam.cur + 1} / ${exam.questions.length}</span>
+          <span class="chip">${U.escapeHtml(q.ch)}</span>
+          ${neg.isNeg ? `<span class="chip bad">⊘ ${U.escapeHtml(neg.term)}</span>` : ''}
         </div>
-      `;
-    }).join('');
-    U.$$('[data-gab-fav]', container).forEach((btn) => {
-      btn.addEventListener('click', () => { toggleFavorite(btn.dataset.gabFav); onRefresh(); });
+        <button type="button" class="btn btn-sm" id="btnOpenCardInline">▦ Cartão</button>
+      </div>
+      <h3 class="q-stem readable">${stemHtml}</h3>
+      <div class="opts-list">
+        ${order.map((origIdx, dIdx) => {
+          const isSel = picked.includes(origIdx);
+          const lbl = q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dIdx] || dIdx + 1);
+          return `
+            <button type="button" class="opt-btn ${isSel ? 'is-selected' : ''}" data-eorig="${origIdx}">
+              <span class="opt-key">${lbl}</span>
+              <span class="opt-text">${U.escapeHtml(q.opts[origIdx])}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <div class="q-nav">
+        <button type="button" class="btn btn-sm" id="btnExamPrev" ${exam.cur === 0 ? 'disabled' : ''}>← Anterior</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnExamFinishInline">Entregar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnExamNext" ${exam.cur >= exam.questions.length - 1 ? 'disabled' : ''}>Próxima →</button>
+      </div>
+    `;
+
+    U.$('#btnOpenCardInline', box)?.addEventListener('click', openExamCardModal);
+    U.$('#btnExamPrev', box)?.addEventListener('click', () => {
+      if (exam.cur > 0) { exam.cur -= 1; saveExamSession(); renderExamQuestion(); }
     });
-    U.$$('[data-gab-lesson]', container).forEach((btn) => {
-      btn.addEventListener('click', () => openLessonModal(btn.dataset.gabLesson));
+    U.$('#btnExamNext', box)?.addEventListener('click', () => {
+      if (exam.cur < exam.questions.length - 1) { exam.cur += 1; saveExamSession(); renderExamQuestion(); }
     });
-    U.$$('[data-gab-ai]', container).forEach((btn) => {
+    U.$('#btnExamFinishInline', box)?.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'Entregar simulado?',
+        message: `Você respondeu ${Object.keys(exam.answers).length} de ${exam.questions.length} questões.`,
+        confirmLabel: 'Entregar agora'
+      });
+      if (ok) finishExam(false);
+    });
+    U.$$('[data-eorig]', box).forEach((btn) => {
       btn.addEventListener('click', () => {
-        const d = list[Number(btn.dataset.gabAi)];
-        if (d) copyAndOpenAi(buildAiPrompt(d.q, d.sel), btn.dataset.target);
+        const orig = Number(btn.dataset.eorig);
+        if (q.type === 'MS') {
+          const curArr = Array.isArray(exam.answers[q.id]) ? exam.answers[q.id].slice() : [];
+          const i = curArr.indexOf(orig);
+          if (i >= 0) curArr.splice(i, 1);
+          else curArr.push(orig);
+          if (curArr.length) exam.answers[q.id] = curArr;
+          else delete exam.answers[q.id];
+        } else {
+          exam.answers[q.id] = [orig];
+        }
+        saveExamSession();
+        renderExamQuestion();
       });
     });
   }
 
-  function renderGabarito() {
-    const el = U.$('#examGabarito');
-    if (!el || !lastExamResult) return;
-    U.$('#btnGabAll')?.classList.toggle('active', gabFilter === 'all');
-    U.$('#btnGabWrong')?.classList.toggle('active', gabFilter === 'wrong');
-    renderGabaritoList(el, lastExamResult.details, gabFilter, renderGabarito);
-  }
+  function finishExam(autoSubmitted = false) {
+    if (!exam) return;
+    if (examTimerId) { clearInterval(examTimerId); examTimerId = null; }
+    setRealExamMode(false);
+    const curExam = exam;
+    exam = null;
+    clearExamSession();
+    updateExamCardFab();
+    renderExamResumeBanner();
 
-  function ensureExamReviewModal() {
-    let el = U.$('#modalExamReview');
-    if (el) return el;
-    el = document.createElement('div');
-    el.id = 'modalExamReview';
-    el.className = 'modal-backdrop hidden';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-labelledby', 'examReviewTitle');
-    el.innerHTML = `
-      <div class="modal-sheet" style="max-width:680px;">
-        <div class="card-head">
-          <div>
-            <span class="kicker" id="examReviewKicker">Revisão de Simulado</span>
-            <h3 id="examReviewTitle">Histórico</h3>
+    let hits = 0;
+    const details = curExam.questions.map((q) => {
+      const picked = (curExam.answers[q.id] || []).slice().sort((a, b) => a - b);
+      const ans = (q.ans || []).slice().sort((a, b) => a - b);
+      const ok = ans.length === picked.length && ans.every((v, i) => v === picked[i]);
+      if (ok) hits += 1;
+      else {
+        if (!state.errors) state.errors = {};
+        const prev = state.errors[q.id] || { count: 0, note: '' };
+        state.errors[q.id] = { count: (prev.count || 0) + 1, last: new Date().toISOString(), note: prev.note || '' };
+      }
+      return { id: q.id, ch: q.ch, q: q.q, picked, ans, ok, exp: q.exp || '', opts: q.opts };
+    });
+
+    const total = curExam.questions.length;
+    const grade = total ? Number(((hits / total) * 10).toFixed(1)) : 0;
+    const entry = {
+      id: `EX_${Date.now()}`,
+      date: new Date().toISOString(),
+      total,
+      hits,
+      grade,
+      elapsedSec: curExam.elapsedSec,
+      details
+    };
+    if (!Array.isArray(state.examHistory)) state.examHistory = [];
+    state.examHistory.unshift(entry);
+    state.totalAttempts += total;
+    state.totalHits += hits;
+    state.goalDone += total;
+    state.xp += hits * 5;
+    lastExamResult = entry;
+    persist();
+
+    U.$('#examActive')?.classList.add('hidden');
+    U.$('#examResult')?.classList.remove('hidden');
+    const resBox = U.$('#examResult');
+    if (resBox) {
+      resBox.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="kicker">${autoSubmitted ? 'Tempo esgotado' : 'Simulado concluído'}</span>
+              <h3>Nota: ${grade.toFixed(1).replace('.', ',')} / 10,0</h3>
+            </div>
+            <span class="chip ${grade >= 7 ? 'ok' : 'warn'}">${hits}/${total} acertos</span>
           </div>
-          <button type="button" class="icon-btn" id="btnCloseExamReview" aria-label="Fechar">✕</button>
-        </div>
-        <div id="examReviewSummary" style="margin-bottom:12px;"></div>
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button type="button" class="seg-btn active" id="btnRevAll">Todas</button>
-          <button type="button" class="seg-btn" id="btnRevWrong">Só erros</button>
-        </div>
-        <div id="examReviewList"></div>
-      </div>
-    `;
-    const lessonModal = U.$('#modalLesson');
-    if (lessonModal && lessonModal.parentNode === document.body) {
-      document.body.insertBefore(el, lessonModal);
-    } else {
-      document.body.appendChild(el);
-    }
-    U.$('#btnCloseExamReview', el)?.addEventListener('click', () => U.closeModal('#modalExamReview'));
-    el.addEventListener('click', (e) => { if (e.target === el) U.closeModal('#modalExamReview'); });
-    U.$('#btnRevAll', el)?.addEventListener('click', () => { reviewFilter = 'all'; renderExamReview(); });
-    U.$('#btnRevWrong', el)?.addEventListener('click', () => { reviewFilter = 'wrong'; renderExamReview(); });
-    return el;
-  }
-
-  function renderExamReview() {
-    if (!reviewExamData) return;
-    const sumEl = U.$('#examReviewSummary');
-    const listEl = U.$('#examReviewList');
-    U.$('#btnRevAll')?.classList.toggle('active', reviewFilter === 'all');
-    U.$('#btnRevWrong')?.classList.toggle('active', reviewFilter === 'wrong');
-    const gradeNum = Number(reviewExamData.grade || 0);
-    const avg = reviewExamData.avgSec != null
-      ? reviewExamData.avgSec
-      : Math.round(reviewExamData.seconds / Math.max(1, reviewExamData.total));
-    if (sumEl) {
-      sumEl.innerHTML = `
-        <div class="kpi-row">
-          <div class="kpi"><span class="kpi-lbl">Nota</span><span class="kpi-val gold">${gradeNum.toFixed(1).replace('.', ',')}</span></div>
-          <div class="kpi"><span class="kpi-lbl">Acertos</span><span class="kpi-val ok">${reviewExamData.correct}/${reviewExamData.total}</span></div>
-          <div class="kpi"><span class="kpi-lbl">Tempo</span><span class="kpi-val teal">${U.formatTime(reviewExamData.seconds)}</span></div>
-          <div class="kpi"><span class="kpi-lbl">Média/q</span><span class="kpi-val">${avg}s</span></div>
+          <p class="muted" style="margin-bottom:12px;">Tempo total: ${Math.floor(curExam.elapsedSec / 60)}m ${curExam.elapsedSec % 60}s • +${hits * 5} XP</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-primary" id="btnNewExamAfter">Novo simulado</button>
+            <button type="button" class="btn btn-sm" id="btnReviewAfter">Revisar gabarito</button>
+          </div>
         </div>
       `;
+      U.$('#btnNewExamAfter', resBox)?.addEventListener('click', () => {
+        U.$('#examResult')?.classList.add('hidden');
+        U.$('#examSetup')?.classList.remove('hidden');
+        renderExamResumeBanner();
+      });
+      U.$('#btnReviewAfter', resBox)?.addEventListener('click', () => openExamReviewModal(entry));
     }
-    if (listEl) renderGabaritoList(listEl, reviewExamData.details, reviewFilter, renderExamReview);
+    renderEvolutionAndHeatmap();
   }
 
-  function openExamReview(historyIndex) {
-    const h = (state.examHistory || [])[historyIndex];
-    if (!h || !Array.isArray(h.questionIds) || !h.questionIds.length) {
-      U.toast('Este simulado foi salvo antes da revisão detalhada (v2.5).');
-      return;
+  function openExamReviewModal(entry) {
+    reviewExamData = entry;
+    let modal = U.$('#modalExamReview');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modalExamReview';
+      modal.className = 'modal-backdrop hidden';
+      modal.innerHTML = `
+        <div class="modal-sheet" style="max-width:680px;">
+          <div class="card-head">
+            <div><span class="kicker">Gabarito</span><h3 id="revExamTitle">Revisão do Simulado</h3></div>
+            <button type="button" class="icon-btn" id="btnCloseRevExam" aria-label="Fechar">✕</button>
+          </div>
+          <div id="revExamBody" style="max-height:65vh;overflow-y:auto;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      U.$('#btnCloseRevExam', modal)?.addEventListener('click', () => U.closeModal('#modalExamReview'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) U.closeModal('#modalExamReview'); });
     }
-    const details = h.questionIds.map((qid, idx) => {
-      const q = (D.QUESTIONS || []).find((x) => String(x.id) === String(qid));
-      if (!q) return null;
-      const sel = (h.answers && Array.isArray(h.answers[qid]) ? h.answers[qid] : []).slice().sort((a, b) => a - b);
-      const tgt = q.ans.slice().sort((a, b) => a - b);
-      const ok = sel.length === tgt.length && sel.every((v, i) => v === tgt[i]);
-      return { q, sel, ok, origPos: idx + 1 };
-    }).filter(Boolean);
-
-    if (!details.length) { U.toast('Questões deste simulado não encontradas no banco atual.'); return; }
-    reviewExamData = { ...h, details };
-    reviewFilter = 'all';
-    ensureExamReviewModal();
-    if (U.$('#examReviewKicker')) U.$('#examReviewKicker').textContent = `Realizado em ${U.formatDateBR(h.date)}`;
-    if (U.$('#examReviewTitle')) U.$('#examReviewTitle').textContent = `Simulado • Nota ${Number(h.grade || 0).toFixed(1).replace('.', ',')}`;
-    renderExamReview();
+    const body = U.$('#revExamBody', modal);
+    if (body) {
+      body.innerHTML = (entry.details || []).map((d, i) => `
+        <div class="study-block" style="border-color:${d.ok ? 'var(--ok-border)' : 'var(--bad-border)'};margin-bottom:8px;">
+          <strong>${i + 1}. ${d.ok ? '✓' : '✕'} ${U.escapeHtml(d.q)}</strong>
+          <p class="muted" style="font-size:0.82rem;margin-top:4px;">Gabarito: ${U.escapeHtml((d.ans || []).map((idx) => (d.opts || [])[idx]).join(' / '))}</p>
+          ${d.exp ? `<p style="font-size:0.82rem;margin-top:4px;">${U.escapeHtml(d.exp)}</p>` : ''}
+        </div>
+      `).join('');
+    }
     U.openModal('#modalExamReview');
   }
 
-  function updateFreeTimerDisplay() {
-    if (U.$('#freeTimerDisplay')) U.$('#freeTimerDisplay').textContent = U.formatTime(freeRemainSec);
-    if (U.$('#btnFreeStart')) U.$('#btnFreeStart').textContent = freeRunning ? 'Pausar' : 'Iniciar';
+  // ==================== ABA REVISÃO, ERROS, PLANO & BACKUP ====================
+  function renderReview() {
+    const box = U.$('#reviewSummary');
+    if (!box) return;
+    const due = (D.FLASHCARDS || []).length;
+    box.innerHTML = `<p class="muted">Você possui <strong>${Object.keys(state.errors || {}).length}</strong> erro(s) ativo(s), <strong>${(state.favorites || []).length}</strong> favorita(s) e <strong>${due}</strong> flashcards disponíveis.</p>`;
   }
 
-  function toggleFreeTimer() {
-    if (freeRunning) { stopFreeTimer(); updateFreeTimerDisplay(); return; }
-    freeRunning = true;
-    updateFreeTimerDisplay();
-    freeTimerId = setInterval(() => {
-      freeRemainSec -= 1;
-      if (freeRemainSec <= 0) {
-        stopFreeTimer(); freeRemainSec = 0;
-        U.beep(state.prefs.sound);
-        U.haptic([120, 80, 120], state.prefs.vibrate);
-        U.toast('Tempo encerrado!');
-      }
-      updateFreeTimerDisplay();
-    }, 1000);
-  }
-
-  // ==================== ERROS & DESEMPENHO ====================
-  function renderErrorsTab() {
-    const statsEl = U.$('#chapterStats');
-    const adviceEl = U.$('#weakAdvice');
-    if (statsEl) {
-      let weakest = null;
-      statsEl.innerHTML = D.LESSONS.map((l) => {
-        const st = state.chapterStats[l.id] || { answered: 0, correct: 0 };
-        const pct = st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : 0;
-        if (st.answered >= 2 && (!weakest || pct < weakest.pct)) weakest = { nome: `Lição ${l.numero}`, pct };
-        return `
-          <div class="stat-row">
-            <div class="stat-top">
-              <strong>Lição ${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.livro)}</strong>
-              <span class="chip ${st.answered === 0 ? '' : pct >= 75 ? 'ok' : pct >= 50 ? 'warn' : 'bad'}">${st.correct}/${st.answered} (${pct}%)</span>
-            </div>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
-          </div>
-        `;
-      }).join('');
-      if (adviceEl) {
-        const rec = state.recoveredErrors || 0;
-        const recMsg = rec > 0 ? ` • Volta por cima: ${rec} erro${rec === 1 ? '' : 's'} recuperado${rec === 1 ? '' : 's'}.` : '';
-        adviceEl.textContent = (weakest
-          ? `Prioridade sugerida: revise ${weakest.nome} (atualmente ${weakest.pct}% de precisão).`
-          : 'Responda questões para mapear seus pontos fortes e lições prioritárias.') + recMsg;
-      }
-    }
-
-    renderTimeAnalysis();
-
-    const filter = U.$('#errFilter')?.value || 'all';
-    const allErrIds = Object.keys(state.errors);
-    const errIds = allErrIds.filter((id) => {
-      const q = D.QUESTIONS.find((x) => String(x.id) === String(id));
-      if (!q) return false;
-      return filter === 'all' || q.ch === filter;
-    });
-    if (U.$('#errCountChip')) {
-      U.$('#errCountChip').textContent = `${allErrIds.length} erro${allErrIds.length === 1 ? '' : 's'} ativo${allErrIds.length === 1 ? '' : 's'}`;
-    }
-    const listEl = U.$('#errorsList');
-    if (!listEl) return;
-    if (!errIds.length) {
-      listEl.innerHTML = `<div class="study-block" style="text-align:center;"><p class="muted">Nenhum erro ativo neste filtro. Continue firme!</p></div>`;
+  function renderErrors() {
+    const box = U.$('#errorsList');
+    if (!box) return;
+    const ids = Object.keys(state.errors || {});
+    if (!ids.length) {
+      box.innerHTML = `<div class="empty-state"><p>🎉 Nenhum erro ativo! Continue assim.</p></div>`;
       return;
     }
-    listEl.innerHTML = errIds.map((id) => {
-      const q = D.QUESTIONS.find((x) => String(x.id) === String(id));
-      const err = state.errors[id];
-      const fav = isFavorite(id);
+    box.innerHTML = ids.map((id) => {
+      const q = (D.QUESTIONS || []).find((x) => String(x.id) === String(id));
+      const meta = state.errors[id] || {};
+      if (!q) return '';
       return `
-        <div class="gabarito-item bad">
-          <div class="quiz-head" style="margin-bottom:6px;align-items:center;">
-            <span class="chip teal">${U.escapeHtml(q.ch)}</span>
-            <div class="btn-row">
-              <button type="button" class="btn-fav-q${fav ? ' is-active' : ''}" data-err-fav="${U.escapeHtml(id)}">${fav ? '★ Favorita' : '☆ Favoritar'}</button>
-              <button type="button" class="btn btn-sm" data-rm-err="${U.escapeHtml(id)}">Marcar dominada</button>
-            </div>
+        <div class="study-block" style="margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="chip bad">${U.escapeHtml(q.ch)} • ${meta.count || 1}x erro</span>
+            <button type="button" class="btn btn-sm" data-clear-err="${U.escapeHtml(id)}">Marcar revisada</button>
           </div>
-          <p style="font-weight:700;margin-bottom:6px;">${U.escapeHtml(q.q)}</p>
-          <p class="muted" style="font-size:0.85rem;margin-bottom:6px;"><strong>Correta:</strong> ${U.escapeHtml(q.ans.map((i) => q.opts[i]).join(' / '))}</p>
-          <p style="font-size:0.85rem;margin-bottom:8px;">${U.escapeHtml(q.exp)}</p>
-          <label class="sr-only" for="note_${U.escapeHtml(id)}">Anotação pessoal</label>
-          <input type="text" id="note_${U.escapeHtml(id)}" data-err-note="${U.escapeHtml(id)}" placeholder="Sua anotação para não errar mais…" value="${U.escapeHtml(err.note || '')}">
+          <p style="margin-top:6px;font-weight:600;">${U.escapeHtml(q.q)}</p>
         </div>
       `;
     }).join('');
-    U.$$('[data-err-fav]', listEl).forEach((b) => {
-      b.addEventListener('click', () => { toggleFavorite(b.dataset.errFav); renderErrorsTab(); });
-    });
-    U.$$('[data-rm-err]', listEl).forEach((b) => {
-      b.addEventListener('click', () => {
-        delete state.errors[b.dataset.rmErr];
+    U.$$('[data-clear-err]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        delete state.errors[btn.dataset.clearErr];
         state.recoveredErrors = (state.recoveredErrors || 0) + 1;
-        persist(); renderErrorsTab();
+        persist();
+        renderErrors();
       });
-    });
-    U.$$('[data-err-note]', listEl).forEach((inp) => {
-      inp.addEventListener('input', U.debounce(() => {
-        const id = inp.dataset.errNote;
-        if (state.errors[id]) { state.errors[id].note = inp.value; safeSave(); }
-      }, 250));
     });
   }
 
-  // ==================== PLANO, MEDALHAS, HISTÓRICO & DIAGNÓSTICO ====================
-  function renderPlanoTab() {
-    ensureToday();
-    injectCheatSheetButtonInPlano();
-    const schedEl = U.$('#scheduleList');
-    if (schedEl) {
-      schedEl.innerHTML = D.SCHEDULE_ITEMS.map((item) => {
-        const done = state.scheduleDone.includes(item.id);
-        return `<label class="check-item${done ? ' done' : ''}"><input type="checkbox" data-sched="${U.escapeHtml(item.id)}"${done ? ' checked' : ''}><span>${U.escapeHtml(item.label)}</span></label>`;
-      }).join('');
-      U.$$('[data-sched]', schedEl).forEach((chk) => {
-        chk.addEventListener('change', () => {
-          const id = chk.dataset.sched;
-          const idx = state.scheduleDone.indexOf(id);
-          if (chk.checked && idx === -1) {
-            state.scheduleDone.push(id);
-            if (!state.claimed.schedule.includes(id)) {
-              state.claimed.schedule.push(id); state.xp += 15; U.toast('Etapa concluída! +15 XP');
-            } else U.toast('Etapa remarcada.');
-          } else if (!chk.checked && idx !== -1) state.scheduleDone.splice(idx, 1);
-          persist(); renderPlanoTab();
-        });
-      });
-    }
-    if (U.$('#scheduleProgress')) U.$('#scheduleProgress').textContent = `${state.scheduleDone.length}/${D.SCHEDULE_ITEMS.length}`;
-
-    const medEl = U.$('#medalsGrid');
-    if (medEl) {
-      medEl.innerHTML = D.MEDALS.map((m) => {
-        const ok = m.check(state);
-        return `<div class="medal-card${ok ? ' unlocked' : ''}"><div style="font-size:1.5rem;margin-bottom:4px;">${U.escapeHtml(m.icon)}</div><strong style="font-size:0.88rem;display:block;">${U.escapeHtml(m.title)}</strong><span class="muted" style="font-size:0.77rem;">${U.escapeHtml(m.desc)}</span></div>`;
-      }).join('');
-    }
-
-    const histEl = U.$('#examHistory');
-    if (histEl) {
-      if (!state.examHistory.length) {
-        histEl.innerHTML = `<p class="muted" style="font-size:0.86rem;">Nenhum simulado entregue ainda.</p>`;
+  function renderPlano() {
+    const histBox = U.$('#examHistory');
+    if (histBox) {
+      const hist = Array.isArray(state.examHistory) ? state.examHistory : [];
+      if (!hist.length) {
+        histBox.innerHTML = `<p class="muted" style="font-size:0.86rem;">Nenhum simulado concluído ainda.</p>`;
       } else {
-        histEl.innerHTML = state.examHistory.map((h, idx) => {
-          const gradeNum = Number(h.grade || 0);
-          const canReview = Array.isArray(h.questionIds) && h.questionIds.length > 0;
-          const avg = h.avgSec != null ? h.avgSec : Math.round(h.seconds / Math.max(1, h.total));
-          return `
-            <div class="history-row">
-              <strong>${U.formatDateBR(h.date)}</strong>
-              <span>${h.correct}/${h.total} acertos • ${U.formatTime(h.seconds)} (${avg}s/q)</span>
-              <span class="history-row-actions">
-                <span class="chip ${gradeNum >= 8 ? 'ok' : gradeNum >= 6 ? 'gold' : 'bad'}">Nota ${gradeNum.toFixed(1).replace('.', ',')}</span>
-                ${canReview
-                  ? `<button type="button" class="btn btn-sm btn-teal" data-rev-exam="${idx}">Revisar</button>`
-                  : `<span class="chip" title="Salvo antes da v2.5">Antigo</span>`}
-              </span>
+        histBox.innerHTML = hist.slice(0, 10).map((h, i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);">
+            <div>
+              <strong>Nota ${Number(h.grade).toFixed(1).replace('.', ',')}</strong>
+              <span class="muted" style="font-size:0.8rem;margin-left:6px;">${h.hits}/${h.total} • ${U.formatDateBR(h.date)}</span>
             </div>
-          `;
-        }).join('');
-        U.$$('[data-rev-exam]', histEl).forEach((b) => {
-          b.addEventListener('click', () => openExamReview(Number(b.dataset.revExam)));
+            <button type="button" class="btn btn-sm" data-rev-idx="${i}">Ver</button>
+          </div>
+        `).join('');
+        U.$$('[data-rev-idx]', histBox).forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const h = hist[Number(btn.dataset.revIdx)];
+            if (h) openExamReviewModal(h);
+          });
         });
       }
     }
-    renderEvolutionAndHeatmap();
     renderBackupStatus();
-    updateDiagnostics();
+  }
+
+  function renderBackupStatus() {
+    const el = U.$('#backupStatus');
+    if (!el) return;
+    if (!state.lastBackupAt) {
+      el.textContent = 'Último backup: nunca';
+      return;
+    }
+    const diffDays = Math.floor((Date.now() - new Date(state.lastBackupAt).getTime()) / 86400000);
+    el.textContent = diffDays <= 0 ? 'Último backup: hoje' : `Último backup: há ${diffDays} dia${diffDays === 1 ? '' : 's'}`;
   }
 
   function updateDiagnostics() {
-    if (U.$('#diagOnline')) U.$('#diagOnline').textContent = navigator.onLine ? 'Online' : 'Offline';
-    if (U.$('#diagSize')) U.$('#diagSize').textContent = `${S.sizeKB()} KB`;
+    const el = U.$('#diagInfo');
+    if (!el) return;
+    el.textContent = `Questões: ${(D.QUESTIONS || []).length} • Lições: ${(D.LESSONS || []).length} • Erros: ${Object.keys(state.errors || {}).length} • Favoritas: ${(state.favorites || []).length}`;
   }
 
-  function syncAllAfterStateReplace() {
-    stopExamTimer(); stopFreeTimer(); stopQuestionTimer(); pausePairsTimer(); stopDuelTimer();
-    setRealExamMode(false);
-    exam = null; examEliminated = {}; lastExamResult = null; duelActive = false;
-    mcAnsweredMap = {}; mcOptionOrder = {}; mcEliminated = {}; mcSessionTimes = [];
-    mcPendingMS.clear();
-    shortAnsweredSet.clear(); shortRevealedSet.clear(); shortAttempts = {};
-    practiceErrorsOnly = false; trapOnly = false; favOnly = false; guessOnly = false; finalSprintActive = false;
-    syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
-    state.prefs.theme = getValidTheme(state.prefs.theme);
-    try { localStorage.setItem(THEME_KEY, state.prefs.theme); } catch (_) { /* noop */ }
-    persist(); applyPrefs(); renderLessons();
-    rebuildMcQueue(); rebuildShortQueue(); renderShort();
-    rebuildFlashQueue(); renderFlash();
-    initPairsRound(0); initChronoRound(0, true);
-    updateDuelBestChip();
-    U.$('#examActive')?.classList.add('hidden');
-    U.$('#examResult')?.classList.add('hidden');
-    U.$('#examSetup')?.classList.remove('hidden');
-    U.$('#btnResumeExam')?.classList.toggle('hidden', !state.savedExam);
-    updateExamAvailability();
-    renderErrorsTab(); renderPlanoTab();
-    window.ALTAR_ESTUDOS_APARTE?.render?.();
-    window.ALTAR_HOJE?.render?.();
-  }
-
-  // ==================== BACKUP & COMPARTILHAR ====================
-  function buildFullBackupJSON() {
-    const base = JSON.parse(S.exportJSON(state));
-    base.extras = {
-      lessonNotes: getLessonNotes(),
-      guesses: getGuessIds(),
-      duelBests: getDuelBests()
-    };
-    return JSON.stringify(base, null, 2);
-  }
-
-  function restoreBackupExtras(rawJson) {
-    try {
-      const parsed = JSON.parse(rawJson);
-      const ex = parsed && parsed.extras;
-      if (ex && typeof ex === 'object') {
-        if (ex.lessonNotes && typeof ex.lessonNotes === 'object') writeJsonLS(LESSON_NOTES_KEY, ex.lessonNotes);
-        if (Array.isArray(ex.guesses)) writeJsonLS(GUESSES_KEY, ex.guesses.map(String));
-        if (ex.duelBests && typeof ex.duelBests === 'object') writeJsonLS(DUEL_BEST_KEY, ex.duelBests);
-      }
-    } catch (_) { /* noop */ }
-  }
-
-  async function copyBackup() {
-    const prevBackup = state.lastBackupAt;
-    if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
-    const json = buildFullBackupJSON();
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(json);
-      copied = true;
-      U.toast('Backup copiado!');
-    } catch (_) {
-      const res = window.prompt('Copie o JSON de backup abaixo:', json);
-      copied = res !== null;
-    }
-    if (!copied) state.lastBackupAt = prevBackup;
+  function exportBackup() {
+    state.lastBackupAt = new Date().toISOString();
     safeSave();
     renderBackupStatus();
-    window.ALTAR_HOJE?.render?.();
-  }
-
-  async function pasteBackup() {
-    try {
-      const txt = await navigator.clipboard.readText();
-      if (!txt) throw new Error('vazio');
-      state = S.parseBackup(txt);
-      restoreBackupExtras(txt);
-      syncAllAfterStateReplace();
-      U.toast('Backup restaurado!');
-    } catch (_) {
-      const manual = window.prompt('Cole aqui o texto JSON do backup:');
-      if (!manual) return;
-      try {
-        state = S.parseBackup(manual);
-        restoreBackupExtras(manual);
-        syncAllAfterStateReplace();
-        U.toast('Backup restaurado!');
-      } catch (_) {
-        U.toast('JSON inválido.');
-      }
-    }
-  }
-
-  function exportJson() {
-    if (typeof S.markBackupNow === 'function') S.markBackupNow(state);
-    safeSave();
-    renderBackupStatus();
-    const blob = new Blob([buildFullBackupJSON()], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `arena-do-altar-backup-${U.todayKey()}.json`;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    U.toast('.JSON baixado!');
-    window.ALTAR_HOJE?.render?.();
+    URL.revokeObjectURL(url);
+    U.toast('Backup exportado!');
   }
 
-  function shareText(text) {
-    if (navigator.share) {
-      navigator.share({ title: 'Arena do Altar', text, url: location.href }).catch(() => {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${text}\n${location.href}`).then(() => U.toast('Link copiado!'));
-    } else {
-      U.toast('Copie o endereço do navegador.');
-    }
+  function importBackup(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        if (!parsed || typeof parsed !== 'object') throw new Error('Inválido');
+        state = { ...S.defaultState(), ...parsed };
+        persist();
+        renderStudy();
+        rebuildMcQueue(true);
+        renderPlano();
+        renderEvolutionAndHeatmap();
+        U.toast('Backup importado com sucesso!');
+      } catch (_) {
+        U.toast('Arquivo de backup inválido.');
+      }
+    };
+    reader.readAsText(file);
   }
 
-  // ==================== ATALHOS DE TECLADO (DESKTOP) ====================
+  // ==================== ATALHOS DE TECLADO & PWA ====================
   function bindKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tgt = e.target;
-      if (tgt && (/^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName) || tgt.isContentEditable)) return;
-      if (U.$$('.modal-backdrop:not(.hidden)').length > 0) return;
-      if (U.$('#hnSheetBackdrop.is-open')) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
 
-      const key = e.key;
-      const lower = key.toLowerCase();
-      const quizVisible = !U.$('#tab-quiz')?.classList.contains('hidden');
-      const provaVisible = !U.$('#tab-prova')?.classList.contains('hidden');
-      const examActiveVisible = provaVisible && !U.$('#examActive')?.classList.contains('hidden');
-
-      if (quizVisible && currentQuizMode === 'mc' && mcQueue.length) {
-        const q = mcQueue[mcIdx];
-        const ansState = q ? mcAnsweredMap[q.id] : null;
-        if (key === 'ArrowRight') {
-          if (mcIdx < mcQueue.length - 1) { e.preventDefault(); mcIdx += 1; mcPendingMS.clear(); renderMC(); }
+      if (e.key === 'Escape') {
+        const duelModal = U.$('#modalDuel');
+        if (duelModal && !duelModal.classList.contains('hidden')) {
+          closeDuelModal();
           return;
         }
-        if (key === 'ArrowLeft') {
-          if (mcIdx > 0) { e.preventDefault(); mcIdx -= 1; mcPendingMS.clear(); renderMC(); }
+        const examCardModal = U.$('#modalExamCard');
+        if (examCardModal && !examCardModal.classList.contains('hidden')) {
+          U.closeModal('#modalExamCard');
           return;
         }
-        if (key === 'Enter' && q) {
-          if (!ansState && q.type === 'MS' && mcPendingMS.size > 0) { e.preventDefault(); confirmMS(); }
-          else if (ansState && mcIdx < mcQueue.length - 1) { e.preventDefault(); mcIdx += 1; mcPendingMS.clear(); renderMC(); }
+        if (realExamActive) {
+          setRealExamMode(false);
           return;
         }
-        if (lower === 'f' && q && q.type !== 'VF') {
-          e.preventDefault(); toggleFavorite(q.id); return;
-        }
-        if (!ansState && q) {
-          const order = getOptionOrder(q, state.prefs.shuffleOpts);
-          if (q.type === 'VF') {
-            if (lower === 'v' || key === '1') { e.preventDefault(); commitSingleMcAnswer(q, 0); return; }
-            if (lower === 'f' || key === '2') { e.preventDefault(); commitSingleMcAnswer(q, 1); return; }
-          } else {
-            const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
-            const dispIdx = idxMap[lower];
-            if (dispIdx !== undefined && dispIdx < order.length) {
-              const orig = order[dispIdx];
-              if (mcEliminated[q.id]?.has(orig)) return;
-              e.preventDefault();
-              if (q.type === 'MS') {
-                if (mcPendingMS.has(orig)) mcPendingMS.delete(orig);
-                else mcPendingMS.add(orig);
-                renderMC();
-              } else {
-                commitSingleMcAnswer(q, orig);
-              }
-              return;
-            }
-          }
-        }
+        return;
       }
 
-      if (quizVisible && currentQuizMode === 'flash' && fcQueue.length) {
-        const card = U.$('#fcCard');
-        const flipped = Boolean(card && card.classList.contains('flipped'));
-        if (key === ' ' || key === 'Enter') {
-          if (tgt === card) return;
-          e.preventDefault(); card?.click(); return;
-        }
-        if (key === 'ArrowRight') { e.preventDefault(); fcIdx = (fcIdx + 1) % fcQueue.length; renderFlash(); return; }
-        if (key === 'ArrowLeft') { e.preventDefault(); fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length; renderFlash(); return; }
-        if (flipped) {
-          if (key === '1') { e.preventDefault(); rateFlash('fail'); return; }
-          if (key === '2') { e.preventDefault(); rateFlash('hard'); return; }
-          if (key === '3') { e.preventDefault(); rateFlash('ok'); return; }
-        }
-      }
+      if (typing || !isQuizMcVisible()) return;
+      const q = mcQueue[mcIdx];
+      if (!q) return;
 
-      if (examActiveVisible && exam) {
-        const q = exam.questions[exam.cur];
-        if (!q) return;
-        if (key === 'ArrowRight' && exam.cur < exam.questions.length - 1) {
-          e.preventDefault(); exam.cur += 1; renderExamQuestion(); return;
-        }
-        if (key === 'ArrowLeft' && exam.cur > 0) {
-          e.preventDefault(); exam.cur -= 1; renderExamQuestion(); return;
-        }
-        if (lower === 'f' && q.type !== 'VF') {
-          e.preventDefault(); U.$('#btnExamFlag')?.click(); return;
-        }
-        if (q.type === 'VF') {
-          if (lower === 'v' || key === '1') { e.preventDefault(); selectExamOption(q, 0); return; }
-          if (lower === 'f' || key === '2') { e.preventDefault(); selectExamOption(q, 1); return; }
-        } else {
-          const order = exam.optOrders[q.id] || q.opts.map((_, i) => i);
-          const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
-          const dispIdx = idxMap[lower];
-          if (dispIdx !== undefined && dispIdx < order.length) {
-            const orig = order[dispIdx];
-            if (examEliminated[q.id]?.has(orig)) return;
-            e.preventDefault(); selectExamOption(q, orig); return;
+      const lower = e.key.toLowerCase();
+      if (lower === 'f') {
+        toggleFavorite(q.id);
+        renderMcQuestion();
+        return;
+      }
+      if (e.key === 'ArrowRight' || (e.key === 'Enter' && mcAnsweredMap[q.id])) {
+        if (mcIdx < mcQueue.length - 1) { mcIdx += 1; renderMcQuestion(); }
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        if (mcIdx > 0) { mcIdx -= 1; renderMcQuestion(); }
+        return;
+      }
+      if (!mcAnsweredMap[q.id]) {
+        const order = getOptionOrder(q);
+        const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
+        if (q.type === 'VF' && (lower === 'v' || lower === 'f')) {
+          const orig = lower === 'v' ? 0 : 1;
+          submitMcAnswer(q, [orig]);
+        } else if (Object.prototype.hasOwnProperty.call(keyMap, lower)) {
+          const pos = keyMap[lower];
+          if (pos < order.length && q.type !== 'MS') {
+            submitMcAnswer(q, [order[pos]]);
           }
         }
       }
     });
   }
 
-  // ==================== SERVICE WORKER & PWA ====================
-  function initPWA() {
+  function registerPwa() {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        swRegistration = reg;
+      }).catch(() => { /* noop */ });
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
       U.$('#btnInstall')?.classList.remove('hidden');
     });
+  }
+
+  // ==================== EVENTOS & BOOT ====================
+  function bindEvents() {
+    U.$$('.nav-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    U.$$('[data-qmode]').forEach((b) => b.addEventListener('click', () => switchQuizMode(b.dataset.qmode)));
+
+    U.$('#btnTheme')?.addEventListener('click', cycleTheme);
+    U.$$('#themePicker .theme-opt').forEach((btn) => {
+      btn.addEventListener('click', () => setTheme(btn.dataset.themeChoice, true, true));
+    });
+    U.$('#btnFont')?.addEventListener('click', () => {
+      const order = ['sm', 'md', 'lg'];
+      const cur = order.indexOf(state.prefs.fontScale || 'md');
+      state.prefs.fontScale = order[(cur + 1) % order.length];
+      applyPrefs();
+      safeSave();
+    });
+    U.$('#btnSound')?.addEventListener('click', () => {
+      state.prefs.sound = !state.prefs.sound;
+      applyPrefs();
+      safeSave();
+    });
+    U.$('#prefGoal')?.addEventListener('change', (e) => {
+      state.prefs.dailyGoal = Math.max(1, Math.min(200, Number(e.target.value) || 10));
+      persist();
+    });
+
+    U.$('#globalSearch')?.addEventListener('input', runGlobalSearch);
+    U.$('#quizFilter')?.addEventListener('change', () => {
+      rebuildMcQueue(true);
+      rebuildShortQueue(true);
+    });
+    U.$('#quizTypeFilter')?.addEventListener('change', () => rebuildMcQueue(true));
+
+    U.$('#btnTrapOnly')?.addEventListener('click', () => {
+      trapOnly = !trapOnly;
+      if (trapOnly) {
+        practiceErrorsOnly = false;
+        favOnly = false;
+        guessOnly = false;
+        negativeOnly = false;
+        finalSprintActive = false;
+        syncFavFilterButton();
+        syncNegativeFilterButton();
+        syncGuessFilterButton();
+      }
+      syncTrapButton();
+      rebuildMcQueue(true);
+    });
+
+    U.$('#btnPracticeErrors')?.addEventListener('click', () => {
+      practiceErrorsOnly = !practiceErrorsOnly;
+      if (practiceErrorsOnly) {
+        trapOnly = false;
+        favOnly = false;
+        guessOnly = false;
+        negativeOnly = false;
+        finalSprintActive = false;
+        syncTrapButton();
+        syncFavFilterButton();
+        syncNegativeFilterButton();
+        syncGuessFilterButton();
+      }
+      rebuildMcQueue(true);
+    });
+
+    U.$$('[data-exam-len]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        examLen = Number(btn.dataset.examLen) || 10;
+        U.$$('[data-exam-len]').forEach((b) => b.classList.toggle('active', b === btn));
+        updateExamAvailability();
+      });
+    });
+
+    U.$('#btnStartExam')?.addEventListener('click', startNewExam);
+    U.$('#btnExamFlag')?.addEventListener('click', () => {
+      if (!exam) return;
+      const q = exam.questions[exam.cur];
+      if (!Array.isArray(exam.flags)) exam.flags = [];
+      const i = exam.flags.indexOf(q.id);
+      if (i >= 0) exam.flags.splice(i, 1);
+      else exam.flags.push(q.id);
+      saveExamSession();
+      renderExamQuestion();
+    });
+    U.$('#btnExitRealExam')?.addEventListener('click', () => setRealExamMode(false));
+
+    U.$('#btnExport')?.addEventListener('click', exportBackup);
+    U.$('#importFile')?.addEventListener('change', (e) => importBackup(e.target.files?.[0]));
+    U.$('#btnReset')?.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'Resetar progresso?',
+        message: 'Isso apagará XP, erros, favoritos e histórico local.',
+        confirmLabel: 'Resetar tudo',
+        danger: true
+      });
+      if (!ok) return;
+      state = S.defaultState();
+      clearExamSession();
+      persist();
+      renderStudy();
+      rebuildMcQueue(true);
+      renderPlano();
+      renderEvolutionAndHeatmap();
+      U.toast('Progresso zerado.');
+    });
+
     U.$('#btnInstall')?.addEventListener('click', async () => {
       if (!deferredInstallPrompt) return;
       deferredInstallPrompt.prompt();
@@ -4384,375 +3984,51 @@
       deferredInstallPrompt = null;
       U.$('#btnInstall')?.classList.add('hidden');
     });
-    window.addEventListener('online', updateDiagnostics);
-    window.addEventListener('offline', updateDiagnostics);
-
-    const swEl = U.$('#diagSw');
-    if (!('serviceWorker' in navigator)) {
-      if (swEl) swEl.textContent = 'Indisponível';
-      return;
-    }
-    navigator.serviceWorker.register('./sw.js')
-      .then((reg) => {
-        swRegistration = reg;
-        if (swEl) swEl.textContent = reg.active ? 'Ativo (Offline)' : 'Instalando…';
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              U.$('#updateBar')?.classList.remove('hidden');
-            }
-            if (swEl && reg.active) swEl.textContent = 'Ativo (Offline)';
-          });
-        });
-      })
-      .catch(() => { if (swEl) swEl.textContent = 'Erro no SW'; });
-  }
-
-  // ==================== BIND DE EVENTOS ====================
-  function bindEvents() {
-    U.$$('.nav-btn[data-tab]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-    U.$$('.subrail [data-atlas]').forEach((btn) => btn.addEventListener('click', () => switchAtlas(btn.dataset.atlas)));
-
-    U.$('#btnFontDec')?.addEventListener('click', () => {
-      state.prefs.fontScale = Math.max(0.85, Number(((state.prefs.fontScale || 1) - 0.05).toFixed(2)));
-      applyPrefs(); safeSave();
-    });
-    U.$('#btnFontInc')?.addEventListener('click', () => {
-      state.prefs.fontScale = Math.min(1.25, Number(((state.prefs.fontScale || 1) + 0.05).toFixed(2)));
-      applyPrefs(); safeSave();
-    });
-    U.$('#btnFontToggle')?.addEventListener('click', () => {
-      state.prefs.font = state.prefs.font === 'serif' ? 'sans' : 'serif';
-      applyPrefs(); safeSave();
-      U.toast(state.prefs.font === 'serif' ? 'Fonte Serif' : 'Fonte Sans');
-    });
-    U.$('#btnThemeToggle')?.addEventListener('click', cycleTheme);
-    U.$('#btnAccount')?.addEventListener('click', () => { A.renderAccountModal(state); U.openModal('#modalAccount'); });
-    U.$('#btnShareApp')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
-    U.$('#btnShareApp2')?.addEventListener('click', () => shareText('Estude Levítico & Malaquias na Arena do Altar (Vestibular Bíblico 2027)!'));
 
     U.$('#btnCloseLesson')?.addEventListener('click', () => U.closeModal('#modalLesson'));
-    U.$('#btnCloseRef')?.addEventListener('click', () => U.closeModal('#modalRef'));
-    U.$('#btnCloseAccount')?.addEventListener('click', () => U.closeModal('#modalAccount'));
-    ['modalLesson', 'modalRef', 'modalAccount'].forEach((id) => {
-      U.$('#' + id)?.addEventListener('click', (e) => { if (e.target.id === id) U.closeModal('#' + id); });
+    U.$('#modalLesson')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) U.closeModal('#modalLesson');
     });
 
-    U.$('#globalSearchInput')?.addEventListener('input', U.debounce(runGlobalSearch, 140));
-    U.$('#globalSearchInput')?.addEventListener('focus', () => {
-      if ((U.$('#globalSearchInput')?.value || '').trim().length >= 2) runGlobalSearch();
-    });
-    U.$('#btnClearSearch')?.addEventListener('click', () => {
-      if (U.$('#globalSearchInput')) U.$('#globalSearchInput').value = '';
-      hideGlobalSearchResults();
-    });
-
-    U.$$('.altar-pin').forEach((pin) => {
-      pin.addEventListener('click', () => renderAltar(pin.dataset.place));
-      pin.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderAltar(pin.dataset.place); }
-      });
-    });
-
-    U.$$('[data-tl]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        U.$$('[data-tl]').forEach((b) => b.classList.toggle('active', b === btn));
-        renderTimeline(btn.dataset.tl);
-      });
-    });
-
-    U.$('#glossarySearch')?.addEventListener('input', U.debounce(renderGlossary, 120));
-    U.$('#glossaryFilter')?.addEventListener('change', renderGlossary);
-
-    U.$$('[data-qmode]').forEach((btn) => btn.addEventListener('click', () => switchQuizMode(btn.dataset.qmode)));
-    U.$('#chapterFilter')?.addEventListener('change', () => {
-      practiceErrorsOnly = false;
-      rebuildMcQueue(); rebuildShortQueue(); renderShort(); rebuildFlashQueue(); renderFlash();
-    });
-    U.$('#typeFilter')?.addEventListener('change', () => { practiceErrorsOnly = false; rebuildMcQueue(); });
-    U.$('#exTrapBtn')?.addEventListener('click', () => setTrapMode(!trapOnly));
-    U.$('#btnFavFilter')?.addEventListener('click', () => setFavMode(!favOnly));
-    U.$('#btnShuffle')?.addEventListener('click', () => {
-      if (currentQuizMode === 'short') { rebuildShortQueue(true); renderShort(); U.toast('Desafios embaralhados!'); }
-      else if (currentQuizMode === 'flash') { rebuildFlashQueue(true); renderFlash(); U.toast('Cards embaralhados!'); }
-      else { rebuildMcQueue(true); U.toast('Questões embaralhadas!'); }
-    });
-    U.$('#chkShuffleOpts')?.addEventListener('change', (e) => {
-      state.prefs.shuffleOpts = e.target.checked;
-      mcOptionOrder = {}; safeSave(); applyPrefs(); renderMC();
-    });
-    U.$('#btnConfirmMS')?.addEventListener('click', confirmMS);
-    U.$('#btnPrevQ')?.addEventListener('click', () => { if (mcIdx > 0) { mcIdx -= 1; mcPendingMS.clear(); renderMC(); } });
-    U.$('#btnNextQ')?.addEventListener('click', () => { if (mcIdx < mcQueue.length - 1) { mcIdx += 1; mcPendingMS.clear(); renderMC(); } });
-
-    U.$('#btnCheckShort')?.addEventListener('click', checkShort);
-    U.$('#shortInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkShort(); });
-    U.$('#btnHintShort')?.addEventListener('click', () => { const s = shortQueue[shortIdx]; if (s) U.toast(`Dica: ${s.hint}`); });
-    U.$('#btnRevealShort')?.addEventListener('click', () => {
-      const s = shortQueue[shortIdx], fb = U.$('#shortFeedback');
-      if (!s || !fb) return;
-      const sid = getShortId(s);
-      if (shortAnsweredSet.has(sid)) {
-        fb.classList.remove('hidden', 'ok', 'bad');
-        fb.innerHTML = `<strong>Resposta:</strong> ${U.escapeHtml(s.exp)}`;
-        return;
-      }
-      shortRevealedSet.add(sid);
-      fb.classList.remove('hidden', 'ok', 'bad');
-      fb.innerHTML = `<strong>Resposta (0 XP):</strong> ${U.escapeHtml(s.exp)}`;
-    });
-    U.$('#btnPrevShort')?.addEventListener('click', () => {
-      if (!shortQueue.length) return;
-      shortIdx = (shortIdx - 1 + shortQueue.length) % shortQueue.length; renderShort();
-    });
-    U.$('#btnNextShort')?.addEventListener('click', () => {
-      if (!shortQueue.length) return;
-      shortIdx = (shortIdx + 1) % shortQueue.length; renderShort();
-    });
-
-    U.$$('[data-fcsource]').forEach((b) => {
-      b.addEventListener('click', () => {
-        U.$$('[data-fcsource]').forEach((x) => x.classList.toggle('active', x === b));
-        fcSource = b.dataset.fcsource;
-        rebuildFlashQueue(); renderFlash();
-      });
-    });
-    const flipCard = () => {
-      const card = U.$('#fcCard'); if (!card) return;
-      clearFcResetAnim(); card.classList.remove('no-anim'); void card.offsetWidth; card.classList.toggle('flipped');
-    };
-    U.$('#fcCard')?.addEventListener('click', flipCard);
-    U.$('#fcCard')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(); }
-    });
-    U.$('#btnFcFail')?.addEventListener('click', () => rateFlash('fail'));
-    U.$('#btnFcHard')?.addEventListener('click', () => rateFlash('hard'));
-    U.$('#btnFcOk')?.addEventListener('click', () => rateFlash('ok'));
-    U.$('#btnFcPrev')?.addEventListener('click', () => {
-      if (!fcQueue.length) return;
-      fcIdx = (fcIdx - 1 + fcQueue.length) % fcQueue.length; renderFlash();
-    });
-    U.$('#btnFcNext')?.addEventListener('click', () => {
-      if (!fcQueue.length) return;
-      fcIdx = (fcIdx + 1) % fcQueue.length; renderFlash();
-    });
-
-    U.$$('[data-gmode]').forEach((b) => {
-      b.addEventListener('click', () => {
-        U.$$('[data-gmode]').forEach((x) => x.classList.toggle('active', x === b));
-        const mode = b.dataset.gmode;
-        U.$('#gameMode-pairs')?.classList.toggle('hidden', mode !== 'pairs');
-        U.$('#gameMode-chrono')?.classList.toggle('hidden', mode !== 'chrono');
-        if (mode !== 'pairs') pausePairsTimer();
-      });
-    });
-    U.$('#btnPairsReset')?.addEventListener('click', () => initPairsRound(pairRound));
-    U.$('#btnPairsNext')?.addEventListener('click', () => initPairsRound(pairRound + 1));
-    U.$('#btnChronoShuffle')?.addEventListener('click', () => initChronoRound(chronoRound, true));
-    U.$('#btnChronoCheck')?.addEventListener('click', checkChrono);
-    U.$('#btnChronoNext')?.addEventListener('click', () => initChronoRound(chronoRound + 1, true));
-
-    U.$$('[data-pmode]').forEach((b) => {
-      b.addEventListener('click', () => {
-        U.$$('[data-pmode]').forEach((x) => x.classList.toggle('active', x === b));
-        U.$('#provaMode-exam')?.classList.toggle('hidden', b.dataset.pmode !== 'exam');
-        U.$('#provaMode-timer')?.classList.toggle('hidden', b.dataset.pmode !== 'timer');
-      });
-    });
-    U.$$('[data-elen]').forEach((b) => {
-      b.addEventListener('click', () => {
-        U.$$('[data-elen]').forEach((x) => x.classList.toggle('active', x === b));
-        examLen = Number(b.dataset.elen) || 10;
-        updateExamAvailability();
-      });
-    });
-    U.$('#btnStartExam')?.addEventListener('click', () => startExam(null));
-    U.$('#btnResumeExam')?.addEventListener('click', () => { if (state.savedExam) startExam(state.savedExam); });
-    U.$('#chkRealExamMode')?.addEventListener('change', (e) => {
-      examCustom.realMode = Boolean(e.target.checked);
-      U.$('#ecRealMode')?.classList.toggle('active', examCustom.realMode);
-    });
-    U.$('#btnExitRealExam')?.addEventListener('click', () => setRealExamMode(false));
-    U.$('#btnExamFlag')?.addEventListener('click', () => {
-      if (!exam) return;
-      const id = exam.questions[exam.cur].id;
-      const idx = exam.flags.indexOf(id);
-      if (idx === -1) exam.flags.push(id); else exam.flags.splice(idx, 1);
-      state.savedExam = exam; safeSave(); renderExamQuestion();
-    });
-    U.$('#btnExamPrev')?.addEventListener('click', () => { if (exam && exam.cur > 0) { exam.cur -= 1; renderExamQuestion(); } });
-    U.$('#btnExamNext')?.addEventListener('click', () => { if (exam && exam.cur < exam.questions.length - 1) { exam.cur += 1; renderExamQuestion(); } });
-    U.$('#btnSubmitExam')?.addEventListener('click', async () => {
-      if (!exam) return;
-      const answered = Object.values(exam.answers).filter((a) => a.length > 0).length;
-      if (answered < exam.questions.length) {
-        const ok = await confirmDialog({
-          kicker: 'Entregar Simulado', title: 'Questões em branco',
-          message: `Você respondeu ${answered} de ${exam.questions.length} questões. Deseja entregar e corrigir agora mesmo?`,
-          confirmLabel: 'Entregar agora', cancelLabel: 'Continuar prova'
-        });
-        if (!ok || !exam) return;
-      }
-      submitExam(false);
-    });
-    U.$('#btnGabAll')?.addEventListener('click', () => { gabFilter = 'all'; renderGabarito(); });
-    U.$('#btnGabWrong')?.addEventListener('click', () => { gabFilter = 'wrong'; renderGabarito(); });
-    U.$('#btnNewExam')?.addEventListener('click', () => {
-      U.$('#examResult')?.classList.add('hidden');
-      U.$('#examSetup')?.classList.remove('hidden');
-      U.$('#btnResumeExam')?.classList.toggle('hidden', !state.savedExam);
-      updateExamAvailability();
-    });
-    U.$('#btnPrintResult')?.addEventListener('click', () => window.print());
-    U.$('#btnShareResult')?.addEventListener('click', () => {
-      if (!lastExamResult) return;
-      shareText(`Tirei nota ${lastExamResult.grade.toFixed(1).replace('.', ',')} (${lastExamResult.correct}/${lastExamResult.total}) no simulado Arena do Altar!`);
-    });
-
-    U.$$('[data-preset]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (freeRunning) toggleFreeTimer();
-        freePresetSec = (Number(b.dataset.preset) || 60) * 60;
-        freeRemainSec = freePresetSec; updateFreeTimerDisplay();
-      });
-    });
-    U.$('#btnFreeStart')?.addEventListener('click', toggleFreeTimer);
-    U.$('#btnFreeReset')?.addEventListener('click', () => {
-      if (freeRunning) toggleFreeTimer();
-      freeRemainSec = freePresetSec; updateFreeTimerDisplay();
-    });
-
-    U.$('#errFilter')?.addEventListener('change', renderErrorsTab);
-    U.$('#btnPracticeErrors')?.addEventListener('click', () => {
-      const errIds = Object.keys(state.errors);
-      if (!errIds.length) { U.toast('Sem erros ativos!'); return; }
-      errIds.forEach((id) => delete mcAnsweredMap[id]);
-      practiceErrorsOnly = true; trapOnly = false; favOnly = false; guessOnly = false; finalSprintActive = false;
-      syncTrapButton(); syncFavFilterButton(); syncGuessFilterButton();
-      if (U.$('#chapterFilter')) U.$('#chapterFilter').value = 'all';
-      if (U.$('#typeFilter')) U.$('#typeFilter').value = 'all';
-      rebuildMcQueue(true);
-      switchTab('quiz'); switchQuizMode('mc');
-    });
-
-    U.$('#examDateInput')?.addEventListener('change', (e) => { state.prefs.examDate = e.target.value; applyPrefs(); safeSave(); });
-    U.$('#dailyGoalSelect')?.addEventListener('change', (e) => { state.prefs.dailyGoal = Math.max(1, Number(e.target.value) || 10); persist(); });
-    U.$('#themeSelect')?.addEventListener('change', (e) => setTheme(e.target.value, true, false));
-    U.$('#fontSelect')?.addEventListener('change', (e) => { state.prefs.font = e.target.value; applyPrefs(); safeSave(); });
-    U.$('#prefSound')?.addEventListener('change', (e) => { state.prefs.sound = e.target.checked; safeSave(); });
-    U.$('#prefVibrate')?.addEventListener('change', (e) => { state.prefs.vibrate = e.target.checked; safeSave(); });
-    U.$('#prefShuffleOpts')?.addEventListener('change', (e) => {
-      state.prefs.shuffleOpts = e.target.checked; mcOptionOrder = {}; applyPrefs(); safeSave(); renderMC();
-    });
-
-    U.$('#btnCopyBackup')?.addEventListener('click', copyBackup);
-    U.$('#btnPasteBackup')?.addEventListener('click', pasteBackup);
-    U.$('#btnExport')?.addEventListener('click', exportJson);
-    U.$('#importJsonInput')?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try { const rawTxt = String(reader.result || ''); state = S.parseBackup(rawTxt); restoreBackupExtras(rawTxt); syncAllAfterStateReplace(); U.toast('.JSON importado!'); }
-        catch (_) { U.toast('Arquivo inválido.'); }
-      };
-      reader.readAsText(file); e.target.value = '';
-    });
-    U.$('#btnResetAll')?.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        kicker: 'Atenção', title: 'Resetar todo o progresso?',
-        message: 'Isso apaga XP, lições lidas, favoritas, chutes, anotações por lição, recordes do duelo, ofensiva, histórico de simulados e caderno de erros salvos neste aparelho. Essa ação não pode ser desfeita.',
-        confirmLabel: 'Apagar tudo', cancelLabel: 'Manter dados', danger: true
-      });
-      if (!ok) return;
-      try {
-        localStorage.removeItem('arena_do_altar_ep_done_v1');
-        localStorage.removeItem(LESSON_NOTES_KEY);
-        localStorage.removeItem(GUESSES_KEY);
-        localStorage.removeItem(DUEL_BEST_KEY);
-      } catch (_) { /* noop */ }
-      state = S.resetAll(); syncAllAfterStateReplace(); U.toast('Progresso reiniciado.');
-    });
-
-    U.$('#btnApplyUpdate')?.addEventListener('click', () => {
-      if ('serviceWorker' in navigator && swRegistration && swRegistration.waiting) {
-        let reloaded = false;
-        const doReload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
-        navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
-        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
-        setTimeout(doReload, 1200);
-      } else { location.reload(); }
-    });
-    U.$('#btnDismissUpdate')?.addEventListener('click', () => U.$('#updateBar')?.classList.add('hidden'));
-    U.$('#btnForceUpdate')?.addEventListener('click', async () => {
-      try {
-        if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); }
-        if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); }
-        U.toast('Cache limpo! Recarregando…');
-        setTimeout(() => location.reload(), 450);
-      } catch (_) { location.reload(); }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const openModals = U.$$('.modal-backdrop:not(.hidden)');
-        if (openModals.length) {
-          const top = openModals[openModals.length - 1];
-          if (top.id === 'modalConfirm') { resolveConfirm(false); return; }
-          if (top.id === 'modalStudyText' && window.ALTAR_MIDIA && typeof window.ALTAR_MIDIA.stopTts === 'function') {
-            window.ALTAR_MIDIA.stopTts();
-          }
-          U.closeModal(top);
-          return;
-        }
-        if (realExamActive) setRealExamMode(false);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        stopQuestionTimer();
+        if (exam) saveExamSession();
+        safeSave();
       }
     });
 
     bindKeyboardShortcuts();
   }
 
-  // ==================== INICIALIZAÇÃO ====================
   function boot() {
-    ensureToday();
+    ensureV3Styles();
     syncInitialTheme();
-    if (typeof state.prefs.shuffleOpts !== 'boolean') { state.prefs.shuffleOpts = true; safeSave(); }
+    ensureToday();
     applyPrefs();
+    populateFilters();
+    ensureFilterBarButtons();
+    ensureExamSizeButtons();
     renderHeaderKPIs();
-    populateChapterFilters();
-    renderKeyNumbers();
-    ensureFinalSprintBanner();
-    ensureDuelQuickShortcuts();
-    renderLessons();
-    ensureConfusionComparatorUI();
-    renderAltar('altar-holocausto');
-    renderTypology();
-    renderWorshipCompare();
-    renderTimeline('all');
-    renderGlossary();
-    renderAuthors();
-    renderAlerts();
-    syncTrapButton();
-    syncFavFilterButton();
-    ensureGuessFilterButton();
-    rebuildMcQueue();
-    rebuildShortQueue();
-    rebuildFlashQueue();
-    switchQuizMode('mc');
-    initPairsRound(0);
-    initChronoRound(0, true);
-    updateFreeTimerDisplay();
-    if (state.savedExam) U.$('#btnResumeExam')?.classList.remove('hidden');
-    ensureExamCustomUI();
+    updateCountdown();
+    renderStudy();
+    rebuildMcQueue(true);
+    rebuildShortQueue(true);
+    rebuildFlashQueue(true);
+    renderGames();
+    renderPlano();
+    renderEvolutionAndHeatmap();
     updateExamAvailability();
-    injectKeyboardHints();
-    renderPlanoTab();
+    renderExamResumeBanner();
+    updateDiagnostics();
     bindEvents();
-    initPWA();
+    registerPwa();
+    loadEditionConfigAndBanks();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();
