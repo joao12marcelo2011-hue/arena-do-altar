@@ -1485,3 +1485,23 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   text-align: center;
   box-shadow: 0 0 0 2px var(--surface, var(--bg));
 }
+
+/* Mantém o seletor de abas do Quiz em uma única linha rolável no mobile */
+.subtabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 6px;
+  padding: 4px;
+}
+.subtabs::-webkit-scrollbar { display: none; }
+
+.subtabs .subtab,
+.subtabs button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
