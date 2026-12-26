@@ -1081,14 +1081,14 @@ tbody td:first-child { font-weight: 700; color: var(--text); }
   background: var(--gold-bg);
   box-shadow: inset 0 0 0 1px var(--border-gold);
 }
-.nav-badge,
-.hn-nav-badge {
-  position: absolute; top: 2px; right: calc(50% - 22px);
-  min-width: 17px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill);
+/* Selo da dock legada (o .hn-nav-badge da dock atual fica apenas em hoje-nav.css) */
+.nav-badge {
+  position: absolute; top: 3px; left: calc(50% + 2px); right: auto;
+  min-width: 16px; height: 15px; padding: 0 3.5px; border-radius: var(--radius-pill);
   background: var(--bad); color: var(--bad-ink);
-  font-size: 0.6rem; line-height: 16px; font-weight: 800; letter-spacing: -0.02em;
+  font-size: 0.56rem; line-height: 15px; font-weight: 800; letter-spacing: -0.02em;
   display: inline-flex; align-items: center; justify-content: center;
-  text-align: center; pointer-events: none; z-index: 3;
+  white-space: nowrap; text-align: center; pointer-events: none; z-index: 3;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--nav-bg);
 }
