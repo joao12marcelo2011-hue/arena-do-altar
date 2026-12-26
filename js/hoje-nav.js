@@ -595,12 +595,12 @@
         { title: 'Caderno de Erros', sub: errCount ? `${errCount} erro${errCount === 1 ? '' : 's'} ativo${errCount === 1 ? '' : 's'} para revisar` : 'Nenhum erro ativo!', icon: 'alert', tone: errCount ? 'is-bad' : 'is-ok', badge: errCount ? String(errCount) : '', badgeTone: 'bad', run: () => openOriginalTab('erros') },
         { title: 'Jogos de Fixação', sub: 'Pares e Ordem Cronológica', icon: 'game', tone: 'is-teal', badge: '', badgeTone: 'gold', run: () => openOriginalTab('jogo') },
         { title: 'Plano, Medalhas & Backup', sub: 'Cronograma, histórico, JSON e PWA', icon: 'calendar', tone: '', badge: '', badgeTone: 'gold', run: () => openOriginalTab('plano') },
-        { title: 'Seu Progresso Local', sub: 'Resumo rápido do perfil offline', icon: 'user', tone: '', badge: '', badgeTone: 'gold', run: () => { closeSheet(); U.$('#btnAccount')?.click(); } }
-                 { title: 'Modo Véspera (5 min)', sub: 'Cartões rápidos de números, datas e alertas', icon: 'flame', tone: '', badge: 'Novo', badgeTone: 'gold', run: () => { window.location.href = './modulos/vespera/index.html'; } },
+        { title: 'Seu Progresso Local', sub: 'Resumo rápido do perfil offline', icon: 'user', tone: '', badge: '', badgeTone: 'gold', run: () => { closeSheet(); U.$('#btnAccount')?.click(); } },
+        { title: 'Modo Véspera (5 min)', sub: 'Cartões rápidos de números, datas e alertas', icon: 'flame', tone: '', badge: 'Novo', badgeTone: 'gold', run: () => { window.location.href = './modulos/vespera/index.html'; } },
         { title: 'Detetive da Banca', sub: 'Treine pegadinhas e divergências da apostila', icon: 'alert', tone: 'is-bad', badge: 'Novo', badgeTone: 'gold', run: () => { window.location.href = './modulos/banca/index.html'; } },
         { title: 'Batalha de Referências', sub: 'Rapid-fire 10s: onde está cada passagem?', icon: 'bolt', tone: 'is-teal', badge: 'Novo', badgeTone: 'teal', run: () => { window.location.href = './jogos/referencias/index.html'; } },
         { title: 'Completar Lacunas (Cloze)', sub: 'Fixe termos hebraicos, gregos e autores', icon: 'type', tone: '', badge: 'Novo', badgeTone: 'teal', run: () => { window.location.href = './jogos/lacunas/index.html'; } },
-        { title: 'Leitura Bíblica ARC', sub: 'Checklist Lv 1–27, Ml 1–4 e notas offline', icon: 'book', tone: 'is-ok', badge: 'Novo', badgeTone: 'ok', run: () => { window.location.href = './modulos/leitura/index.html'; } },
+        { title: 'Leitura Bíblica ARC', sub: 'Checklist Lv 1–27, Ml 1–4 e notas offline', icon: 'book', tone: 'is-ok', badge: 'Novo', badgeTone: 'ok', run: () => { window.location.href = './modulos/leitura/index.html'; } }
       ];
 
       const isSerif = document.documentElement.getAttribute('data-font') === 'serif';
