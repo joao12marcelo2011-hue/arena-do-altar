@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v2.5 — Módulo Autônomo: Estudos à parte (4 Módulos)
+ * Arena do Altar v2.9.2 — Módulo Autônomo: Estudos à parte (4 Módulos)
  * Arquivo: ./js/estudos-aparte.js (100% Offline-First, CSP-safe)
- *  - Auto-injeta o botão na .subrail e o painel #atlas-estudos-aparte
- *    caso ainda não existam no index.html.
+ *  - Auto-injeta/posiciona #atlas-estudos-aparte junto às demais .atlas-pane.
+ *  - Sincroniza body.atlas-non-licoes e estado ativo na .subrail.
  *  - Permite substituir os 4 textos via window.ALTAR_ESTUDOS_PARTE
  *    ou D.ESTUDOS_PARTE sem mexer na interface.
  * ===================================================================== */
@@ -35,8 +35,10 @@
 
   const EP_DONE_KEY = 'arena_do_altar_ep_done_v1';
   const ATLAS_ID = 'estudos-aparte';
+  const ATLAS_ALT_ID = 'estudos-parte';
   let epFilter = 'all';
   const epOpenSet = new Set();
+  let atlasObserver = null;
 
   const DEFAULT_ESTUDOS_PARTE = [
     {
@@ -166,6 +168,18 @@
     }
   ];
 
+  function isEpId(id) {
+    return id === ATLAS_ID || id === ATLAS_ALT_ID;
+  }
+
+  function getEpPane() {
+    return U.$(`#atlas-${ATLAS_ID}`) || U.$(`#atlas-${ATLAS_ALT_ID}`);
+  }
+
+  function getEpSubrailBtn() {
+    return U.$(`#tab-estudo .subrail [data-atlas="${ATLAS_ID}"], #tab-estudo .subrail [data-atlas="${ATLAS_ALT_ID}"]`);
+  }
+
   function getList() {
     if (Array.isArray(D.ESTUDOS_PARTE) && D.ESTUDOS_PARTE.length) return D.ESTUDOS_PARTE;
     if (Array.isArray(window.ALTAR_ESTUDOS_PARTE) && window.ALTAR_ESTUDOS_PARTE.length) return window.ALTAR_ESTUDOS_PARTE;
@@ -195,8 +209,16 @@
       U.toast('Módulo concluído!');
       U.haptic?.([15, 25, 15], true);
     }
-    saveDone(Array.from(done));
+    const arr = Array.from(done);
+    saveDone(arr);
     render();
+    try {
+      const all = getList();
+      const doneCount = all.filter((m) => done.has(m.id)).length;
+      window.dispatchEvent(new CustomEvent('altar:estudos-aparte-change', {
+        detail: { id, doneCount, total: all.length }
+      }));
+    } catch (_) { /* noop */ }
   }
 
   async function copySummary(mod) {
@@ -216,76 +238,194 @@
     }
   }
 
+  function getActiveAtlasId() {
+    const panes = U.$$('#tab-estudo .atlas-pane');
+    const visible = panes.find((p) => !p.classList.contains('hidden'));
+    if (visible && visible.id && visible.id.startsWith('atlas-')) {
+      return visible.id.slice('atlas-'.length);
+    }
+    const activeBtn = U.$('#tab-estudo .subrail [data-atlas].active');
+    return activeBtn ? activeBtn.dataset.atlas : 'licoes';
+  }
+
+  function syncBodyAtlasState() {
+    const panes = U.$$('#tab-estudo .atlas-pane');
+    if (!panes.length) return;
+    const activeId = getActiveAtlasId();
+    const isEp = isEpId(activeId);
+    const nonLicoes = activeId !== 'licoes';
+
+    if (document.body.classList.contains('atlas-non-licoes') !== nonLicoes) {
+      document.body.classList.toggle('atlas-non-licoes', nonLicoes);
+    }
+
+    U.$$('#tab-estudo .subrail [data-atlas]').forEach((b) => {
+      const bId = b.dataset.atlas;
+      const isTarget = isEp ? isEpId(bId) : bId === activeId;
+      if (b.classList.contains('active') !== isTarget) {
+        b.classList.toggle('active', isTarget);
+      }
+      if (b.hasAttribute('aria-selected')) {
+        b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      }
+    });
+  }
+
   function openPane() {
-    U.$$('.subrail [data-atlas]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.atlas === ATLAS_ID || b.dataset.atlas === 'estudos-parte');
+    const epPane = getEpPane();
+    U.$$('#tab-estudo .atlas-pane').forEach((p) => {
+      p.classList.toggle('hidden', p !== epPane);
     });
-    U.$$('.atlas-pane').forEach((p) => {
-      p.classList.toggle('hidden', p.id !== `atlas-${ATLAS_ID}` && p.id !== 'atlas-estudos-parte');
+    U.$$('#tab-estudo .subrail [data-atlas]').forEach((b) => {
+      const active = isEpId(b.dataset.atlas);
+      b.classList.toggle('active', active);
+      if (b.hasAttribute('aria-selected')) {
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
     });
+    document.body.classList.add('atlas-non-licoes');
+    try {
+      window.dispatchEvent(new CustomEvent('altar:atlas-change', {
+        detail: { id: ATLAS_ID }
+      }));
+    } catch (_) { /* noop */ }
+  }
+
+  function findModulesHost(subrail) {
+    const otherPane = U.$$('#tab-estudo .atlas-pane').find(
+      (p) => p.id !== `atlas-${ATLAS_ID}` && p.id !== `atlas-${ATLAS_ALT_ID}`
+    );
+    if (otherPane && otherPane.parentElement) return otherPane.parentElement;
+    return subrail.closest('.card') || U.$('#tab-estudo .card');
+  }
+
+  function placePaneInHost(host, pane) {
+    const siblingPanes = U.$$('.atlas-pane', host).filter((p) => p !== pane && p.parentElement === host);
+    const lastSibling = siblingPanes[siblingPanes.length - 1];
+    if (lastSibling) lastSibling.insertAdjacentElement('afterend', pane);
+    else host.appendChild(pane);
+  }
+
+  function getPaneMarkup() {
+    return `
+      <div class="card-head">
+        <div>
+          <h3>Estudos à parte — 4 Módulos Complementares</h3>
+          <p class="section-lead">Visualização direta na tela dos 4 módulos de aprofundamento, alertas editoriais e conferências bíblicas (Lições 01–04).</p>
+        </div>
+        <span class="chip teal" id="epDoneChip">0/4 concluídos</span>
+      </div>
+
+      <div class="ep-progress-box">
+        <div class="ep-progress-head">
+          <strong id="epProgressLabel">Progresso nos estudos à parte</strong>
+          <span id="epProgressPct">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="epProgressWrap">
+          <div class="progress-fill" id="epProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="ep-toolbar">
+        <div class="search-row ep-search-row">
+          <label for="epSearchInput" class="sr-only">Buscar nos estudos à parte</label>
+          <input type="search" id="epSearchInput" placeholder="Buscar nos 4 módulos: Beacon, Vulgata, restituição, Neemias, Cl 3.17, Bruce…" autocomplete="off">
+        </div>
+        <div class="ep-filters" role="group" aria-label="Filtrar módulos">
+          <button type="button" class="seg-btn active" data-ep-filter="all">Todos (4)</button>
+          <button type="button" class="seg-btn" data-ep-filter="L1">Mód. 01 • L01</button>
+          <button type="button" class="seg-btn" data-ep-filter="L2">Mód. 02 • L02</button>
+          <button type="button" class="seg-btn" data-ep-filter="L3">Mód. 03 • L03</button>
+          <button type="button" class="seg-btn" data-ep-filter="L4">Mód. 04 • L04</button>
+          <button type="button" class="seg-btn" data-ep-filter="pending">Só pendentes</button>
+        </div>
+      </div>
+
+      <div class="ep-grid" id="estudosParteGrid"></div>
+    `;
   }
 
   function ensureDom() {
     const subrail = U.$('#tab-estudo .subrail');
-    const card = U.$('#tab-estudo .card');
-    if (!subrail || !card) return false;
+    if (!subrail) return false;
+    const host = findModulesHost(subrail);
+    if (!host) return false;
 
-    if (!U.$(`.subrail [data-atlas="${ATLAS_ID}"], .subrail [data-atlas="estudos-parte"]`)) {
+    const midiaBtn = U.$('.subrail [data-atlas="midia"]');
+    if (!getEpSubrailBtn()) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'seg-btn';
       btn.dataset.atlas = ATLAS_ID;
       btn.textContent = 'Estudos à parte';
-      const midiaBtn = U.$('.subrail [data-atlas="midia"]');
+      if (midiaBtn?.hasAttribute('role')) btn.setAttribute('role', midiaBtn.getAttribute('role'));
+      if (subrail.getAttribute('role') === 'tablist' && !btn.hasAttribute('role')) btn.setAttribute('role', 'tab');
+      if (btn.getAttribute('role') === 'tab') {
+        btn.setAttribute('aria-selected', 'false');
+        btn.setAttribute('aria-controls', `atlas-${ATLAS_ID}`);
+      }
       if (midiaBtn && midiaBtn.nextSibling) subrail.insertBefore(btn, midiaBtn.nextSibling);
       else subrail.appendChild(btn);
-      btn.addEventListener('click', openPane);
     }
 
-    if (!U.$(`#atlas-${ATLAS_ID}`) && !U.$('#atlas-estudos-parte')) {
-      const pane = document.createElement('div');
+    let pane = getEpPane();
+    if (!pane) {
+      pane = document.createElement('div');
       pane.id = `atlas-${ATLAS_ID}`;
       pane.className = 'atlas-pane hidden';
-      pane.innerHTML = `
-        <div class="card-head">
-          <div>
-            <h3>Estudos à parte — 4 Módulos Complementares</h3>
-            <p class="section-lead">Visualização direta na tela dos 4 módulos de aprofundamento, alertas editoriais e conferências bíblicas (Lições 01–04).</p>
-          </div>
-          <span class="chip teal" id="epDoneChip">0/4 concluídos</span>
-        </div>
-
-        <div class="ep-progress-box">
-          <div class="ep-progress-head">
-            <strong id="epProgressLabel">Progresso nos estudos à parte</strong>
-            <span id="epProgressPct">0%</span>
-          </div>
-          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="epProgressWrap">
-            <div class="progress-fill" id="epProgressBar" style="width:0%;"></div>
-          </div>
-        </div>
-
-        <div class="ep-toolbar">
-          <div class="search-row" style="margin:0;">
-            <label for="epSearchInput" class="sr-only">Buscar nos estudos à parte</label>
-            <input type="search" id="epSearchInput" placeholder="Buscar nos 4 módulos: Beacon, Vulgata, restituição, Neemias, Cl 3.17, Bruce…" autocomplete="off">
-          </div>
-          <div class="ep-filters" role="group" aria-label="Filtrar módulos">
-            <button type="button" class="seg-btn active" data-ep-filter="all">Todos (4)</button>
-            <button type="button" class="seg-btn" data-ep-filter="L1">Mód. 01 • L01</button>
-            <button type="button" class="seg-btn" data-ep-filter="L2">Mód. 02 • L02</button>
-            <button type="button" class="seg-btn" data-ep-filter="L3">Mód. 03 • L03</button>
-            <button type="button" class="seg-btn" data-ep-filter="L4">Mód. 04 • L04</button>
-            <button type="button" class="seg-btn" data-ep-filter="pending">Só pendentes</button>
-          </div>
-        </div>
-
-        <div class="ep-grid" id="estudosParteGrid"></div>
-      `;
-      card.appendChild(pane);
+      pane.innerHTML = getPaneMarkup();
+      placePaneInHost(host, pane);
+    } else {
+      if (pane.parentElement !== host) placePaneInHost(host, pane);
+      if (!U.$('#estudosParteGrid', pane)) pane.innerHTML = getPaneMarkup();
     }
 
+    if (subrail.dataset.epBound !== '1') {
+      subrail.dataset.epBound = '1';
+      subrail.addEventListener('click', (e) => {
+        const clicked = e.target.closest?.('[data-atlas]');
+        if (!clicked) return;
+        const id = clicked.dataset.atlas || '';
+        if (isEpId(id)) {
+          openPane();
+          return;
+        }
+        const epPane = getEpPane();
+        if (epPane) epPane.classList.add('hidden');
+        const epBtn = getEpSubrailBtn();
+        if (epBtn) {
+          epBtn.classList.remove('active');
+          if (epBtn.hasAttribute('aria-selected')) epBtn.setAttribute('aria-selected', 'false');
+        }
+        queueMicrotask(syncBodyAtlasState);
+      });
+    }
+
+    observeAtlasPanes();
+    syncBodyAtlasState();
     return true;
+  }
+
+  function observeAtlasPanes() {
+    if (atlasObserver || typeof MutationObserver === 'undefined') return;
+    const panes = U.$$('#tab-estudo .atlas-pane');
+    if (!panes.length) return;
+    atlasObserver = new MutationObserver((records) => {
+      const epPane = getEpPane();
+      if (epPane) {
+        const otherShown = records.some((r) => {
+          const el = r.target;
+          return el !== epPane && el.classList && el.classList.contains('atlas-pane') && !el.classList.contains('hidden');
+        });
+        if (otherShown && !epPane.classList.contains('hidden')) {
+          epPane.classList.add('hidden');
+        }
+      }
+      syncBodyAtlasState();
+    });
+    panes.forEach((p) => {
+      atlasObserver.observe(p, { attributes: true, attributeFilter: ['class'] });
+    });
   }
 
   function render() {
@@ -381,14 +521,14 @@
     U.$$('[data-ep-open-lesson]', grid).forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.epOpenLesson;
-        U.$(`#chaptersGrid [data-open-lesson="${id}"]`)?.click();
+        U.$$('#chaptersGrid [data-open-lesson]').find((el) => el.dataset.openLesson === id)?.click();
       });
     });
 
     U.$$('[data-ep-quiz]', grid).forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.epQuiz;
-        U.$(`#chaptersGrid [data-quiz-lesson="${id}"]`)?.click();
+        U.$$('#chaptersGrid [data-quiz-lesson]').find((el) => el.dataset.quizLesson === id)?.click();
       });
     });
 
@@ -401,6 +541,9 @@
   }
 
   function bindToolbar() {
+    const pane = getEpPane();
+    if (!pane || pane.dataset.epToolbarBound === '1') return;
+    pane.dataset.epToolbarBound = '1';
     U.$('#epSearchInput')?.addEventListener('input', U.debounce(render, 140));
     U.$$('[data-ep-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -414,7 +557,12 @@
     if (!ensureDom()) return;
     bindToolbar();
     render();
-    window.ALTAR_ESTUDOS_APARTE = { render, open: openPane, getList };
+    window.ALTAR_ESTUDOS_APARTE = {
+      render,
+      open: openPane,
+      getList,
+      syncBodyState: syncBodyAtlasState
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
