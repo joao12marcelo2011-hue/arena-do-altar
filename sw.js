@@ -1,13 +1,14 @@
 /* =====================================================================
- * Arena do Altar v2.8.2 — Service Worker Offline-First
+ * Arena do Altar v3.0.0 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v2.9.1';
+const SW_VERSION = 'arena-do-altar-v3.0.0';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './config-edicao.json',
   './icon.svg',
   './css/estilo.css',
   './css/midia.css',
@@ -16,6 +17,9 @@ const PRECACHE_ASSETS = [
   './css/prova-fix-v25.css',
   './css/estudos-aparte.css',
   './js/utils.js',
+  './js/config-loader.js',
+  './js/estudo-loader.js',
+  './js/modos-banca.js',
   './js/dados-altar.js',
   './js/questoes.js',
   './js/questoes-extras.js',
@@ -23,14 +27,17 @@ const PRECACHE_ASSETS = [
   './js/storage.js',
   './js/cloud-config.js',
   './js/auth-db.js',
-  './js/textos-estudo.js',
   './js/app.js',
   './js/midia.js',
   './js/hoje-nav.js',
   './js/extras-v23.js',
   './js/prova-fix-v25.js',
   './js/estudos-aparte.js',
-  './data/midia-altar.json',
+  './data/estudo-licoes.json',
+  './data/q-l01.json',
+  './data/q-l02.json',
+  './data/q-l03.json',
+  './data/q-l04.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png'
