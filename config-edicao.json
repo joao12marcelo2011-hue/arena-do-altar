@@ -1,0 +1,20 @@
+{
+  "appName": "Arena do Altar",
+  "edition": "2025-molde",
+  "bibleVersion": "ARC",
+  "examDate": "2027-01-23",
+  "examSizes": [15, 30, 60, 97],
+  "defaultMinutesPerQuestion": 1.5,
+  "modules": [
+    { "id": "licoes", "label": "Lições", "file": "./data/estudo-licoes.json" },
+    { "id": "tabernaculo", "label": "Tabernáculo" },
+    { "id": "timeline", "label": "Linha do Tempo" },
+    { "id": "estudos-aparte", "label": "Estudos à Parte" }
+  ],
+  "questionBanks": [
+    "./data/q-l01.json",
+    "./data/q-l02.json",
+    "./data/q-l03.json",
+    "./data/q-l04.json"
+  ]
+}
