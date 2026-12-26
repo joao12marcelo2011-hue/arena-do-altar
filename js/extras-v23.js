@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v2.5 — Módulo de Extras (100% Offline-First)
+ * Arena do Altar v2.6 — Módulo de Extras (100% Offline-First)
  * - Áudio procedural via Web Audio API (sem arquivos externos)
  * - Duelo Relâmpago (60 s) unificado com recorde migrado
  * - Sessão Rápida (5 min) com cronômetro e resumo
@@ -170,6 +170,7 @@
     document.addEventListener('click', (e) => {
       if (e.target.closest('#fcCard')) { SFX.play('flip'); return; }
       if (e.target.closest('#btnFcOk')) { SFX.play('correct'); return; }
+      if (e.target.closest('#btnFcHard')) { SFX.play('flip'); return; }
       if (e.target.closest('#btnFcFail')) { SFX.play('wrong'); }
     });
   }
@@ -202,7 +203,8 @@
       if (core.hasAttribute && core.hasAttribute('cx')) {
         const cxAttr = Number(core.getAttribute('cx'));
         if (Number.isFinite(cxAttr)) {
-          const targetX = (cxAttr / 860) * svg.getBoundingClientRect().width;
+          const vbWidth = svg.viewBox?.baseVal?.width || 860;
+        const targetX = (cxAttr / vbWidth) * svg.getBoundingClientRect().width;
           scroller.scrollTo({ left: Math.max(0, targetX - scroller.clientWidth / 2), behavior: 'smooth' });
           return;
         }
@@ -499,7 +501,7 @@
       if (wasDragged) {
         const suppressClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
         card.addEventListener('click', suppressClick, { capture: true, once: true });
-        setTimeout(() => card.removeEventListener('click', suppressClick, true), 160);
+        setTimeout(() => card.removeEventListener('click', suppressClick, true), 280);
       }
       if (wasFlipped && Math.abs(dx) >= 68 && card.classList.contains('flipped')) flyOutAndCommit(dx > 0 ? 1 : -1);
       else {
@@ -743,7 +745,7 @@
       ctx.fillStyle = st.color; ctx.font = '700 42px system-ui, -apple-system, sans-serif'; ctx.fillText(st.value, x + boxW / 2, y + 104, boxW - 28);
     });
     ctx.fillStyle = pal.muted; ctx.font = '500 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.5`, 540, 976, 880);
+    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.6`, 540, 976, 880);
     return canvas;
   }
   function ensureShareModal() {
@@ -767,7 +769,7 @@
         if (!blob) return;
         const file = new File([blob], `arena-do-altar-${U.todayKey()}.png`, { type: 'image/png' });
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ title: 'Arena do Altar — Meu Progresso', text: 'Confira minha evolução no Vestibular Bíblico 2027 (Levítico & Malaquias)!', files: [file] }); return; } catch (_) {}
+          try { await navigator.share({ title: 'Arena do Altar — Meu Progresso', text: 'Confira minha evolução no Vestibular Bíblico 2027 (Levítico & Malaquias)!', files: [file] }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
         }
         dlBtn?.click();
       }, 'image/png');
@@ -780,7 +782,7 @@
     const studyTab = U.$('#tab-estudo');
     if (studyTab && !U.$('#exHubBar')) {
       const bar = document.createElement('div'); bar.id = 'exHubBar'; bar.className = 'ex-hub-bar';
-      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.5</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
+      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.6</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
       studyTab.insertBefore(bar, studyTab.firstChild);
       U.$('#exBtnQuick5', bar)?.addEventListener('click', openQuickSession);
       U.$('#exBtnDuel60', bar)?.addEventListener('click', openDuel);
@@ -808,7 +810,7 @@
   }
 
   window.ALTAR_EXTRAS = {
-    __loaded: true, version: '2.5',
+    __loaded: true, version: '2.6',
     openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard,
     setTrapMode: (on) => getApp()?.setTrapMode?.(Boolean(on)), renderExamChart
   };
