@@ -1,16 +1,21 @@
 /* =====================================================================
    Arena do Altar v2.5 — Patch Visual da Aba Prova & Toast no Topo
-   Arquivo: ./css/prova-fix-v25.css (ou colar no final de extras-v23.css)
+   Arquivo: ./css/prova-fix-v25.css
    ===================================================================== */
 
-/* 1. Toast no topo (nunca cobre "Restaurar tudo" nem "Iniciar Simulado") */
+/* 1. Toast SEMPRE no topo, compacto, sem nunca cobrir botões ou abas */
 #toast,
 .toast {
-  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 10px);
-  bottom: auto;
-  z-index: 980;
-  transform: translate(-50%, -12px);
+  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 10px) !important;
+  bottom: auto !important;
+  z-index: 980 !important;
+  max-width: min(92vw, 440px);
+  padding: 8px 14px;
+  border-radius: 14px;
+  font-size: 0.79rem;
+  line-height: 1.32;
   pointer-events: none;
+  transform: translate(-50%, -14px);
   transition: opacity 0.2s var(--ease, ease), transform 0.2s var(--ease, ease), top 0.2s var(--ease, ease);
 }
 #toast.show,
@@ -19,18 +24,13 @@
 }
 body:has(#updateBar:not(.hidden)) #toast,
 body:has(#updateBar:not(.hidden)) .toast {
-  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 86px);
+  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 86px) !important;
 }
 @media (min-width: 920px) {
   #toast,
-  .toast {
-    top: calc(var(--topbar-h, 56px) + 14px);
-    bottom: auto;
-  }
+  .toast { top: calc(var(--topbar-h, 56px) + 14px) !important; }
   body:has(#updateBar:not(.hidden)) #toast,
-  body:has(#updateBar:not(.hidden)) .toast {
-    top: calc(var(--topbar-h, 56px) + 82px);
-  }
+  body:has(#updateBar:not(.hidden)) .toast { top: calc(var(--topbar-h, 56px) + 82px) !important; }
 }
 
 /* 2. Pílulas de filtro (Lições, Tipos, Extras, Ritmo) — inativas nítidas */
@@ -98,4 +98,75 @@ body:has(#updateBar:not(.hidden)) .toast {
   opacity: 0.62;
   box-shadow: none;
   cursor: not-allowed;
+}
+
+/* 5. Barra de modos do Quiz: elimina o botão "Duelo [4 modos]" órfão */
+#tab-quiz [role="tablist"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+#tab-quiz [role="tablist"]:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: var(--radius-md, 15px);
+}
+@media (min-width: 640px) {
+  #tab-quiz [role="tablist"]:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-radius: var(--radius-pill, 999px);
+  }
+}
+
+/* 6. Garante visibilidade dos botões ↑ / ↓ na Ordem Cronológica */
+.chrono-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.chrono-item > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chrono-actions {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.chrono-actions .icon-btn {
+  display: inline-flex !important;
+  min-width: 36px;
+  height: 36px;
+  color: var(--text);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+}
+
+/* 7. Pares corretos legíveis (sem riscar o texto) */
+.tile.matched {
+  text-decoration: none;
+  opacity: 0.88;
+  border-style: solid;
+}
+
+/* 8. Segurança visual do botão "Resetar tudo" (separa do Importar .JSON) */
+#btnResetAll {
+  margin-left: auto;
+  border-style: dashed;
+}
+@media (max-width: 480px) {
+  #btnResetAll {
+    width: 100%;
+    margin-top: 6px;
+    margin-left: 0;
+  }
+}
+
+/* 9. Seletor de velocidade TTS com respiro para a seta */
+#ttsRateSelect.tts-select {
+  padding-left: 8px;
+  padding-right: 26px;
+  background-position: right 6px center;
+  font-variant-numeric: tabular-nums;
 }
