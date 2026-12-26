@@ -1046,6 +1046,12 @@
       btn.textContent = realExamActive ? 'Sair tela cheia' : 'Modo Prova Real';
       btn.setAttribute('aria-pressed', realExamActive ? 'true' : 'false');
     }
+    const exitBtn = U.$('#btnExitRealExam');
+    if (exitBtn) exitBtn.classList.toggle('hidden', !realExamActive);
+    const chk = U.$('#chkRealExamMode');
+    if (chk) chk.checked = realExamActive;
+    const ecBtn = U.$('#ecRealMode');
+    if (ecBtn) ecBtn.classList.toggle('active', examCustom.realMode);
   }
 
   function ensureRealExamActiveButton() {
@@ -1684,7 +1690,7 @@
     if (tabId === 'erros') renderErrorsTab();
     if (tabId === 'plano') renderPlanoTab();
     if (tabId === 'prova') updateExamAvailability();
-    if (tabId === 'jogo') { ensureDuelUI(); resumeDuelTimerIfNeeded(); }
+    if (tabId === 'jogo') { /* Duelo agora abre em overlay na tela inicial */ }
     else { pausePairsTimer(); stopDuelTimer(); }
     if (tabId === 'quiz') {
       ensureGuessFilterButton();
@@ -1707,7 +1713,7 @@
     U.$$('.atlas-pane').forEach((pane) => {
       pane.classList.toggle('hidden', pane.id !== `atlas-${paneId}`);
     });
-    if (paneId === 'estudos-parte') {
+    if (paneId === 'estudos-aparte') {
       window.ALTAR_ESTUDOS_APARTE?.render?.();
     }
   }
@@ -2103,7 +2109,7 @@
             sub: ep.resumo || ep.subtitulo || ep.descricao || '',
             action: () => {
               switchTab('estudo');
-              switchAtlas('estudos-parte');
+              switchAtlas('estudos-aparte');
               if (typeof window.ALTAR_ESTUDOS_APARTE.open === 'function' && ep.id !== undefined) {
                 window.ALTAR_ESTUDOS_APARTE.open(ep.id);
               } else {
@@ -2812,15 +2818,57 @@
     }
   }
 
-  function openDuelDirect() {
-    switchTab('jogo');
-    const duelTabBtn = U.$('[data-gmode="duel"]');
-    if (duelTabBtn) {
-      duelTabBtn.click();
-    } else {
-      ensureDuelUI();
+  function ensureDuelOverlay() {
+    let modal = document.getElementById('modalDuelOverlay');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'modalDuelOverlay';
+    modal.className = 'modal-backdrop hidden';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'duelOverlayTitle');
+
+    modal.innerHTML = `
+      <div class="modal-sheet" style="max-width:560px;">
+        <div class="card-head">
+          <div>
+            <span class="kicker">Modo Relâmpago • 4 modos</span>
+            <h3 id="duelOverlayTitle">⚡ Duelo Relâmpago</h3>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseDuelOverlay" aria-label="Fechar">✕</button>
+        </div>
+        <div id="duelOverlayBody"></div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const close = () => {
+      if (typeof duelTimerId !== 'undefined' && duelTimerId) {
+        clearInterval(duelTimerId);
+        duelTimerId = null;
+      }
+      duelActive = false;
+      modal.classList.add('hidden');
+    };
+
+    modal.querySelector('#btnCloseDuelOverlay').addEventListener('click', close);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+
+    return modal;
+  }
+
+  function openDuelDirect(presetMode) {
+    if (presetMode && DUEL_MODES[presetMode]) duelMode = presetMode;
+    const modal = ensureDuelOverlay();
+    const body = modal.querySelector('#duelOverlayBody');
+    if (typeof ensureDuelUI === 'function') {
+      ensureDuelUI(body);
     }
-    U.$('#duelSurvivalCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    modal.classList.remove('hidden');
   }
 
   function ensureDuelQuickShortcuts() {
@@ -2842,17 +2890,6 @@
       U.$('#btnOpenDuelQuick', strip)?.addEventListener('click', openDuelDirect);
     }
 
-    const quizTab = U.$('#tab-quiz');
-    if (quizTab && !U.$('#btnOpenDuelFromQuiz')) {
-      const bar = quizTab.querySelector('.btn-row') || quizTab;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'btnOpenDuelFromQuiz';
-      btn.className = 'seg-btn duel-seg-btn';
-      btn.textContent = '⚡ Duelo (4 modos)';
-      btn.addEventListener('click', openDuelDirect);
-      bar.appendChild(btn);
-    }
   }
 
   function renderDuelLives() {
@@ -2902,9 +2939,13 @@
     }
   }
 
-  function ensureDuelUI() {
-    const jogoTab = U.$('#tab-jogo');
-    if (!jogoTab || U.$('#duelSurvivalCard')) return;
+  function ensureDuelUI(container) {
+    const target = container || U.$('#duelOverlayBody');
+    if (!target) return;
+    if (U.$('#duelSurvivalCard', target)) {
+      updateDuelBestChip();
+      return;
+    }
     const cfg = getDuelConfig();
     const card = document.createElement('div');
     card.id = 'duelSurvivalCard';
@@ -2953,13 +2994,8 @@
         </div>
       </div>
     `;
-    const duelPane = U.$('#gameMode-duel');
-    if (duelPane) {
-      duelPane.innerHTML = '';
-      duelPane.appendChild(card);
-    } else {
-      jogoTab.insertBefore(card, jogoTab.firstChild);
-    }
+    target.innerHTML = '';
+    target.appendChild(card);
 
     U.$$('[data-duel-mode]', card).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -4509,10 +4545,7 @@
         const mode = b.dataset.gmode;
         U.$('#gameMode-pairs')?.classList.toggle('hidden', mode !== 'pairs');
         U.$('#gameMode-chrono')?.classList.toggle('hidden', mode !== 'chrono');
-        U.$('#gameMode-duel')?.classList.toggle('hidden', mode !== 'duel');
         if (mode !== 'pairs') pausePairsTimer();
-        if (mode === 'duel') { ensureDuelUI(); resumeDuelTimerIfNeeded(); }
-        else stopDuelTimer();
       });
     });
     U.$('#btnPairsReset')?.addEventListener('click', () => initPairsRound(pairRound));
@@ -4537,6 +4570,11 @@
     });
     U.$('#btnStartExam')?.addEventListener('click', () => startExam(null));
     U.$('#btnResumeExam')?.addEventListener('click', () => { if (state.savedExam) startExam(state.savedExam); });
+    U.$('#chkRealExamMode')?.addEventListener('change', (e) => {
+      examCustom.realMode = Boolean(e.target.checked);
+      U.$('#ecRealMode')?.classList.toggle('active', examCustom.realMode);
+    });
+    U.$('#btnExitRealExam')?.addEventListener('click', () => setRealExamMode(false));
     U.$('#btnExamFlag')?.addEventListener('click', () => {
       if (!exam) return;
       const id = exam.questions[exam.cur].id;
@@ -4705,7 +4743,6 @@
     switchQuizMode('mc');
     initPairsRound(0);
     initChronoRound(0, true);
-    ensureDuelUI();
     updateFreeTimerDisplay();
     if (state.savedExam) U.$('#btnResumeExam')?.classList.remove('hidden');
     ensureExamCustomUI();
