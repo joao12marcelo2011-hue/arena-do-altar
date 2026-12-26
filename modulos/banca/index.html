@@ -6,130 +6,752 @@
   <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Detetive da Banca — Arena do Altar</title>
   <style>
-    :root{
-      --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-display: "Fraunces", "Newsreader", "Georgia", serif;
+      --bg: #080E1B;
+      --bg-glow-1: rgba(201, 162, 63, 0.085);
+      --bg-glow-2: rgba(90, 140, 220, 0.11);
+      --header-bg: rgba(8, 14, 27, 0.88);
+      --surface: #101B30;
+      --surface-2: #16243E;
+      --surface-3: #1E2F4F;
+      --surface-hover: #24385D;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      --border: rgba(148, 175, 224, 0.14);
+      --border-strong: rgba(148, 175, 224, 0.25);
+      --border-gold: rgba(232, 201, 106, 0.44);
+      --text: #F2F4F8;
+      --text-soft: #CBD5E6;
+      --muted: #96A7C5;
+      --gold: #C9A23F;
+      --gold-bright: #E8C96A;
+      --gold-btn-1: #C9A23F;
+      --gold-btn-2: #E6C462;
+      --gold-ink: #141004;
+      --gold-bg: rgba(201, 162, 63, 0.12);
+      --gold-bg-strong: rgba(201, 162, 63, 0.20);
+      --teal: #7AB8F5;
+      --teal-bg: rgba(122, 184, 245, 0.14);
+      --teal-border: rgba(122, 184, 245, 0.36);
+      --ok: #4AD295;
+      --ok-ink: #062116;
+      --ok-bg: rgba(74, 210, 149, 0.14);
+      --ok-border: rgba(74, 210, 149, 0.42);
+      --bad: #F28080;
+      --bad-ink: #2C0909;
+      --bad-bg: rgba(242, 128, 128, 0.13);
+      --bad-border: rgba(242, 128, 128, 0.44);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.26);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.36);
+      --shadow-gold: 0 6px 18px rgba(201, 162, 63, 0.24);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    [data-theme="light"]{
-      --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #F5EFE3;
+      --bg-glow-1: rgba(166, 126, 22, 0.09);
+      --bg-glow-2: rgba(20, 35, 63, 0.05);
+      --header-bg: rgba(245, 239, 227, 0.90);
+      --surface: #FFFDF8;
+      --surface-2: #EFE7D6;
+      --surface-3: #E5D9C2;
+      --surface-hover: #DDD0B4;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.80);
+      --border: rgba(20, 35, 63, 0.14);
+      --border-strong: rgba(20, 35, 63, 0.24);
+      --border-gold: rgba(166, 126, 22, 0.48);
+      --text: #14233F;
+      --text-soft: #2A3B59;
+      --muted: #4C5A73;
+      --gold: #A67E16;
+      --gold-bright: #7A5A0A;
+      --gold-btn-1: #7A5A0A;
+      --gold-btn-2: #9C7614;
+      --gold-ink: #FFFDF8;
+      --gold-bg: rgba(166, 126, 22, 0.11);
+      --gold-bg-strong: rgba(166, 126, 22, 0.18);
+      --teal: #1D4B8F;
+      --teal-bg: rgba(29, 75, 143, 0.11);
+      --teal-border: rgba(29, 75, 143, 0.32);
+      --ok: #136844;
+      --ok-ink: #FFFDF8;
+      --ok-bg: rgba(19, 104, 68, 0.11);
+      --ok-border: rgba(19, 104, 68, 0.38);
+      --bad: #A42626;
+      --bad-ink: #FFFDF8;
+      --bad-bg: rgba(164, 38, 38, 0.09);
+      --bad-border: rgba(164, 38, 38, 0.38);
+      --shadow-sm: 0 2px 8px rgba(20, 35, 63, 0.06);
+      --shadow-md: 0 12px 28px rgba(20, 35, 63, 0.11);
+      --shadow-gold: 0 6px 18px rgba(122, 90, 10, 0.20);
     }
-    [data-theme="emerald"]{
-      --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
-      --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
+    [data-theme="emerald"] {
+      color-scheme: dark;
+      --bg: #07120F;
+      --bg-glow-1: rgba(203, 162, 67, 0.06);
+      --bg-glow-2: rgba(70, 175, 140, 0.10);
+      --header-bg: rgba(7, 18, 15, 0.88);
+      --surface: #0F231D;
+      --surface-2: #152E26;
+      --surface-3: #1D3B31;
+      --surface-hover: #24483C;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --border: rgba(168, 204, 188, 0.14);
+      --border-strong: rgba(168, 204, 188, 0.25);
+      --border-gold: rgba(232, 201, 112, 0.40);
+      --text: #F0F5F2;
+      --text-soft: #C7DAD1;
+      --muted: #90AEA1;
+      --gold: #CBA243;
+      --gold-bright: #E8C970;
+      --gold-btn-1: #CBA243;
+      --gold-btn-2: #E6C466;
+      --gold-ink: #171205;
+      --gold-bg: rgba(203, 162, 67, 0.12);
+      --gold-bg-strong: rgba(203, 162, 67, 0.19);
+      --teal: #6CC4B0;
+      --teal-bg: rgba(108, 196, 176, 0.13);
+      --teal-border: rgba(108, 196, 176, 0.34);
+      --ok: #55D399;
+      --ok-ink: #072015;
+      --ok-bg: rgba(85, 211, 153, 0.13);
+      --ok-border: rgba(85, 211, 153, 0.40);
+      --bad: #F28B82;
+      --bad-ink: #2B0909;
+      --bad-bg: rgba(242, 139, 130, 0.12);
+      --bad-border: rgba(242, 139, 130, 0.42);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.40);
+      --shadow-gold: 0 6px 18px rgba(203, 162, 67, 0.22);
     }
-    [data-theme="oled"]{
-      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
+    [data-theme="oled"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --bg-glow-1: rgba(247, 199, 102, 0.06);
+      --bg-glow-2: rgba(255, 255, 255, 0.03);
+      --header-bg: rgba(0, 0, 0, 0.90);
+      --surface: #121318;
+      --surface-2: #1A1D24;
+      --surface-3: #242832;
+      --surface-hover: #2E3340;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
+      --border-strong: rgba(255, 255, 255, 0.29);
+      --border-gold: rgba(247, 199, 102, 0.50);
+      --text: #F7F7FA;
+      --text-soft: #D3D7E0;
+      --muted: #A6ADBA;
+      --gold: #DFA32E;
+      --gold-bright: #F7C766;
+      --gold-btn-1: #DFA32E;
+      --gold-btn-2: #F5C05A;
+      --gold-ink: #140D02;
+      --gold-bg: rgba(247, 199, 102, 0.12);
+      --gold-bg-strong: rgba(247, 199, 102, 0.21);
+      --teal: #7CB9E8;
+      --teal-bg: rgba(124, 185, 232, 0.14);
+      --teal-border: rgba(124, 185, 232, 0.38);
+      --ok: #55DA9E;
+      --ok-ink: #051F14;
+      --ok-bg: rgba(85, 218, 158, 0.14);
+      --ok-border: rgba(85, 218, 158, 0.46);
+      --bad: #FF8C8C;
+      --bad-ink: #2B0909;
+      --bad-bg: rgba(255, 140, 140, 0.14);
+      --bad-border: rgba(255, 140, 140, 0.46);
+      --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04);
+      --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.78);
+      --shadow-gold: 0 6px 20px rgba(223, 163, 46, 0.28);
     }
-    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
-    .wrap{max-width:680px;margin:0 auto;padding:14px 16px 32px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
-    h1{margin:0;font-size:1.05rem}
-    .chip{font-size:.74rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--teal);border:1px solid var(--border)}
-    .track{height:7px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:12px 0 10px}
-    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .25s ease}
-    .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-    .filters::-webkit-scrollbar{display:none}
-    .seg{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:6px 11px;border-radius:999px;font-size:.76rem;font-weight:700;cursor:pointer}
-    .seg.active{background:var(--gold);color:#080E1B;border-color:var(--gold)}
-    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
-    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 6px;text-align:center}
-    .kpi span{display:block;font-size:.66rem;color:var(--muted);text-transform:uppercase;font-weight:700}
-    .kpi strong{font-size:1.1rem}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-top:8px;animation:fade .2s ease}
-    @keyframes fade{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}
-    .lesson{font-size:.74rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-    .stmt{font-size:1.08rem;line-height:1.5;font-weight:700;margin:10px 0 16px}
-    .opts{display:grid;gap:9px}
-    .opt{width:100%;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.9rem;font-weight:700;cursor:pointer}
-    .opt:disabled{cursor:default;opacity:.92}
-    .opt.correct{border-color:var(--ok);background:rgba(74,222,128,.17)}
-    .opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.17)}
-    .fb{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font-size:.9rem;line-height:1.48}
-    .fb.ok{border-color:var(--ok)}.fb.bad{border-color:var(--bad)}
-    .btn-row{display:grid;gap:8px;margin-top:12px}
-    .next{width:100%;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-weight:800;font-size:.92rem;cursor:pointer}
-    .ghost{width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:700;font-size:.88rem;cursor:pointer}
-    .miss-list{text-align:left;margin-top:14px;display:grid;gap:8px}
-    .miss-item{padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);font-size:.84rem;line-height:1.4}
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: var(--text);
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 84% 40% at 14% 0%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(ellipse 68% 36% at 92% 6%, var(--bg-glow-2), transparent 56%);
+      background-repeat: no-repeat;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+    :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+    button { font: inherit; }
+
+    /* Topbar translúcida */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+    .topbar-inner {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      text-decoration: none;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 0.83rem;
+      font-weight: 700;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .back:hover { background: var(--surface-2); border-color: var(--border-gold); color: var(--text); }
+    .back:active { transform: scale(0.95); }
+    .title-group { min-width: 0; text-align: center; flex: 1; }
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1rem, 3.8vw, 1.18rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .subtitle {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 1px;
+    }
+    .chip {
+      flex-shrink: 0;
+      font-size: 0.77rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--teal-bg);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+      white-space: nowrap;
+    }
+
+    .wrap {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Progresso */
+    .prog-box { display: flex; flex-direction: column; gap: 6px; }
+    .prog-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .prog-meta strong { color: var(--gold-bright); }
+    .track {
+      height: 8px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+    .fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--gold-bright));
+      transition: width 0.34s var(--ease);
+    }
+
+    /* Filtros */
+    .filters {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 1px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .seg {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-soft);
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .seg:hover:not(.active) { background: var(--surface-2); border-color: var(--border-gold); }
+    .seg:active { transform: scale(0.96); }
+    .seg.active {
+      background: linear-gradient(135deg, var(--gold-bg-strong), var(--gold-bg));
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14), var(--surface-rim);
+    }
+    .seg-n {
+      font-size: 0.69rem;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--muted);
+    }
+    .seg.active .seg-n {
+      background: var(--gold-bg-strong);
+      color: var(--gold-bright);
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kpi {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
+        var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 10px 6px;
+      text-align: center;
+      box-shadow: var(--shadow-sm), var(--surface-rim);
+    }
+    .kpi span {
+      display: block;
+      font-size: 0.64rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 800;
+    }
+    .kpi strong {
+      display: block;
+      margin-top: 2px;
+      font-size: clamp(1.06rem, 3.8vw, 1.24rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Card dossiê */
+    .card {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 84% 58% at 96% 0%, var(--gold-bg), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%),
+        var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-md), var(--surface-rim);
+      animation: cardIn 0.22s var(--ease) both;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--gold), var(--teal), var(--gold-bright));
+    }
+    @keyframes cardIn {
+      from { opacity: 0.35; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lesson {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--gold-bg);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+    }
+    .pos-badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bloco de afirmação editorial */
+    .stmt-box {
+      margin: 16px 0 18px;
+      padding: 16px 16px 16px 18px;
+      border-radius: 15px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--gold);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+    .stmt {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.06rem, 3.8vw, 1.2rem);
+      line-height: 1.5;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Opções de classificação */
+    .opts { display: grid; gap: 9px; }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 13px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border-strong);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
+        var(--surface-2);
+      color: var(--text);
+      font-size: 0.91rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: transform 0.12s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), opacity 0.16s var(--ease);
+    }
+    .opt:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-gold);
+      transform: translateY(-1px);
+    }
+    .opt:active:not(:disabled) { transform: scale(0.985); }
+    .opt:disabled { cursor: default; }
+
+    .opt-ico {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+    }
+    .opt-ico.k-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+    .opt-ico.k-fora { background: var(--teal-bg); color: var(--teal); border-color: var(--teal-border); }
+    .opt-ico.k-interna { background: var(--gold-bg); color: var(--gold-bright); border-color: var(--border-gold); }
+    .opt-lbl { flex: 1; line-height: 1.32; }
+    .opt-key {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: var(--surface-3);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .opt.correct {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--text);
+      box-shadow: 0 0 0 1px var(--ok-border);
+    }
+    .opt.correct .opt-key { background: var(--ok); color: var(--ok-ink); border-color: transparent; }
+    .opt.wrong {
+      border-color: var(--bad-border);
+      background: var(--bad-bg);
+      color: var(--text);
+      box-shadow: 0 0 0 1px var(--bad-border);
+    }
+    .opt.wrong .opt-key { background: var(--bad); color: var(--bad-ink); border-color: transparent; }
+    .opt.dim { opacity: 0.45; }
+
+    /* Feedback */
+    .fb {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-soft);
+      animation: cardIn 0.2s var(--ease) both;
+    }
+    .fb.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .fb.bad { background: var(--bad-bg); border-color: var(--bad-border); }
+    .fb-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .fb.ok .fb-title { color: var(--ok); }
+    .fb.bad .fb-title { color: var(--bad); }
+
+    /* Botões */
+    .btn-row { display: grid; gap: 9px; margin-top: 14px; }
+    .next {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold-btn-1), var(--gold-btn-2));
+      color: var(--gold-ink);
+      font-weight: 800;
+      font-size: 0.94rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-gold), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: transform 0.1s var(--ease), filter 0.16s var(--ease);
+    }
+    .next:hover { filter: brightness(1.06); }
+    .next:active { transform: scale(0.98); }
+    .ghost {
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .ghost:hover { background: var(--surface-hover); border-color: var(--border-gold); }
+
+    /* Tela final */
+    .end-card { text-align: center; padding: 26px 20px; }
+    .score-big {
+      margin: 10px 0 4px;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 9vw, 3.1rem);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--gold-bright);
+    }
+    .record-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 4px 0 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+    .end-sub { margin: 4px 0 10px; color: var(--muted); font-size: 0.92rem; }
+    .miss-list {
+      text-align: left;
+      margin-top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .miss-item {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--bad);
+      font-size: 0.84rem;
+      line-height: 1.48;
+      color: var(--text-soft);
+    }
+    .miss-item strong { color: var(--text); }
+    .miss-tag {
+      display: inline-block;
+      margin-bottom: 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .kbd-hint {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    @media (max-width: 640px) { .kbd-hint, .opt-key { display: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="back" href="../../index.html">← App</a>
-      <h1>Detetive da Banca</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back" href="../../index.html" aria-label="Voltar ao app principal">
+        <span aria-hidden="true">←</span> App
+      </a>
+      <div class="title-group">
+        <h1>Detetive da Banca</h1>
+        <span class="subtitle">Caça a pegadinhas · 10 itens</span>
+      </div>
       <span class="chip" id="countChip">1/10</span>
-    </header>
-    <div class="track"><div class="fill" id="progFill"></div></div>
-    <div class="filters" id="filters"></div>
-    <div class="kpis">
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="prog-box">
+      <div class="prog-meta">
+        <span>Progresso da rodada</span>
+        <strong id="progPct">0%</strong>
+      </div>
+      <div class="track" aria-hidden="true"><div class="fill" id="progFill"></div></div>
+    </div>
+
+    <nav class="filters" id="filters" aria-label="Filtrar por lição"></nav>
+
+    <section class="kpis" aria-label="Placar da rodada">
       <div class="kpi"><span>Acertos</span><strong id="kOk" style="color:var(--ok)">0</strong></div>
       <div class="kpi"><span>Erros</span><strong id="kBad" style="color:var(--bad)">0</strong></div>
       <div class="kpi"><span>Combo</span><strong id="kCombo" style="color:var(--teal)">0</strong></div>
-      <div class="kpi"><span>Recorde</span><strong id="kBest" style="color:var(--gold)">0%</strong></div>
-    </div>
+      <div class="kpi"><span>Recorde</span><strong id="kBest" style="color:var(--gold-bright)">0%</strong></div>
+    </section>
+
     <main id="app"></main>
+    <p class="kbd-hint">Atalhos: teclas 1–3 para classificar · Enter para avançar</p>
   </div>
+
   <script>
     (() => {
-      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
-      try {
-        const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
-        const t = st?.prefs?.theme;
-        if (t && META_COLORS[t]) {
-          document.documentElement.setAttribute('data-theme', t);
-          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
-        }
-      } catch (_) {}
+      const META_COLORS = { dark: '#080E1B', light: '#F5EFE3', emerald: '#07120F', oled: '#000000' };
+      const applyTheme = () => {
+        try {
+          const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
+          const t = st?.prefs?.theme;
+          if (t && META_COLORS[t]) {
+            document.documentElement.setAttribute('data-theme', t);
+            document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+          }
+        } catch (_) {}
+      };
+      applyTheme();
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'arena_do_altar_v1') applyTheme();
+      });
 
       const BEST_KEY = 'arena_do_altar_banca_best_v1';
       const CHOICES = [
-        { k: 'ok', label: '✓ Correta segundo a apostila' },
-        { k: 'fora', label: '🔎 Erro / divergência fora da apostila' },
-        { k: 'interna', label: '⚠ Inversão / gralha interna da apostila' }
+        {
+          k: 'ok',
+          label: 'Correta segundo a apostila',
+          icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+        },
+        {
+          k: 'fora',
+          label: 'Erro / divergência fora da apostila',
+          icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+        },
+        {
+          k: 'interna',
+          label: 'Inversão / gralha interna da apostila',
+          icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+        }
       ];
+
       const ALL_ITEMS = [
-        { l:'L01', s:'“A Vulgata Latina traduziu o Antigo Testamento do grego via Septuaginta.”', a:'fora', e:'A apostila afirma isso, mas fora da apostila o AT da Vulgata foi traduzido principalmente do hebraico.' },
-        { l:'L01', s:'“Em Lc 10.27, é Jesus quem cita Lv 19.18 (‘amarás o teu próximo’).”', a:'fora', e:'Fora da apostila, quem recita Lv 19.18 em Lc 10.27 é um doutor da lei, não Jesus.' },
-        { l:'L01', s:'“A expressão ‘Disse o Senhor a Moisés’ ocorre 56 vezes em Levítico.”', a:'ok', e:'Exato! É a principal prova interna da autoria mosaica destacada na Lição 01.' },
-        { l:'L02', s:'“Na lista introdutória da L02, Lv 4 é chamada de ‘restituição’ e Lv 5 de ‘substituição’.”', a:'interna', e:'Inversão interna: a lista introdutória da L02 troca os apelidos em relação ao item 2.4 e à Lição 01.' },
-        { l:'L02', s:'“O livro de Amós contém o versículo Am 4.15, citado na Lição 02.”', a:'interna', e:'Gralha na apostila: Amós 4 termina no versículo 13; Am 4.15 não existe.' },
-        { l:'L03', s:'“Neemias voltou à Pérsia em 432 a.C. (item 2.1) e esteve ausente em 433–425 a.C. (item 1.3).”', a:'interna', e:'Divergência interna de datas entre os itens 2.1 (Ne 5.14) e 1.3 (Ne 13.6-7) na própria Lição 03.' },
-        { l:'L03', s:'“Malaquias não menciona os muros, a construção da Casa de Deus, Esdras nem Neemias.”', a:'ok', e:'Correto! Essas ausências indicam o Templo já pronto (Mears, 1997, p. 295).' },
-        { l:'L04', s:'“A citação ‘Bruce, 2010, p. 2026’ é um erro de digitação no ano.”', a:'ok', e:'Atenção: não é erro. 2010 é o ano da obra e 2026 é o número da página.' },
-        { l:'L04', s:'“Fazer tudo em nome de Cristo está em Fp 3.17, e prostração está em At 10.45.”', a:'fora', e:'Trocas de referência: fora da apostila correspondem a Cl 3.17 e At 10.25.' },
-        { l:'L04', s:'“O texto base da Lição 04 é Ml 3.10-11 (dízimos), mas a explicação foca em Ml 1.6-14.”', a:'interna', e:'Deslocamento interno confirmado na Lição 04: o texto base fala de dízimos, mas o corpo trata do culto em Ml 1.' }
+        { l: 'L01', s: '“A Vulgata Latina traduziu o Antigo Testamento do grego via Septuaginta.”', a: 'fora', e: 'A apostila afirma isso, mas fora da apostila o AT da Vulgata foi traduzido principalmente do hebraico.' },
+        { l: 'L01', s: '“Em Lc 10.27, é Jesus quem cita Lv 19.18 (‘amarás o teu próximo’).”', a: 'fora', e: 'Fora da apostila, quem recita Lv 19.18 em Lc 10.27 é um doutor da lei, não Jesus.' },
+        { l: 'L01', s: '“A expressão ‘Disse o Senhor a Moisés’ ocorre 56 vezes em Levítico.”', a: 'ok', e: 'Exato! É a principal prova interna da autoria mosaica destacada na Lição 01.' },
+        { l: 'L02', s: '“Na lista introdutória da L02, Lv 4 é chamada de ‘restituição’ e Lv 5 de ‘substituição’.”', a: 'interna', e: 'Inversão interna: a lista introdutória da L02 troca os apelidos em relação ao item 2.4 e à Lição 01.' },
+        { l: 'L02', s: '“O livro de Amós contém o versículo Am 4.15, citado na Lição 02.”', a: 'interna', e: 'Gralha na apostila: Amós 4 termina no versículo 13; Am 4.15 não existe.' },
+        { l: 'L03', s: '“Neemias voltou à Pérsia em 432 a.C. (item 2.1) e esteve ausente em 433–425 a.C. (item 1.3).”', a: 'interna', e: 'Divergência interna de datas entre os itens 2.1 (Ne 5.14) e 1.3 (Ne 13.6-7) na própria Lição 03.' },
+        { l: 'L03', s: '“Malaquias não menciona os muros, a construção da Casa de Deus, Esdras nem Neemias.”', a: 'ok', e: 'Correto! Essas ausências indicam o Templo já pronto (Mears, 1997, p. 295).' },
+        { l: 'L04', s: '“A citação ‘Bruce, 2010, p. 2026’ é um erro de digitação no ano.”', a: 'ok', e: 'Atenção: não é erro. 2010 é o ano da obra e 2026 é o número da página.' },
+        { l: 'L04', s: '“Fazer tudo em nome de Cristo está em Fp 3.17, e prostração está em At 10.45.”', a: 'fora', e: 'Trocas de referência: fora da apostila correspondem a Cl 3.17 e At 10.25.' },
+        { l: 'L04', s: '“O texto base da Lição 04 é Ml 3.10-11 (dízimos), mas a explicação foca em Ml 1.6-14.”', a: 'interna', e: 'Deslocamento interno confirmado na Lição 04: o texto base fala de dízimos, mas o corpo trata do culto em Ml 1.' }
       ];
 
       const FILTERS = ['Todas', 'L01', 'L02', 'L03', 'L04'];
-      let lesson = 'Todas', list = [], i = 0, ok = 0, bad = 0, combo = 0, misses = [], answered = false;
+      const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      let lesson = 'Todas', list = [], i = 0, ok = 0, bad = 0, combo = 0, misses = [], answered = false, isReviewRun = false;
 
       function start(customList) {
-        const src = customList || ALL_ITEMS.filter(it => lesson === 'Todas' || it.l === lesson);
+        isReviewRun = Array.isArray(customList) && customList.length > 0;
+        const src = isReviewRun ? customList : ALL_ITEMS.filter((it) => lesson === 'Todas' || it.l === lesson);
         list = [...src].sort(() => Math.random() - 0.5);
         i = 0; ok = 0; bad = 0; combo = 0; misses = []; answered = false;
         render();
       }
 
       function renderFilters() {
-        document.getElementById('filters').innerHTML = FILTERS.map(f =>
-          `<button type="button" class="seg${f === lesson ? ' active' : ''}" data-l="${f}">${f}</button>`
-        ).join('');
-        document.querySelectorAll('[data-l]').forEach(b => {
+        document.getElementById('filters').innerHTML = FILTERS.map((f) => {
+          const cnt = f === 'Todas' ? ALL_ITEMS.length : ALL_ITEMS.filter((it) => it.l === f).length;
+          return `<button type="button" class="seg${f === lesson ? ' active' : ''}" data-l="${f}">${f} <span class="seg-n">${cnt}</span></button>`;
+        }).join('');
+        document.querySelectorAll('[data-l]').forEach((b) => {
           b.onclick = () => { lesson = b.dataset.l; start(); };
         });
       }
 
       function updateKpis() {
-        document.getElementById('kOk').textContent = ok;
-        document.getElementById('kBad').textContent = bad;
-        document.getElementById('kCombo').textContent = combo;
+        document.getElementById('kOk').textContent = String(ok);
+        document.getElementById('kBad').textContent = String(bad);
+        document.getElementById('kCombo').textContent = String(combo);
+        const pct = list.length ? Math.round((Math.min(i, list.length) / list.length) * 100) : 0;
         document.getElementById('countChip').textContent = `${Math.min(i + 1, list.length)}/${list.length}`;
-        document.getElementById('progFill').style.width = `${list.length ? Math.round((i / list.length) * 100) : 0}%`;
+        document.getElementById('progPct').textContent = `${pct}%`;
+        document.getElementById('progFill').style.width = `${pct}%`;
         document.getElementById('kBest').textContent = `${Number(localStorage.getItem(BEST_KEY) || 0)}%`;
       }
 
@@ -137,59 +759,104 @@
         renderFilters();
         updateKpis();
         const app = document.getElementById('app');
+
         if (i >= list.length) {
           document.getElementById('progFill').style.width = '100%';
+          document.getElementById('progPct').textContent = '100%';
           const pct = list.length ? Math.round((ok / list.length) * 100) : 0;
-          if (lesson === 'Todas') {
+          let isNewBest = false;
+          if (lesson === 'Todas' && !isReviewRun) {
             const prev = Number(localStorage.getItem(BEST_KEY) || 0);
-            if (pct > prev) { try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {} }
+            if (pct > prev) {
+              try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {}
+              isNewBest = true;
+            }
           }
           updateKpis();
+
           const missHtml = misses.length
-            ? `<div class="miss-list">${misses.map(m => `<div class="miss-item"><strong>${m.l}:</strong> ${m.s}<br><span style="color:var(--muted)">${m.e}</span></div>`).join('')}</div>`
-            : `<p style="color:var(--ok);font-weight:700">Zero erros nesta rodada!</p>`;
-          app.innerHTML = `<div class="card" style="text-align:center">
-            <p class="lesson">Blindagem concluída • ${lesson}</p>
-            <h2 style="font-size:2.3rem;margin:8px 0">${pct}%</h2>
-            <p style="color:var(--muted);margin:0 0 8px">Você acertou ${ok} de ${list.length} pegadinhas.</p>
+            ? `<div class="miss-list">${misses.map((m) => {
+              const rightLabel = CHOICES.find((c) => c.k === m.a)?.label || '';
+              return `<div class="miss-item"><span class="miss-tag">${esc(m.l)} · ${esc(rightLabel)}</span><br><strong>${esc(m.s)}</strong><br><span style="color:var(--muted)">${esc(m.e)}</span></div>`;
+            }).join('')}</div>`
+            : `<p style="color:var(--ok);font-weight:800;margin:8px 0 0">Zero erros nesta rodada! Olhar afiado.</p>`;
+
+          app.innerHTML = `<section class="card end-card">
+            <span class="lesson">Blindagem concluída • ${isReviewRun ? 'Revisão de erros' : lesson}</span>
+            <h2 class="score-big">${pct}%</h2>
+            ${isNewBest ? `<div class="record-pill">★ Novo recorde geral</div>` : ''}
+            <p class="end-sub">Você acertou ${ok} de ${list.length} pegadinhas.</p>
             ${missHtml}
             <div class="btn-row">
               ${misses.length ? `<button class="next" id="btnRetryMiss" type="button">Revisar só os ${misses.length} erros</button>` : ''}
               <button class="${misses.length ? 'ghost' : 'next'}" id="btnAgain" type="button">Treinar novamente</button>
             </div>
-          </div>`;
+          </section>`;
           document.getElementById('btnAgain').onclick = () => start();
           document.getElementById('btnRetryMiss')?.addEventListener('click', () => start(misses));
           return;
         }
+
         const cur = list[i];
         app.innerHTML = `
           <article class="card">
-            <span class="lesson">${cur.l} • Classifique a afirmação</span>
-            <p class="stmt">${cur.s}</p>
-            <div class="opts">${CHOICES.map(ch => `<button type="button" class="opt" data-k="${ch.k}">${ch.label}</button>`).join('')}</div>
+            <div class="card-top">
+              <span class="lesson">${esc(cur.l)} • Classifique a afirmação</span>
+              <span class="pos-badge">Caso ${i + 1} de ${list.length}</span>
+            </div>
+            <div class="stmt-box">
+              <p class="stmt">${esc(cur.s)}</p>
+            </div>
+            <div class="opts">${CHOICES.map((ch, idx) => `
+              <button type="button" class="opt" data-k="${ch.k}">
+                <span class="opt-ico k-${ch.k}">${ch.icon}</span>
+                <span class="opt-lbl">${ch.label}</span>
+                <span class="opt-key">${idx + 1}</span>
+              </button>`).join('')}
+            </div>
             <div id="fb"></div>
           </article>`;
-        app.querySelectorAll('.opt').forEach(btn => {
+
+        app.querySelectorAll('.opt').forEach((btn) => {
           btn.onclick = () => {
             if (answered) return;
             answered = true;
             const pick = btn.dataset.k;
             const right = pick === cur.a;
             if (right) { ok++; combo++; } else { bad++; combo = 0; misses.push(cur); }
-            app.querySelectorAll('.opt').forEach(b => {
+            app.querySelectorAll('.opt').forEach((b) => {
               b.disabled = true;
               if (b.dataset.k === cur.a) b.classList.add('correct');
               else if (b.dataset.k === pick) b.classList.add('wrong');
+              else b.classList.add('dim');
             });
             document.getElementById('fb').innerHTML = `
-              <div class="fb ${right ? 'ok' : 'bad'}"><strong>${right ? 'Boa leitura!' : 'Caiu na pegadinha!'}</strong> ${cur.e}</div>
-              <button class="next" id="btnNext" type="button">${i + 1 === list.length ? 'Ver resultado' : 'Próxima afirmação →'}</button>`;
+              <div class="fb ${right ? 'ok' : 'bad'}">
+                <span class="fb-title">${right ? '✓ Boa leitura!' : '✗ Caiu na pegadinha!'}</span>
+                ${esc(cur.e)}
+              </div>
+              <div class="btn-row">
+                <button class="next" id="btnNext" type="button">${i + 1 === list.length ? 'Ver resultado →' : 'Próxima afirmação →'}</button>
+              </div>`;
             document.getElementById('btnNext').onclick = () => { i++; answered = false; render(); };
             updateKpis();
           };
         });
       }
+
+      document.addEventListener('keydown', (e) => {
+        if (i >= list.length) {
+          if (e.key === 'Enter') document.getElementById('btnAgain')?.click();
+          return;
+        }
+        if (e.key === 'Enter' && answered) {
+          document.getElementById('btnNext')?.click();
+        } else if (!answered && ['1', '2', '3'].includes(e.key)) {
+          const btns = document.querySelectorAll('#app .opt');
+          btns[Number(e.key) - 1]?.click();
+        }
+      });
+
       start();
     })();
   </script>
