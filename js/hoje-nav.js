@@ -992,6 +992,18 @@
 
     setupAtlasSync();
 
+    // Atalhos clicáveis da .hero-quick-bar (CSP-safe)
+    U.$$('[data-hn-hero]').forEach((btn) => {
+      if (btn.dataset.hnHeroBound === '1') return;
+      btn.dataset.hnHeroBound = '1';
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.hnHero;
+        if (act === 'altar') openAtlasModule('altar');
+        else if (act === 'quiz') openQuizAll();
+        else if (act === 'estudos-aparte') openAtlasModule('estudos-aparte');
+      });
+    });
+
     const tabObserver = new MutationObserver(() => {
       if (ignoringObserver) return;
       const visible = ORIGINAL_TABS.find((name) => {
