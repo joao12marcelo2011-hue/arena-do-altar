@@ -74,14 +74,11 @@ body.tab-hoje-active .wrap > .hero { display: none; }
 #tab-quiz .btn-row[role="tablist"],
 #tab-quiz .btn-row:has([data-qmode]) {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   width: 100%;
   padding: 4px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -90,8 +87,6 @@ body.tab-hoje-active .wrap > .hero { display: none; }
 #tab-quiz .btn-row[role="tablist"]::-webkit-scrollbar,
 #tab-quiz .btn-row:has([data-qmode])::-webkit-scrollbar { display: none; }
 
-#tab-quiz .btn-row[role="tablist"] .seg-btn,
-#tab-quiz [data-qmode],
 #tab-quiz #btnOpenDuelFromQuiz {
   flex: 1 0 auto;
   width: auto;
