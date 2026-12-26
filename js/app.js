@@ -4192,31 +4192,10 @@
     try {
       const parsed = JSON.parse(rawJson);
       const ex = parsed && parsed.extras;
-      if (ex && typeof ex === 'object' && !Array.isArray(ex)) {
-      if (ex.lessonNotes && typeof ex.lessonNotes === 'object' && !Array.isArray(ex.lessonNotes)) {
-        const cleanNotes = {};
-        Object.keys(ex.lessonNotes).forEach((k) => {
-          if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && typeof ex.lessonNotes[k] === 'string') {
-            cleanNotes[k] = ex.lessonNotes[k];
-          }
-        });
-        writeJsonLS(LESSON_NOTES_KEY, cleanNotes);
-      }
-      if (Array.isArray(ex.guesses)) {
-        const cleanGuesses = Array.from(new Set(
-          ex.guesses.filter((g) => typeof g === 'string' || typeof g === 'number').map((g) => String(g).trim()).filter(Boolean)
-        ));
-        writeJsonLS(GUESSES_KEY, cleanGuesses);
-      }
-      if (ex.duelBests && typeof ex.duelBests === 'object' && !Array.isArray(ex.duelBests)) {
-        const cleanBests = {};
-        Object.keys(ex.duelBests).forEach((k) => {
-          const n = Number(ex.duelBests[k]);
-          if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && Number.isFinite(n) && n >= 0) {
-            cleanBests[k] = Math.floor(n);
-          }
-        });
-        writeJsonLS(DUEL_BEST_KEY, cleanBests);
+      if (ex && typeof ex === 'object') {
+        if (ex.lessonNotes && typeof ex.lessonNotes === 'object') writeJsonLS(LESSON_NOTES_KEY, ex.lessonNotes);
+        if (Array.isArray(ex.guesses)) writeJsonLS(GUESSES_KEY, ex.guesses.map(String));
+        if (ex.duelBests && typeof ex.duelBests === 'object') writeJsonLS(DUEL_BEST_KEY, ex.duelBests);
       }
     } catch (_) { /* noop */ }
   }
