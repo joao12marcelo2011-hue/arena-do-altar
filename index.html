@@ -717,6 +717,7 @@
               <option value="MS">Múltipla seleção (MS)</option>
             </select>
             <button type="button" class="btn btn-sm ex-trap-btn" id="exTrapBtn" aria-pressed="false">Só Pegadinhas</button>
+            <button type="button" class="btn btn-sm" id="btnFavFilter" aria-pressed="false">★ Favoritas</button>
             <button type="button" class="btn btn-sm" id="btnShuffle">Embaralhar</button>
             <label class="chip" id="chkShuffleOptsWrap" style="cursor:pointer;">
               <input type="checkbox" id="chkShuffleOpts" style="width:16px;height:16px;min-width:16px;min-height:16px;" checked>
@@ -808,11 +809,9 @@
           <h2>Jogos de Fixação</h2>
           <p class="section-lead" style="margin-bottom:12px;">Ligue termos, ofertas, números e referências ou coloque os fatos e princípios em ordem exata.</p>
           <div class="btn-row" role="tablist" aria-label="Modos de jogo">
-            <button type="button" class="seg-btn" data-gmode="duel">⚡ Duelo</button>
             <button type="button" class="seg-btn active" data-gmode="pairs">Associação (Pares)</button>
             <button type="button" class="seg-btn" data-gmode="chrono">Ordem Cronológica</button>
           </div>
-          <div id="gameMode-duel" class="hidden" style="margin-top:14px;"></div>
           <div id="gameMode-pairs" style="margin-top:14px;">
             <div class="quiz-head">
               <div class="btn-row">
