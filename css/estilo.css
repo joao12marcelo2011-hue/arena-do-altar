@@ -1505,3 +1505,32 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   padding: 8px 14px;
   font-size: 0.85rem;
 }
+
+/* === PATCH v2.9.1: Correções mobile (Quiz, Flashcards, Barra inferior) === */
+
+/* 1. Abas do Quiz em linha única, sem quebra nem artefato */
+.subrail,
+.quiz-subtabs,
+#tab-quiz .btn-row[role="tablist"] {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 6px !important;
+  padding: 4px !important;
+}
+.subrail::-webkit-scrollbar,
+.quiz-subtabs::-webkit-scrollbar,
+#tab-quiz .btn-row[role="tablist"]::-webkit-scrollbar {
+  display: none;
+}
+.subrail .seg-btn,
+.quiz-subtabs button,
+#tab-quiz .btn-row[role="tablist"] button {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  min-height: 36px;
+  padding: 6px 13px !important;
+  font-size: 0.82rem !important;
+}
