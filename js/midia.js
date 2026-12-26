@@ -1,4 +1,9 @@
-/* Arena do Altar v2.4 — Textos de Estudo & Leitura Guiada TTS (com persistência) */
+/* Arena do Altar v3.0.0 — Textos de Estudo & Leitura Guiada TTS
+ * - Fonte unificada ./data/estudo-licoes.json (fallback: midia-altar.json -> ALTAR_DATA.LESSONS)
+ * - Scroll dinâmico com focusActiveVerse() + ResizeObserver (sem cortar abaixo do player fixo)
+ * - Pronúncias extras por lição vindas do JSON (molde pronto para 2027)
+ * - Persistência de posição, velocidade e voz + limpeza de mojibake UTF-8
+ */
 (function () {
   'use strict';
 
@@ -27,6 +32,22 @@
     'Ap': 'Apocalipse'
   };
 
+  const BUILTIN_PRONUNCIAS = {
+    'Wayyiqra': 'Vai-icrá',
+    'Leuitikón': 'Leuiticôn',
+    'Olah': 'Olhá',
+    'Shelami': 'Shelamí',
+    'Shalom': 'Shalôm',
+    'Malakhyah': 'Malaquiá',
+    'Maleachy': 'Maleaquí',
+    'Massa': 'Massá',
+    'Porneia': 'Pornéia',
+    'Artaxerxes': 'Artachércis',
+    'Longímano': 'Lonjímano',
+    'COUADEPE': 'Couadépe',
+    'IEADPE': 'Ieadépe'
+  };
+
   const SIG_PATTERN = Object.keys(LIVROS_TTS)
     .sort((a, b) => b.length - a.length)
     .join('|');
@@ -45,6 +66,7 @@
   let loaded = false;
   let activeItemId = null;
   let activeBlocks = [];
+  let activePronuncias = {};
   let activeIdx = 0;
   let activeCharOffset = 0;
   let isSpeaking = false;
@@ -53,6 +75,7 @@
   let currentVoiceName = '';
   let voices = [];
   let restartTimer = null;
+  let ttsResizeObserver = null;
 
   function loadJson(key, fallback) {
     try {
@@ -65,6 +88,76 @@
 
   function saveJson(key, data) {
     try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) { /* noop */ }
+  }
+
+  function escapeRegExp(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function isSafeAudioUrl(url) {
+    const clean = String(url || '').trim();
+    if (!clean) return false;
+    return /^(https?:\/\/|\.\/|\/)/i.test(clean);
+  }
+
+  function normalizeStudyItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const midia = raw.midia && typeof raw.midia === 'object' ? raw.midia : {};
+    const tts = midia.tts && typeof midia.tts === 'object' ? midia.tts : {};
+
+    let blocos = [];
+    if (Array.isArray(raw.blocos) && raw.blocos.length) {
+      raw.blocos.forEach((b) => {
+        if (typeof b === 'string' && b.trim()) {
+          blocos.push(b.trim());
+        } else if (b && typeof b === 'object') {
+          const title = typeof b.titulo === 'string' ? b.titulo.trim() : '';
+          const paras = Array.isArray(b.paragrafos)
+            ? b.paragrafos.filter((p) => typeof p === 'string' && p.trim()).map((p) => p.trim())
+            : [];
+          if (paras.length) {
+            if (title) blocos.push(`${title}: ${paras[0]}`);
+            else blocos.push(paras[0]);
+            for (let i = 1; i < paras.length; i += 1) blocos.push(paras[i]);
+          } else if (title) {
+            blocos.push(title);
+          }
+        }
+      });
+    } else if (Array.isArray(tts.versiculos) && tts.versiculos.length) {
+      blocos = tts.versiculos
+        .filter((v) => v && (v.texto || v.text))
+        .map((v) => `${v.ref ? `${v.ref} — ` : ''}${String(v.texto || v.text).trim()}`);
+    }
+
+    const referencia = raw.referencia
+      || (Array.isArray(raw.referencias) ? raw.referencias.filter(Boolean).join(' • ') : '')
+      || '';
+
+    const resumo = raw.resumo || raw.destaque || '';
+    const pontosChave = Array.isArray(raw.pontosChave) ? raw.pontosChave.filter(Boolean) : [];
+    const pronuncias = {
+      ...(raw.pronuncias && typeof raw.pronuncias === 'object' ? raw.pronuncias : {}),
+      ...(tts.pronuncias && typeof tts.pronuncias === 'object' ? tts.pronuncias : {})
+    };
+    const audioUrl = isSafeAudioUrl(midia.audioUrl || raw.audioUrl)
+      ? String(midia.audioUrl || raw.audioUrl).trim()
+      : '';
+    const duracao = String(midia.duracao || raw.duracao || '').trim();
+
+    return {
+      id: String(raw.id || ''),
+      numero: String(raw.numero || ''),
+      livro: String(raw.livro || ''),
+      titulo: String(raw.titulo || 'Texto de Estudo'),
+      referencia: String(referencia),
+      resumo: String(resumo),
+      blocos,
+      pontosChave,
+      pronuncias,
+      audioUrl,
+      duracao
+    };
   }
 
   function loadTtsPrefs() {
@@ -114,10 +207,8 @@
 
   function normalizarParaTTS(texto) {
     let t = String(texto || '')
-      // Remove rótulos editoriais no início do parágrafo
       .replace(/^\s*cabe[cç]alho(?:\s+e\s+reflex[aã]o)?(?:\s*\([^)]*\))?\s*[:—–-]\s*/i, '')
       .replace(/^\s*objetivos?\s*[:—–-]\s*/i, '')
-      // Remove reticências entre colchetes e ícones/mojibake que atrapalham a voz
       .replace(/\[\s*(?:…|\.\.\.)\s*\]/g, '')
       .replace(/\u00f0\u009f\u0094\u008e/g, '')
       .replace(/\uD83D\uDD0E|\u26A0\uFE0F?/g, '');
@@ -167,21 +258,20 @@
       .trim();
   }
 
-  function formatTextForTts(text) {
-    return normalizarParaTTS(text)
-      .replace(/\bWayyiqra\b/gi, 'Vai-icrá')
-      .replace(/\bLeuitikón\b/gi, 'Leuiticôn')
-      .replace(/\bOlah\b/gi, 'Olhá')
-      .replace(/\bShelami\b/gi, 'Shelamí')
-      .replace(/\bShalom\b/gi, 'Shalôm')
-      .replace(/\bMalakhyah\b/gi, 'Malaquiá')
-      .replace(/\bMaleachy\b/gi, 'Maleaquí')
-      .replace(/\bMassa\b/gi, 'Massá')
-      .replace(/\bPorneia\b/gi, 'Pornéia')
-      .replace(/\bArtaxerxes\b/gi, 'Artachércis')
-      .replace(/\bLongímano\b/gi, 'Lonjímano')
-      .replace(/\bCOUADEPE\b/g, 'Couadépe')
-      .replace(/\bIEADPE\b/g, 'Ieadépe');
+  function formatTextForTts(text, extraPronuncias) {
+    let out = normalizarParaTTS(text);
+    const dict = {
+      ...BUILTIN_PRONUNCIAS,
+      ...(extraPronuncias && typeof extraPronuncias === 'object' ? extraPronuncias : activePronuncias)
+    };
+    const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
+    keys.forEach((term) => {
+      const spoken = dict[term];
+      if (!term || typeof spoken !== 'string') return;
+      const re = new RegExp(`${PRE}(${escapeRegExp(term)})(?![A-Za-zÀ-ÿ0-9])`, 'gi');
+      out = out.replace(re, (_, pre) => `${pre}${spoken}`);
+    });
+    return out;
   }
 
   function formatVoiceLabel(v) {
@@ -221,12 +311,64 @@
     if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
   }
 
+  function disconnectTtsResizeObserver() {
+    if (ttsResizeObserver) {
+      try { ttsResizeObserver.disconnect(); } catch (_) { /* noop */ }
+      ttsResizeObserver = null;
+    }
+  }
+
+  function syncTtsScrollOffset() {
+    const bodyEl = U.$('#studyModalBody');
+    if (!bodyEl) return 88;
+    const panel = U.$('.tts-panel-sticky', bodyEl);
+    const measured = panel ? Math.ceil(panel.getBoundingClientRect().height) : 72;
+    const offset = Math.max(88, measured + 16);
+    bodyEl.style.setProperty('--tts-sticky-offset', `${offset}px`);
+    U.$$('.verse-row', bodyEl).forEach((el) => {
+      el.style.scrollMarginTop = `${offset}px`;
+    });
+    return offset;
+  }
+
+  function findScrollParent(el) {
+    let cur = el ? el.parentElement : null;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      const style = window.getComputedStyle(cur);
+      const oy = style.overflowY;
+      if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && cur.scrollHeight > cur.clientHeight + 2) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function focusActiveVerse(el) {
+    if (!el) return;
+    const offset = syncTtsScrollOffset();
+    const container = findScrollParent(el);
+    if (!container) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    const visibleTop = Math.min(offset, Math.max(0, cRect.height * 0.45));
+    const usableHeight = Math.max(60, cRect.height - visibleTop);
+    const elTopInContainer = (eRect.top - cRect.top) + container.scrollTop;
+    const targetTop = elTopInContainer - visibleTop - Math.max(8, (usableHeight - eRect.height) / 2);
+    container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+  }
+
   function highlightBlock(idx, shouldScroll = true) {
+    let activeEl = null;
     U.$$('.verse-row', U.$('#studyModalBody') || document).forEach((el, i) => {
       const isCur = i === idx;
       el.classList.toggle('verse-active', isCur);
-      if (isCur && shouldScroll) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (isCur) activeEl = el;
     });
+    if (activeEl && shouldScroll) focusActiveVerse(activeEl);
   }
 
   function updateTtsControls() {
@@ -298,7 +440,6 @@
     if (!activeBlocks.length) return;
     clearRestartTimer();
 
-    // Evita sobreposição caso o mini-player de lições (extras-v23.js) esteja falando
     if (window.ALTAR_TTS && typeof window.ALTAR_TTS.isPlaying === 'function' && window.ALTAR_TTS.isPlaying()) {
       try { window.ALTAR_TTS.stop(); } catch (_) { /* noop */ }
     }
@@ -322,7 +463,7 @@
         return;
       }
 
-      const fullFormatted = formatTextForTts(activeBlocks[activeIdx]);
+      const fullFormatted = formatTextForTts(activeBlocks[activeIdx], activePronuncias);
       if (!fullFormatted) {
         activeIdx += 1;
         activeCharOffset = 0;
@@ -337,7 +478,6 @@
       const baseOffset = Math.min(activeCharOffset, Math.max(0, fullFormatted.length - 1));
       let chunk = fullFormatted.slice(baseOffset);
       let chunkStart = baseOffset;
-      // Ajusta para não começar no meio de uma palavra e mantém o índice real de retomada
       if (baseOffset > 0 && /[A-Za-zÀ-ÿ0-9]/.test(fullFormatted[baseOffset - 1] || '')) {
         const nextSpace = chunk.indexOf(' ');
         if (nextSpace >= 0 && nextSpace < 24) {
@@ -411,11 +551,12 @@
 
   function openStudyReader(item) {
     loadTtsPrefs();
-    // Pausa o anterior mantendo o progresso salvo no localStorage
+    disconnectTtsResizeObserver();
     if (activeItemId && (isSpeaking || isPaused)) stopTts('', false);
 
     activeItemId = item.id;
     activeBlocks = Array.isArray(item.blocos) ? item.blocos : [];
+    activePronuncias = item.pronuncias && typeof item.pronuncias === 'object' ? item.pronuncias : {};
     const saved = getSavedPos(item.id);
     if (saved && saved.idx < activeBlocks.length && (saved.idx > 0 || saved.charOffset > 0)) {
       activeIdx = saved.idx;
@@ -431,7 +572,7 @@
     const refEl = U.$('#studyModalRef');
     const titleEl = U.$('#studyModalTitle');
     const bodyEl = U.$('#studyModalBody');
-    if (refEl) refEl.textContent = `Lição ${item.numero} • ${item.referencia}`;
+    if (refEl) refEl.textContent = `Lição ${item.numero}${item.referencia ? ` • ${item.referencia}` : ''}`;
     if (titleEl) titleEl.textContent = item.titulo;
     if (!bodyEl) return;
 
@@ -442,6 +583,10 @@
       : hasSaved
         ? `Retomar de onde parou: parágrafo ${activeIdx + 1} de ${activeBlocks.length} (salvo).`
         : 'Toque em qualquer parágrafo ou em “Ouvir”.';
+
+    const audioHtml = item.audioUrl
+      ? `<div class="study-block"><h4>Áudio de Apoio${item.duracao ? ` (${U.escapeHtml(item.duracao)})` : ''}</h4><audio controls preload="none" src="${U.escapeHtml(item.audioUrl)}" style="width:100%;"></audio></div>`
+      : '';
 
     const pontos = Array.isArray(item.pontosChave) && item.pontosChave.length
       ? `<div class="study-block"><h4>Pontos-Chave</h4><ul class="study-keylist">${item.pontosChave.map((p) => `<li>${U.escapeHtml(p)}</li>`).join('')}</ul></div>`
@@ -464,6 +609,7 @@
         </div>
         <p class="tts-status" id="ttsStatus">${U.escapeHtml(statusInitial)}</p>
       </div>
+      ${audioHtml}
       <div class="study-block">
         <h4>Resumo</h4>
         <p class="study-paragraph">${U.escapeHtml(item.resumo)}</p>
@@ -477,6 +623,13 @@
 
     loadVoices();
     updateTtsControls();
+    syncTtsScrollOffset();
+
+    const stickyPanel = U.$('.tts-panel-sticky', bodyEl);
+    if (stickyPanel && typeof ResizeObserver === 'function') {
+      ttsResizeObserver = new ResizeObserver(() => syncTtsScrollOffset());
+      ttsResizeObserver.observe(stickyPanel);
+    }
 
     U.$('#ttsPlayBtn')?.addEventListener('click', () => {
       if (isSpeaking) pauseTts();
@@ -509,7 +662,7 @@
     });
 
     U.openModal('#modalStudyText');
-    if (hasSaved) setTimeout(() => highlightBlock(activeIdx, true), 160);
+    if (hasSaved) setTimeout(() => highlightBlock(activeIdx, true), 180);
   }
 
   function renderLibrary() {
@@ -539,11 +692,12 @@
       const savedBadge = saved && saved.idx < totalB && (saved.idx > 0 || saved.charOffset > 0)
         ? `<span class="chip gold">Parou no §${saved.idx + 1}/${totalB}</span>`
         : '';
+      const durBadge = item.duracao ? `<span class="chip">${U.escapeHtml(item.duracao)}</span>` : '';
       const btnLbl = savedBadge ? `Retomar §${saved.idx + 1}` : 'Ler & Ouvir (TTS)';
       return `
         <article class="media-card">
           <div class="quiz-head">
-            <span class="lesson-num">Lição ${U.escapeHtml(item.numero)} • ${U.escapeHtml(item.livro)}</span>
+            <span class="lesson-num">Lição ${U.escapeHtml(item.numero)}${item.livro ? ` • ${U.escapeHtml(item.livro)}` : ''}</span>
             <span class="chip teal">${U.escapeHtml(item.referencia)}</span>
           </div>
           <h3>${U.escapeHtml(item.titulo)}</h3>
@@ -551,6 +705,7 @@
           <div class="btn-row" style="margin-top:auto;padding-top:6px;">
             <button type="button" class="btn btn-primary btn-sm" data-open-media="${U.escapeHtml(item.id)}">${U.escapeHtml(btnLbl)}</button>
             ${savedBadge}
+            ${durBadge}
           </div>
         </article>
       `;
@@ -565,25 +720,52 @@
   }
 
   function closeModalPreservingProgress() {
-    // Salva posição em vez de zerar
+    disconnectTtsResizeObserver();
     stopTts('Progresso salvo.', false);
     U.closeModal('#modalStudyText');
     renderLibrary();
+  }
+
+  async function fetchStudySource(url) {
+    if (!url) return [];
+    const resp = await fetch(url, { cache: 'no-cache' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.licoes) ? data.licoes : []);
+    return list.map(normalizeStudyItem).filter((item) => item && item.id);
   }
 
   async function init() {
     if (loaded) return;
     loaded = true;
     loadTtsPrefs();
-    try {
-      const resp = await fetch('./data/midia-altar.json', { cache: 'no-cache' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const data = await resp.json();
-      const parsed = data && Array.isArray(data.licoes) ? data.licoes : [];
-      library = parsed.length ? parsed : (Array.isArray(D.LESSONS) ? D.LESSONS : []);
-    } catch (_) {
-      library = Array.isArray(D.LESSONS) ? D.LESSONS : [];
+
+    const cfgModules = window.ALTAR_EDITION_CONFIG?.modules;
+    const cfgLessonFile = Array.isArray(cfgModules)
+      ? (cfgModules.find((m) => m && m.id === 'licoes' && m.file)?.file || '')
+      : '';
+    const candidates = Array.from(new Set([
+      cfgLessonFile,
+      './data/estudo-licoes.json',
+      './data/midia-altar.json'
+    ].filter(Boolean)));
+
+    let parsed = [];
+    for (const url of candidates) {
+      try {
+        const items = await fetchStudySource(url);
+        if (items.length) {
+          parsed = items;
+          break;
+        }
+      } catch (_) {
+        /* tenta próxima fonte */
+      }
     }
+
+    library = parsed.length
+      ? parsed
+      : (Array.isArray(D.LESSONS) ? D.LESSONS.map(normalizeStudyItem).filter(Boolean) : []);
 
     const mount = U.$('#midia-app');
     if (mount) mount.innerHTML = '';
@@ -593,6 +775,11 @@
     U.$('#btnCloseStudyModal')?.addEventListener('click', closeModalPreservingProgress);
     U.$('#modalStudyText')?.addEventListener('click', (e) => {
       if (e.target.id === 'modalStudyText') closeModalPreservingProgress();
+    });
+    window.addEventListener('resize', () => {
+      if (activeItemId && !U.$('#modalStudyText')?.classList.contains('hidden')) {
+        syncTtsScrollOffset();
+      }
     });
 
     if ('speechSynthesis' in window) {
@@ -612,8 +799,10 @@
     renderLibrary,
     normalizarParaTTS,
     formatTextForTts,
-    // Mantém o ponto salvo quando outro módulo interrompe o TTS
+    focusActiveVerse,
+    syncTtsScrollOffset,
     stopTts: () => {
+      disconnectTtsResizeObserver();
       stopTts('Progresso salvo.', false);
       renderLibrary();
     }
