@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v2.5 — Hoje Editorial + Ofensiva Backup-Safe + Favoritas + 5 min + Aviso Backup + Estudos à parte
+   Arena do Altar v2.6 — Hoje Editorial + Ofensiva Backup-Safe + Favoritas + 5 min + Aviso Backup + Estudos à parte
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
    Revisão: Duelo unificado em ALTAR_EXTRAS (sem #hnBlitzBackdrop duplicado) e observer de badges otimizado.
    ===================================================================== */
@@ -448,11 +448,16 @@
     sheetBackdrop.setAttribute('aria-hidden', 'true');
   }
 
+  function getAppVersionLabel() {
+    const v = window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.version;
+    return v ? `v${v}` : 'v2.6';
+  }
   function syncVersionLabels() {
+    const ver = getAppVersionLabel();
     const diag = U.$('#diagVersion');
-    if (diag) diag.textContent = 'v2.5';
+    if (diag) diag.textContent = ver;
     const footerStrong = U.$('.site-footer strong');
-    if (footerStrong) footerStrong.textContent = 'Arena do Altar v2.5';
+    if (footerStrong) footerStrong.textContent = `Arena do Altar ${ver}`;
   }
 
   /* ==================== TELA HOJE ==================== */
