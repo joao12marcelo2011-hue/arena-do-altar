@@ -179,23 +179,28 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
 /* Histórico clicável */
 .history-row { flex-wrap: wrap; gap: 8px; }
 .history-row-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+/* =====================================================================
+   Arena do Altar v2.9.2 — Extras & Recursos Consolidado
+   ===================================================================== */
 
-/* Trilha & recuperados */
-.hn-trail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
-.hn-trail-step {
-  padding: 8px 4px; border-radius: var(--radius-sm); text-align: center;
-  border: 1px solid var(--border); background: var(--surface-2);
-  font-size: 0.68rem; line-height: 1.22; color: var(--muted);
+/* Barra Treinos Rápidos (oculta fora de Lições) */
+.ex-hub-bar {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 0 0 10px; padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--surface-rim);
+  align-items: center;
 }
-.hn-trail-step strong { display: block; font-size: 0.74rem; color: var(--text); margin-bottom: 2px; }
-.hn-trail-step.is-done { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok); }
-.hn-trail-step.is-current { border-color: var(--border-gold); background: var(--gold-bg-strong); color: var(--gold-bright); }
-.hn-recovered-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 12px; border-radius: var(--radius-sm);
-  border: 1px solid var(--ok-border); background: var(--ok-bg);
-  font-size: 0.82rem; color: var(--text);
+.ex-hub-label {
+  font-size: 0.69rem; text-transform: uppercase;
+  letter-spacing: 0.085em; font-weight: 800;
+  color: var(--gold-bright); margin-right: auto;
 }
+.ex-hub-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+body.atlas-non-licoes #exHubBar,
+body.atlas-non-licoes #globalSearchWrap,
 
 /* Modal de lição: progresso e barra inferior fixa */
 #modalLesson.has-ex-sticky-bar #modalMarkReadBtn { display: none !important; }
