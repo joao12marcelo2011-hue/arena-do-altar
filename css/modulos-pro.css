@@ -1,0 +1,320 @@
+/* =====================================================================
+   Arena do Altar — Módulos Pro (Tipologia, Adoração, Timeline & Mídia)
+   Compatível com dark | light | emerald | oled
+   ===================================================================== */
+
+/* ---------- Cabeçalho visual padronizado (tipo "palco") ---------- */
+.atlas-hero-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-lg, 16px);
+  background:
+    radial-gradient(ellipse 70% 130% at 0% 50%, var(--gold-bg, rgba(232,192,104,.16)), transparent 65%),
+    radial-gradient(ellipse 60% 120% at 100% 50%, var(--teal-soft, rgba(53,198,183,.10)), transparent 65%),
+    var(--surface-2);
+  border: 1px solid var(--border-gold, rgba(232,192,104,.32));
+  box-shadow: var(--shadow-sm);
+}
+
+.atlas-hero-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--gold-bg-strong, rgba(232,192,104,.22));
+  border: 1px solid var(--border-gold, rgba(232,192,104,.45));
+  color: var(--gold-bright, #F4CF74);
+}
+
+.atlas-hero-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.atlas-hero-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.atlas-hero-text strong {
+  display: block;
+  font-family: var(--font-display, inherit);
+  font-size: 1rem;
+  color: var(--text);
+  letter-spacing: -0.015em;
+}
+
+.atlas-hero-text span {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.atlas-hero-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--gold-bright, #E8C068);
+}
+
+/* ---------- 1. TIPOLOGIA EM CRISTO ---------- */
+#atlas-tipologia #typologyGrid > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 85% 70% at 100% 0%, var(--gold-bg, rgba(232,192,104,.14)), transparent 60%),
+    var(--surface-2);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+#atlas-tipologia #typologyGrid > *::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold, #E8C068), var(--teal, #35C6B7));
+}
+
+#atlas-tipologia #typologyGrid > *:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold, rgba(232,192,104,.55));
+  box-shadow: var(--shadow-md);
+}
+
+.mod-card-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.mod-num-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--gold-bg-strong, rgba(232,192,104,.20));
+  color: var(--gold-bright, #F4CF74);
+  border: 1px solid var(--border-gold, rgba(232,192,104,.38));
+}
+
+.mod-num-pill.teal {
+  background: var(--teal-bg, rgba(53,198,183,.16));
+  color: var(--teal, #35C6B7);
+  border-color: var(--teal-border, rgba(53,198,183,.38));
+}
+
+#atlas-tipologia #manjaresGrid > * {
+  position: relative;
+  padding: 14px 14px 13px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold, #E8C068);
+  transition: transform .16s ease, border-color .16s ease;
+}
+
+#atlas-tipologia #manjaresGrid > *:nth-child(even) {
+  border-left-color: var(--teal, #35C6B7);
+}
+
+#atlas-tipologia #manjaresGrid > *:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-gold, rgba(232,192,104,.5));
+}
+
+/* ---------- 2. ADORAÇÃO 6×4 (L2×L4) ---------- */
+#atlas-adoracao #worshipCompareGrid {
+  gap: 16px;
+}
+
+#atlas-adoracao #worshipCompareGrid > * {
+  position: relative;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+#atlas-adoracao #worshipCompareGrid > *:first-child {
+  border-color: var(--border-gold, rgba(232,192,104,.42));
+  background:
+    radial-gradient(ellipse 85% 60% at 0% 0%, var(--gold-bg-strong, rgba(232,192,104,.18)), transparent 60%),
+    var(--surface-2);
+}
+
+#atlas-adoracao #worshipCompareGrid > *:last-child:not(:first-child) {
+  border-color: var(--teal-border, rgba(53,198,183,.42));
+  background:
+    radial-gradient(ellipse 85% 60% at 100% 0%, var(--teal-bg, rgba(53,198,183,.16)), transparent 60%),
+    var(--surface-2);
+}
+
+#atlas-adoracao #worshipCompareGrid > *::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--gold, #E8C068), var(--gold-bright, #F7E4AE));
+}
+
+#atlas-adoracao #worshipCompareGrid > *:last-child:not(:first-child)::before {
+  background: linear-gradient(90deg, var(--teal, #35C6B7), var(--ok, #4ade80));
+}
+
+#atlas-adoracao #worshipCompareGrid ul,
+#atlas-adoracao #worshipCompareGrid ol {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+#atlas-adoracao #worshipCompareGrid li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  line-height: 1.5;
+}
+
+.worship-idx {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-top: 1px;
+  background: var(--gold-bg-strong, rgba(232,192,104,.22));
+  color: var(--gold-bright, #F4CF74);
+  border: 1px solid var(--border-gold, rgba(232,192,104,.45));
+}
+
+#atlas-adoracao #worshipCompareGrid > *:last-child:not(:first-child) .worship-idx {
+  background: var(--teal-bg, rgba(53,198,183,.18));
+  color: var(--teal, #35C6B7);
+  border-color: var(--teal-border, rgba(53,198,183,.45));
+}
+
+/* ---------- 3. LINHA DO TEMPO ---------- */
+#atlas-timeline .timeline {
+  padding-left: 30px;
+  gap: 14px;
+}
+
+#atlas-timeline .timeline::before {
+  left: 10px;
+  width: 3px;
+  background: linear-gradient(180deg, var(--gold-bright, #F4CF74) 0%, var(--gold, #E8C068) 45%, var(--teal, #35C6B7) 100%);
+  opacity: 0.8;
+}
+
+#atlas-timeline .tl-item {
+  position: relative;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 65% 100% at 100% 0%, var(--gold-bg, rgba(232,192,104,.14)), transparent 65%),
+    var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--gold, #E8C068);
+  transition: transform .16s ease, border-color .16s ease;
+}
+
+#atlas-timeline .tl-item:hover {
+  transform: translateX(3px);
+  border-color: var(--border-gold, rgba(232,192,104,.55));
+}
+
+#atlas-timeline .tl-item.ml {
+  background:
+    radial-gradient(ellipse 65% 100% at 100% 0%, var(--teal-soft, rgba(53,198,183,.12)), transparent 65%),
+    var(--surface-2);
+  border-color: var(--teal-border, rgba(53,198,183,.40));
+  border-left-color: var(--teal, #35C6B7);
+}
+
+#atlas-timeline .tl-item::before {
+  left: -28px;
+  top: 20px;
+  width: 14px;
+  height: 14px;
+  background: var(--gold-bright, #F4CF74);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 3px var(--gold-ring, rgba(232,192,104,.24));
+}
+
+#atlas-timeline .tl-item.ml::before {
+  background: var(--teal, #35C6B7);
+  box-shadow: 0 0 0 3px var(--teal-bg, rgba(53,198,183,.20));
+}
+
+/* ---------- 4. ESTUDOS À PARTE & MÍDIA ---------- */
+#atlas-midia .media-card,
+#midia-app .media-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 80% 70% at 100% 0%, var(--teal-soft, rgba(53,198,183,.12)), transparent 60%),
+    var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--teal, #35C6B7);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+#atlas-midia .media-card:hover,
+#midia-app .media-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold, rgba(232,192,104,.5));
+  box-shadow: var(--shadow-md);
+}
+
+/* Ajustes para o tema claro (Pergaminho) */
+[data-theme="light"] .atlas-hero-strip {
+  background:
+    radial-gradient(ellipse 70% 130% at 0% 50%, rgba(166,126,22,.12), transparent 65%),
+    #FBF7EE;
+}
+
+[data-theme="light"] #atlas-adoracao #worshipCompareGrid li {
+  background: rgba(255, 253, 248, 0.9);
+}
+
+@media (max-width: 639px) {
+  .atlas-hero-badge { display: none; }
+  #atlas-timeline .timeline { padding-left: 25px; }
+  #atlas-timeline .tl-item::before { left: -24px; width: 12px; height: 12px; }
+}
