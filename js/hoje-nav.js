@@ -1,7 +1,8 @@
 /* =====================================================================
-   Arena do Altar v2.6 — Hoje Editorial + Ofensiva Backup-Safe + Favoritas + 5 min + Aviso Backup + Estudos à parte
+   Arena do Altar v2.9.2 — Hoje Editorial + Ofensiva Backup-Safe + Favoritas + 5 min + Aviso Backup + Estudos à parte
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe)
-   Revisão: Duelo unificado em ALTAR_EXTRAS (sem #hnBlitzBackdrop duplicado) e observer de badges otimizado.
+   Inclui: cabeçalho do módulo ativo em Estudar, destaque no menu Estudar — Módulos
+           e sincronização confiável de body.atlas-non-licoes.
    ===================================================================== */
 (function () {
   'use strict';
@@ -14,6 +15,7 @@
   const DAYS_KEY = 'arena_do_altar_days_v1';
   const BLITZ_BEST_KEY = 'arena_do_altar_blitz_best_v1';
   const DUEL_BEST_KEY = 'arena_do_altar_duel_best_v1';
+  const EP_DONE_KEY = 'arena_do_altar_ep_done_v1';
   const RING_RADIUS = 38;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
   const ORIGINAL_TABS = ['estudo', 'quiz', 'jogo', 'prova', 'erros', 'plano'];
@@ -27,10 +29,10 @@
   ];
 
   const THEMES = [
-    { id: 'dark', label: 'Safira', full: 'Safira & Ouro', dot: '#16243E', meta: '#080E1B' },
-    { id: 'light', label: 'Pergaminho', full: 'Pergaminho Claro', dot: '#F5EFE3', meta: '#F5EFE3' },
-    { id: 'emerald', label: 'Esmeralda', full: 'Esmeralda & Ouro', dot: '#152E26', meta: '#07120F' },
-    { id: 'oled', label: 'Ônix', full: 'Ônix OLED', dot: '#000000', meta: '#000000' }
+    { id: 'dark', label: 'Safira', full: 'Safira & Ouro', meta: '#080E1B' },
+    { id: 'light', label: 'Pergaminho', full: 'Pergaminho Claro', meta: '#F5EFE3' },
+    { id: 'emerald', label: 'Esmeralda', full: 'Esmeralda & Ouro', meta: '#07120F' },
+    { id: 'oled', label: 'Ônix', full: 'Ônix OLED', meta: '#000000' }
   ];
 
   const DAILY_VERSES = [
@@ -47,6 +49,7 @@
   const ICONS = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>',
     book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    fileText: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>',
     quiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
     prova: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3"/></svg>',
     more: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
@@ -70,7 +73,7 @@
   const STUDY_ITEMS = [
     { atlas: 'licoes', title: 'Lições (01–04)', sub: 'Resumo, alertas de banca e leitura', icon: 'book', tone: '' },
     { atlas: 'midia', title: 'Textos & Áudio TTS', sub: 'Leitura guiada por voz offline', icon: 'headphones', tone: 'is-teal' },
-    { atlas: 'estudos-aparte', title: 'Estudos à parte', sub: '4 módulos complementares das lições 01–04', icon: 'layers', tone: 'is-teal' },
+    { atlas: 'estudos-aparte', title: 'Estudos à parte', sub: '4 módulos complementares das lições 01–04', icon: 'fileText', tone: 'is-teal' },
     { atlas: 'altar', title: 'Altar & Ofertas', sub: 'Diagrama do Tabernáculo e tabela', icon: 'layers', tone: '' },
     { atlas: 'tipologia', title: 'Tipologia em Cristo', sub: 'Animais e elementos de Manjares', icon: 'spark', tone: '' },
     { atlas: 'adoracao', title: '6×4 Adoração (L2×L4)', sub: 'Comparação Levítico × Malaquias', icon: 'scale', tone: 'is-teal' },
@@ -83,12 +86,17 @@
   let ignoringObserver = false;
   let rafQueued = false;
   let lastMoreBadgeVal = null;
+  let lastAtlasHeaderKey = '';
   let homeSection = null;
   let bottomNav = null;
   let sheetBackdrop = null;
   let sheetTitle = null;
   let sheetList = null;
   let sheetPrefs = null;
+  let atlasHeader = null;
+  let atlasClassObs = null;
+  let atlasHostObs = null;
+  const observedAtlasPanes = new WeakSet();
 
   function dateKeyFromDate(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -105,6 +113,165 @@
   function showToast(msg) { if (typeof U.toast === 'function') U.toast(msg, 2100); }
   function hideToast() { if (typeof U.hideToast === 'function') U.hideToast(); else U.$('#toast')?.classList.remove('show'); }
 
+  function normalizeAtlasId(id) {
+    return id === 'estudos-parte' ? 'estudos-aparte' : (id || 'licoes');
+  }
+
+  function isEstudoVisible() {
+    const el = U.$('#tab-estudo');
+    return Boolean(el && !el.classList.contains('hidden'));
+  }
+
+  function getActiveAtlasId() {
+    const panes = U.$$('#tab-estudo .atlas-pane');
+    const visible = panes.find((p) => !p.classList.contains('hidden'));
+    if (visible && visible.id && visible.id.startsWith('atlas-')) {
+      return normalizeAtlasId(visible.id.slice('atlas-'.length));
+    }
+    const activeBtn = U.$('#tab-estudo .subrail [data-atlas].active');
+    return normalizeAtlasId(activeBtn ? activeBtn.dataset.atlas : 'licoes');
+  }
+
+  function getEpDoneStats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(EP_DONE_KEY) || '[]');
+      const doneSet = new Set(Array.isArray(raw) ? raw.map(String) : []);
+      const list = window.ALTAR_ESTUDOS_APARTE?.getList?.() || D.ESTUDOS_PARTE || [];
+      const total = Array.isArray(list) && list.length ? list.length : 4;
+      const count = Array.isArray(list) && list.length
+        ? list.filter((m) => doneSet.has(String(m.id))).length
+        : Math.min(total, doneSet.size);
+      return { count, total };
+    } catch (_) {
+      return { count: 0, total: 4 };
+    }
+  }
+
+  function getModuleMeta(atlasId, state) {
+    if (atlasId === 'licoes') {
+      const readCount = (state.readLessons || []).length;
+      const total = (D.LESSONS || []).length || 4;
+      return {
+        text: `${readCount}/${total} lidas`,
+        short: `${readCount}/${total}`,
+        tone: readCount >= total && total > 0 ? 'ok' : 'gold'
+      };
+    }
+    if (atlasId === 'estudos-aparte') {
+      const ep = getEpDoneStats();
+      return {
+        text: `${ep.count}/${ep.total} concluídos`,
+        short: `${ep.count}/${ep.total}`,
+        tone: ep.count >= ep.total && ep.total > 0 ? 'ok' : 'teal'
+      };
+    }
+    return null;
+  }
+
+  function ensureAtlasHeader() {
+    if (atlasHeader && atlasHeader.isConnected) return atlasHeader;
+    const subrail = U.$('#tab-estudo .subrail');
+    const card = subrail?.closest('.card') || U.$('#tab-estudo .card');
+    if (!card) return null;
+
+    atlasHeader = U.$('#hnAtlasHeader', card) || document.createElement('div');
+    atlasHeader.id = 'hnAtlasHeader';
+    atlasHeader.className = 'hn-atlas-header';
+    atlasHeader.setAttribute('role', 'region');
+    atlasHeader.setAttribute('aria-label', 'Módulo de estudo ativo');
+
+    if (!atlasHeader.isConnected) {
+      if (subrail && subrail.parentElement) {
+        subrail.parentElement.insertBefore(atlasHeader, subrail);
+      } else {
+        const firstPane = U.$('#tab-estudo .atlas-pane');
+        if (firstPane && firstPane.parentElement) firstPane.parentElement.insertBefore(atlasHeader, firstPane);
+        else card.insertBefore(atlasHeader, card.firstChild);
+      }
+    }
+
+    if (atlasHeader.dataset.hnBound !== '1') {
+      atlasHeader.dataset.hnBound = '1';
+      atlasHeader.addEventListener('click', (e) => {
+        if (e.target.closest?.('#hnAtlasSwitchBtn')) openSheet('estudar');
+      });
+    }
+    return atlasHeader;
+  }
+
+  function renderAtlasHeader(activeId) {
+    const el = ensureAtlasHeader();
+    if (!el) return;
+    const item = STUDY_ITEMS.find((it) => normalizeAtlasId(it.atlas) === activeId) || STUDY_ITEMS[0];
+    const meta = getModuleMeta(activeId, S.load());
+    const key = `${activeId}|${meta ? `${meta.text}|${meta.tone}` : ''}`;
+    if (key === lastAtlasHeaderKey && el.children.length > 0) return;
+    lastAtlasHeaderKey = key;
+
+    el.innerHTML = `
+      <span class="hn-quick-ico ${U.escapeHtml(item.tone || '')}" aria-hidden="true">${ICONS[item.icon] || ICONS.book}</span>
+      <div class="hn-atlas-head-copy">
+        <span class="hn-atlas-kicker">Módulo ativo</span>
+        <strong class="hn-atlas-title">${U.escapeHtml(item.title)}</strong>
+        <span class="hn-atlas-sub">${U.escapeHtml(item.sub)}</span>
+      </div>
+      <div class="hn-atlas-head-actions">
+        ${meta ? `<span class="chip ${U.escapeHtml(meta.tone)}">${U.escapeHtml(meta.text)}</span>` : ''}
+        <button type="button" class="btn btn-sm btn-teal" id="hnAtlasSwitchBtn" aria-haspopup="dialog">Trocar</button>
+      </div>
+    `;
+  }
+
+  function syncAtlasState() {
+    const studyVisible = isEstudoVisible();
+    const activeId = getActiveAtlasId();
+    const shouldFlagNonLicoes = studyVisible && activeId !== 'licoes';
+    if (document.body.classList.contains('atlas-non-licoes') !== shouldFlagNonLicoes) {
+      document.body.classList.toggle('atlas-non-licoes', shouldFlagNonLicoes);
+    }
+    renderAtlasHeader(activeId);
+  }
+
+  function observeNewAtlasPanes() {
+    if (!atlasClassObs) return;
+    U.$$('#tab-estudo .atlas-pane').forEach((pane) => {
+      if (observedAtlasPanes.has(pane)) return;
+      observedAtlasPanes.add(pane);
+      atlasClassObs.observe(pane, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
+  function setupAtlasSync() {
+    ensureAtlasHeader();
+
+    const subrail = U.$('#tab-estudo .subrail');
+    if (subrail && subrail.dataset.hnAtlasBound !== '1') {
+      subrail.dataset.hnAtlasBound = '1';
+      subrail.addEventListener('click', (e) => {
+        if (!e.target.closest?.('[data-atlas]')) return;
+        queueMicrotask(syncAtlasState);
+      });
+    }
+
+    if (typeof MutationObserver !== 'undefined') {
+      atlasClassObs = new MutationObserver(syncAtlasState);
+      observeNewAtlasPanes();
+
+      const host = U.$('#tab-estudo .atlas-pane')?.parentElement || U.$('#tab-estudo .card');
+      if (host && !atlasHostObs) {
+        atlasHostObs = new MutationObserver(() => {
+          observeNewAtlasPanes();
+          syncAtlasState();
+        });
+        atlasHostObs.observe(host, { childList: true });
+      }
+    }
+
+    window.addEventListener('altar:atlas-change', syncAtlasState);
+    window.addEventListener('altar:estudos-aparte-change', syncAtlasState);
+    syncAtlasState();
+  }
+
   function getSavedTheme() {
     if (window.ALTAR_THEME) return window.ALTAR_THEME.get();
     const attr = document.documentElement.getAttribute('data-theme');
@@ -112,11 +279,14 @@
   }
 
   function applyTheme(themeId, persist = true) {
-    if (window.ALTAR_THEME && persist) { window.ALTAR_THEME.set(themeId, false); return; }
     const t = THEMES.find((item) => item.id === themeId) || THEMES[0];
-    document.documentElement.setAttribute('data-theme', t.id);
-    document.body.setAttribute('data-theme', t.id);
-    U.$('#metaThemeColor')?.setAttribute('content', t.meta);
+    if (window.ALTAR_THEME && persist) {
+      window.ALTAR_THEME.set(t.id, false);
+    } else {
+      document.documentElement.setAttribute('data-theme', t.id);
+      document.body.setAttribute('data-theme', t.id);
+      U.$('#metaThemeColor')?.setAttribute('content', t.meta);
+    }
     U.$$('[data-hn-theme]').forEach((btn) => btn.classList.toggle('is-active', btn.dataset.hnTheme === t.id));
   }
 
@@ -125,7 +295,7 @@
       <div class="hn-theme-swatches" role="group" aria-label="Escolher tema visual">
         ${THEMES.map((t) => `
           <button type="button" class="hn-swatch${t.id === currentTheme ? ' is-active' : ''}" data-hn-theme="${t.id}">
-            <span class="hn-swatch-dot" style="background:${t.dot};"></span>
+            <span class="hn-swatch-dot" aria-hidden="true"></span>
             <span>${t.label}</span>
           </button>
         `).join('')}
@@ -239,7 +409,8 @@
     if (legacyBtn) legacyBtn.click();
     else ORIGINAL_TABS.forEach((name) => U.$(`#tab-${name}`)?.classList.toggle('hidden', name !== tabId));
     setBottomCurrent(mapOriginalTabToBottom(tabId));
-    queueMicrotask(() => { ignoringObserver = false; syncQuizFlashFocus(); });
+    syncAtlasState();
+    queueMicrotask(() => { ignoringObserver = false; syncQuizFlashFocus(); syncAtlasState(); });
   }
 
   function showHoje() {
@@ -249,6 +420,7 @@
     ORIGINAL_TABS.forEach((name) => U.$(`#tab-${name}`)?.classList.add('hidden'));
     homeSection?.classList.remove('hidden');
     document.body.classList.add('tab-hoje-active');
+    document.body.classList.remove('atlas-non-licoes');
     setBottomCurrent('hoje');
     renderHoje();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -256,12 +428,20 @@
   }
 
   function openAtlasModule(atlasId) {
+    const targetId = normalizeAtlasId(atlasId);
     openOriginalTab('estudo');
-    const subBtn = U.$(`.subrail [data-atlas="${atlasId}"]`);
+    const subBtn = targetId === 'estudos-aparte'
+      ? U.$('#tab-estudo .subrail [data-atlas="estudos-aparte"], #tab-estudo .subrail [data-atlas="estudos-parte"]')
+      : U.$(`#tab-estudo .subrail [data-atlas="${targetId}"]`);
     if (subBtn) {
       subBtn.click();
       if (subBtn.offsetParent !== null) subBtn.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
+    } else if (targetId === 'estudos-aparte' && typeof window.ALTAR_ESTUDOS_APARTE?.open === 'function') {
+      window.ALTAR_ESTUDOS_APARTE.open();
+    } else if (targetId === 'estudos-aparte') {
+      showToast('Módulo Estudos à parte indisponível. Recarregue a página.');
     }
+    syncAtlasState();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -297,7 +477,7 @@
 
   function openLesson(id) {
     openAtlasModule('licoes');
-    U.$(`#chaptersGrid [data-open-lesson="${id}"]`)?.click();
+    U.$$('#chaptersGrid [data-open-lesson]').find((el) => el.dataset.openLesson === id)?.click();
   }
 
   /* ==================== DUELO RELÂMPAGO & SESSÃO 5 MIN (UNIFICADO) ==================== */
@@ -388,19 +568,34 @@
 
     let items = [];
     if (kind === 'estudar') {
+      const activeAtlas = isEstudoVisible() ? getActiveAtlasId() : '';
       sheetTitle.textContent = 'Estudar — Módulos';
-      items = STUDY_ITEMS.map((it) => ({ title: it.title, sub: it.sub, icon: it.icon, tone: it.tone, badge: '', run: () => openAtlasModule(it.atlas) }));
+      items = STUDY_ITEMS.map((it) => {
+        const norm = normalizeAtlasId(it.atlas);
+        const isCurrent = Boolean(activeAtlas && norm === activeAtlas);
+        const meta = getModuleMeta(norm, state);
+        return {
+          title: it.title,
+          sub: it.sub,
+          icon: it.icon,
+          tone: it.tone,
+          active: isCurrent,
+          badge: isCurrent ? 'Atual' : (meta ? meta.short : ''),
+          badgeTone: isCurrent ? 'gold' : (meta?.tone || 'teal'),
+          run: () => openAtlasModule(it.atlas)
+        };
+      });
       sheetPrefs.innerHTML = ''; sheetPrefs.classList.add('hidden');
     } else {
       sheetTitle.textContent = 'Mais opções';
       items = [
-        { title: 'Sessão Rápida (5 min)', sub: '5 questões + 3 flashcards express', icon: 'timer', tone: 'is-teal', badge: '', run: () => { closeSheet(); startQuickSession(); } },
-        { title: 'Duelo Relâmpago (60s)', sub: `Recorde local: ${getBlitzBest()} pts`, icon: 'bolt', tone: '', badge: '', run: () => { closeSheet(); startUnifiedDuel(); } },
-        { title: 'Favoritas / Dúvidas', sub: favCount ? `${favCount} questão${favCount === 1 ? '' : 'ões'} salva${favCount === 1 ? '' : 's'}` : 'Nenhuma marcada ainda', icon: 'star', tone: '', badge: favCount ? String(favCount) : '', run: () => openQuizFavs() },
-        { title: 'Caderno de Erros', sub: errCount ? `${errCount} erro${errCount === 1 ? '' : 's'} ativo${errCount === 1 ? '' : 's'} para revisar` : 'Nenhum erro ativo!', icon: 'alert', tone: errCount ? 'is-bad' : 'is-ok', badge: errCount ? String(errCount) : '', run: () => openOriginalTab('erros') },
-        { title: 'Jogos de Fixação', sub: 'Pares e Ordem Cronológica', icon: 'game', tone: 'is-teal', badge: '', run: () => openOriginalTab('jogo') },
-        { title: 'Plano, Medalhas & Backup', sub: 'Cronograma, histórico, JSON e PWA', icon: 'calendar', tone: '', badge: '', run: () => openOriginalTab('plano') },
-        { title: 'Seu Progresso Local', sub: 'Resumo rápido do perfil offline', icon: 'user', tone: '', badge: '', run: () => { closeSheet(); U.$('#btnAccount')?.click(); } }
+        { title: 'Sessão Rápida (5 min)', sub: '5 questões + 3 flashcards express', icon: 'timer', tone: 'is-teal', badge: '', badgeTone: 'gold', run: () => { closeSheet(); startQuickSession(); } },
+        { title: 'Duelo Relâmpago (60s)', sub: `Recorde local: ${getBlitzBest()} pts`, icon: 'bolt', tone: '', badge: '', badgeTone: 'gold', run: () => { closeSheet(); startUnifiedDuel(); } },
+        { title: 'Favoritas / Dúvidas', sub: favCount ? `${favCount} questão${favCount === 1 ? '' : 'ões'} salva${favCount === 1 ? '' : 's'}` : 'Nenhuma marcada ainda', icon: 'star', tone: '', badge: favCount ? String(favCount) : '', badgeTone: 'gold', run: () => openQuizFavs() },
+        { title: 'Caderno de Erros', sub: errCount ? `${errCount} erro${errCount === 1 ? '' : 's'} ativo${errCount === 1 ? '' : 's'} para revisar` : 'Nenhum erro ativo!', icon: 'alert', tone: errCount ? 'is-bad' : 'is-ok', badge: errCount ? String(errCount) : '', badgeTone: 'bad', run: () => openOriginalTab('erros') },
+        { title: 'Jogos de Fixação', sub: 'Pares e Ordem Cronológica', icon: 'game', tone: 'is-teal', badge: '', badgeTone: 'gold', run: () => openOriginalTab('jogo') },
+        { title: 'Plano, Medalhas & Backup', sub: 'Cronograma, histórico, JSON e PWA', icon: 'calendar', tone: '', badge: '', badgeTone: 'gold', run: () => openOriginalTab('plano') },
+        { title: 'Seu Progresso Local', sub: 'Resumo rápido do perfil offline', icon: 'user', tone: '', badge: '', badgeTone: 'gold', run: () => { closeSheet(); U.$('#btnAccount')?.click(); } }
       ];
 
       const isSerif = document.documentElement.getAttribute('data-font') === 'serif';
@@ -427,13 +622,13 @@
     }
 
     sheetList.innerHTML = items.map((it, i) => `
-      <button type="button" class="hn-sheet-item" data-hn-sheet="${i}">
+      <button type="button" class="hn-sheet-item${it.active ? ' is-active' : ''}" data-hn-sheet="${i}"${it.active ? ' aria-current="true"' : ''}>
         <span class="hn-quick-ico ${it.tone}">${ICONS[it.icon] || ICONS.book}</span>
         <span class="hn-sheet-item-copy">
           <span class="hn-sheet-item-title">${U.escapeHtml(it.title)}</span>
           <span class="hn-sheet-item-sub">${U.escapeHtml(it.sub)}</span>
         </span>
-        ${it.badge ? `<span class="chip ${it.tone === 'is-bad' ? 'bad' : 'gold'}">${U.escapeHtml(it.badge)}</span>` : '<span class="hn-sheet-arrow" aria-hidden="true">›</span>'}
+        ${it.badge ? `<span class="chip ${U.escapeHtml(it.badgeTone || 'gold')}">${U.escapeHtml(it.badge)}</span>` : '<span class="hn-sheet-arrow" aria-hidden="true">›</span>'}
       </button>
     `).join('');
 
@@ -454,7 +649,7 @@
 
   function getAppVersionLabel() {
     const v = window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.version;
-    return v ? `v${v}` : 'v2.8';
+    return v ? `v${v}` : 'v2.9.2';
   }
   function syncVersionLabels() {
     const ver = getAppVersionLabel();
@@ -541,7 +736,7 @@
               <h1>${getGreeting()}!</h1>
               <p class="hn-goal-desc">${U.escapeHtml(goalMsg)}</p>
               <div class="hn-xp-line"><strong>Nível ${lvl.level} • ${U.escapeHtml(lvl.rank)}</strong><span>${lvl.xp} XP</span></div>
-              <div class="hn-mini-track" aria-hidden="true"><div class="hn-mini-fill${goalHit ? ' is-done' : ''}" style="width:${lvl.pct}%;"></div></div>
+              <div class="hn-mini-track" aria-hidden="true"><div class="hn-mini-fill${goalHit ? ' is-done' : ''}" id="hnXpBarFill"></div></div>
             </div>
           </div>
 
@@ -642,11 +837,11 @@
         </div>
 
         <div class="card">
-          <div class="card-head" style="margin-bottom:6px;align-items:center;">
+          <div class="card-head hn-readiness-head">
             <div><h3>Prontidão para a Prova</h3><p class="section-lead">Levítico &amp; Malaquias • L01 a L04</p></div>
             <span class="chip ${ready >= 75 ? 'ok' : ready >= 40 ? 'gold' : 'teal'}">${ready}%</span>
           </div>
-          <div class="progress-track" style="margin-bottom:6px;"><div class="progress-fill" style="width:${ready}%;"></div></div>
+          <div class="progress-track hn-readiness-track"><div class="progress-fill" id="hnReadyFill"></div></div>
           <div class="hn-lessons">
             ${lessons.map((l) => {
               const isRead = (state.readLessons || []).includes(l.id);
@@ -657,7 +852,7 @@
                 metaTxt = `${acc}% (${st.correct}/${st.answered})`;
                 if (acc >= 75) statusCls = ' is-done'; else if (acc < 50) statusCls = ' is-low';
               } else if (isRead) { metaTxt = '✓ Lida'; statusCls = ' is-done'; }
-              return `<button type="button" class="hn-lesson-row" data-hn-lesson="${U.escapeHtml(l.id)}"><span class="hn-lesson-main"><span class="hn-lesson-top"><span class="hn-lesson-name">L${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.titulo)}</span><span class="hn-lesson-meta${statusCls}">${U.escapeHtml(metaTxt)}</span></span><span class="hn-mini-track"><span class="hn-mini-fill${statusCls}" style="width:${acc}%;"></span></span></span><span class="hn-sheet-arrow" aria-hidden="true">›</span></button>`;
+              return `<button type="button" class="hn-lesson-row" data-hn-lesson="${U.escapeHtml(l.id)}"><span class="hn-lesson-main"><span class="hn-lesson-top"><span class="hn-lesson-name">L${U.escapeHtml(l.numero)} — ${U.escapeHtml(l.titulo)}</span><span class="hn-lesson-meta${statusCls}">${U.escapeHtml(metaTxt)}</span></span><span class="hn-mini-track"><span class="hn-mini-fill${statusCls}" data-hn-pct="${acc}"></span></span></span><span class="hn-sheet-arrow" aria-hidden="true">›</span></button>`;
             }).join('')}
           </div>
         </div>
@@ -673,6 +868,14 @@
         </div>
       </div>
     `;
+
+    const xpFill = U.$('#hnXpBarFill', homeSection);
+    if (xpFill) xpFill.style.width = `${lvl.pct}%`;
+    const readyFill = U.$('#hnReadyFill', homeSection);
+    if (readyFill) readyFill.style.width = `${ready}%`;
+    U.$$('[data-hn-pct]', homeSection).forEach((el) => {
+      el.style.width = `${Number(el.dataset.hnPct) || 0}%`;
+    });
 
     U.$('#hnCountdownBtn', homeSection)?.addEventListener('click', () => {
       openOriginalTab('plano');
@@ -704,11 +907,19 @@
       } else {
         const state = S.load();
         syncMoreBadge(Object.keys(state.errors || {}).length);
+        if (isEstudoVisible()) syncAtlasState();
       }
     });
   }
 
-  window.ALTAR_HOJE = { render: scheduleRender, getBlitzBest, openDuel: startUnifiedDuel, openQuickSession: startQuickSession };
+  window.ALTAR_HOJE = {
+    render: scheduleRender,
+    getBlitzBest,
+    openDuel: startUnifiedDuel,
+    openQuickSession: startQuickSession,
+    openAtlas: openAtlasModule,
+    syncAtlas: syncAtlasState
+  };
 
   function mount() {
     const main = U.$('#main-content');
@@ -774,6 +985,8 @@
       });
     });
 
+    setupAtlasSync();
+
     const tabObserver = new MutationObserver(() => {
       if (ignoringObserver) return;
       const visible = ORIGINAL_TABS.find((name) => {
@@ -786,6 +999,7 @@
         closeSheet();
         setBottomCurrent(mapOriginalTabToBottom(visible));
         if (visible === 'quiz') syncQuizFlashFocus();
+        syncAtlasState();
       }
     });
     ORIGINAL_TABS.forEach((name) => { const el = U.$(`#tab-${name}`); if (el) tabObserver.observe(el, { attributes: true, attributeFilter: ['class'] }); });
