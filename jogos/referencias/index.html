@@ -6,101 +6,726 @@
   <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Batalha de Referências — Arena do Altar</title>
   <style>
-    :root{
-      --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-display: "Fraunces", "Newsreader", "Georgia", serif;
+      --bg: #080E1B;
+      --bg-glow-1: rgba(201, 162, 63, 0.085);
+      --bg-glow-2: rgba(90, 140, 220, 0.12);
+      --header-bg: rgba(8, 14, 27, 0.88);
+      --surface: #101B30;
+      --surface-2: #16243E;
+      --surface-3: #1E2F4F;
+      --surface-hover: #24385D;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      --border: rgba(148, 175, 224, 0.14);
+      --border-strong: rgba(148, 175, 224, 0.25);
+      --border-gold: rgba(232, 201, 106, 0.44);
+      --text: #F2F4F8;
+      --text-soft: #CBD5E6;
+      --muted: #96A7C5;
+      --gold: #C9A23F;
+      --gold-bright: #E8C96A;
+      --gold-btn-1: #C9A23F;
+      --gold-btn-2: #E6C462;
+      --gold-ink: #141004;
+      --gold-bg: rgba(201, 162, 63, 0.11);
+      --gold-bg-strong: rgba(201, 162, 63, 0.20);
+      --teal: #7AB8F5;
+      --teal-ink: #041524;
+      --teal-bg: rgba(122, 184, 245, 0.14);
+      --teal-border: rgba(122, 184, 245, 0.38);
+      --ok: #4AD295;
+      --ok-ink: #062116;
+      --ok-bg: rgba(74, 210, 149, 0.14);
+      --ok-border: rgba(74, 210, 149, 0.42);
+      --bad: #F28080;
+      --bad-ink: #2C0909;
+      --bad-bg: rgba(242, 128, 128, 0.14);
+      --bad-border: rgba(242, 128, 128, 0.44);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.26);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.36);
+      --shadow-gold: 0 6px 18px rgba(201, 162, 63, 0.24);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    [data-theme="light"]{
-      --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #F5EFE3;
+      --bg-glow-1: rgba(166, 126, 22, 0.09);
+      --bg-glow-2: rgba(20, 35, 63, 0.05);
+      --header-bg: rgba(245, 239, 227, 0.90);
+      --surface: #FFFDF8;
+      --surface-2: #EFE7D6;
+      --surface-3: #E5D9C2;
+      --surface-hover: #DDD0B4;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.80);
+      --border: rgba(20, 35, 63, 0.14);
+      --border-strong: rgba(20, 35, 63, 0.24);
+      --border-gold: rgba(166, 126, 22, 0.48);
+      --text: #14233F;
+      --text-soft: #2A3B59;
+      --muted: #4C5A73;
+      --gold: #A67E16;
+      --gold-bright: #7A5A0A;
+      --gold-btn-1: #7A5A0A;
+      --gold-btn-2: #9C7614;
+      --gold-ink: #FFFDF8;
+      --gold-bg: rgba(166, 126, 22, 0.10);
+      --gold-bg-strong: rgba(166, 126, 22, 0.18);
+      --teal: #1D4B8F;
+      --teal-ink: #FFFDF8;
+      --teal-bg: rgba(29, 75, 143, 0.11);
+      --teal-border: rgba(29, 75, 143, 0.34);
+      --ok: #136844;
+      --ok-ink: #FFFDF8;
+      --ok-bg: rgba(19, 104, 68, 0.11);
+      --ok-border: rgba(19, 104, 68, 0.38);
+      --bad: #A42626;
+      --bad-ink: #FFFDF8;
+      --bad-bg: rgba(164, 38, 38, 0.09);
+      --bad-border: rgba(164, 38, 38, 0.38);
+      --shadow-sm: 0 2px 8px rgba(20, 35, 63, 0.06);
+      --shadow-md: 0 12px 28px rgba(20, 35, 63, 0.11);
+      --shadow-gold: 0 6px 18px rgba(122, 90, 10, 0.20);
     }
-    [data-theme="emerald"]{
-      --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
-      --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
+    [data-theme="emerald"] {
+      color-scheme: dark;
+      --bg: #07120F;
+      --bg-glow-1: rgba(203, 162, 67, 0.06);
+      --bg-glow-2: rgba(70, 175, 140, 0.10);
+      --header-bg: rgba(7, 18, 15, 0.88);
+      --surface: #0F231D;
+      --surface-2: #152E26;
+      --surface-3: #1D3B31;
+      --surface-hover: #24483C;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --border: rgba(168, 204, 188, 0.14);
+      --border-strong: rgba(168, 204, 188, 0.25);
+      --border-gold: rgba(232, 201, 112, 0.40);
+      --text: #F0F5F2;
+      --text-soft: #C7DAD1;
+      --muted: #90AEA1;
+      --gold: #CBA243;
+      --gold-bright: #E8C970;
+      --gold-btn-1: #CBA243;
+      --gold-btn-2: #E6C466;
+      --gold-ink: #171205;
+      --gold-bg: rgba(203, 162, 67, 0.11);
+      --gold-bg-strong: rgba(203, 162, 67, 0.19);
+      --teal: #6CC4B0;
+      --teal-ink: #041B16;
+      --teal-bg: rgba(108, 196, 176, 0.13);
+      --teal-border: rgba(108, 196, 176, 0.36);
+      --ok: #55D399;
+      --ok-ink: #072015;
+      --ok-bg: rgba(85, 211, 153, 0.13);
+      --ok-border: rgba(85, 211, 153, 0.40);
+      --bad: #F28B82;
+      --bad-ink: #2B0909;
+      --bad-bg: rgba(242, 139, 130, 0.12);
+      --bad-border: rgba(242, 139, 130, 0.42);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.40);
+      --shadow-gold: 0 6px 18px rgba(203, 162, 67, 0.22);
     }
-    [data-theme="oled"]{
-      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
+    [data-theme="oled"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --bg-glow-1: rgba(247, 199, 102, 0.06);
+      --bg-glow-2: rgba(255, 255, 255, 0.03);
+      --header-bg: rgba(0, 0, 0, 0.90);
+      --surface: #121318;
+      --surface-2: #1A1D24;
+      --surface-3: #242832;
+      --surface-hover: #2E3340;
+      --surface-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
+      --border-strong: rgba(255, 255, 255, 0.29);
+      --border-gold: rgba(247, 199, 102, 0.50);
+      --text: #F7F7FA;
+      --text-soft: #D3D7E0;
+      --muted: #A6ADBA;
+      --gold: #DFA32E;
+      --gold-bright: #F7C766;
+      --gold-btn-1: #DFA32E;
+      --gold-btn-2: #F5C05A;
+      --gold-ink: #140D02;
+      --gold-bg: rgba(247, 199, 102, 0.12);
+      --gold-bg-strong: rgba(247, 199, 102, 0.21);
+      --teal: #7CB9E8;
+      --teal-ink: #041524;
+      --teal-bg: rgba(124, 185, 232, 0.14);
+      --teal-border: rgba(124, 185, 232, 0.38);
+      --ok: #55DA9E;
+      --ok-ink: #051F14;
+      --ok-bg: rgba(85, 218, 158, 0.14);
+      --ok-border: rgba(85, 218, 158, 0.46);
+      --bad: #FF8C8C;
+      --bad-ink: #2B0909;
+      --bad-bg: rgba(255, 140, 140, 0.14);
+      --bad-border: rgba(255, 140, 140, 0.46);
+      --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04);
+      --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.78);
+      --shadow-gold: 0 6px 20px rgba(223, 163, 46, 0.28);
     }
-    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
-    .wrap{max-width:680px;margin:0 auto;padding:14px 16px 32px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
-    h1{margin:0;font-size:1.02rem}
-    .head-r{display:flex;align-items:center;gap:6px}
-    .chip{font-size:.74rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--gold);border:1px solid var(--border)}
-    .sound-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:6px 9px;border-radius:999px;font-size:.78rem;cursor:pointer}
-    .bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:14px 0 8px}
-    .bar-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--bad),var(--gold),var(--ok));transition:width .1s linear}
-    .stats{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);font-weight:700;margin-bottom:10px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px 18px;text-align:center}
-    .prompt{font-size:1.12rem;line-height:1.45;font-weight:800;margin:8px 0 18px}
-    .modes{display:flex;gap:8px;justify-content:center;margin:12px 0 16px}
-    .seg{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);padding:8px 13px;border-radius:999px;font-size:.8rem;font-weight:700;cursor:pointer}
-    .seg.active{background:var(--teal);color:#042F2E;border-color:var(--teal)}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .opt{padding:14px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.95rem;font-weight:800;cursor:pointer}
-    .opt.ok{background:rgba(74,222,128,.22);border-color:var(--ok)}
-    .opt.bad{background:rgba(248,113,113,.22);border-color:var(--bad)}
-    .cta{padding:13px 22px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-size:.96rem;font-weight:800;cursor:pointer;margin-top:10px}
-    .miss-list{text-align:left;margin-top:14px;display:grid;gap:7px}
-    .miss{padding:9px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:.84rem}
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: var(--text);
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 84% 40% at 12% 0%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(ellipse 68% 36% at 92% 8%, var(--bg-glow-2), transparent 56%);
+      background-repeat: no-repeat;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+    :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+    button { font: inherit; }
+
+    /* Topbar translúcida */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+    .topbar-inner {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 0 11px;
+      border-radius: 11px;
+      text-decoration: none;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .back:hover { background: var(--surface-2); border-color: var(--border-gold); color: var(--text); }
+    .back:active { transform: scale(0.95); }
+    .title-group { min-width: 0; text-align: center; flex: 1; }
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(0.96rem, 3.5vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .subtitle {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 1px;
+    }
+    .head-r {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sound-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      box-shadow: var(--surface-rim);
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+    }
+    .sound-btn:hover { background: var(--surface-2); border-color: var(--border-gold); }
+    .sound-btn.is-on {
+      background: var(--teal-bg);
+      border-color: var(--teal-border);
+      color: var(--teal);
+    }
+    .chip {
+      font-size: 0.74rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--gold-bg);
+      color: var(--gold-bright);
+      border: 1px solid var(--border-gold);
+      white-space: nowrap;
+    }
+
+    .wrap {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Barra do cronômetro */
+    .bar {
+      height: 10px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: inherit;
+      background: var(--ok);
+      transition: width 0.1s linear, background-color 0.22s ease;
+    }
+    .bar-fill.is-warn { background: var(--gold-bright); }
+    .bar-fill.is-low {
+      background: var(--bad);
+      animation: pulseBar 0.45s ease-in-out infinite alternate;
+    }
+    @keyframes pulseBar { from { filter: brightness(0.95); } to { filter: brightness(1.22); } }
+
+    /* Placar em mini-cards */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-tile {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 60%),
+        var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 9px 6px;
+      text-align: center;
+      box-shadow: var(--shadow-sm), var(--surface-rim);
+    }
+    .stat-tile span {
+      display: block;
+      font-size: 0.63rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stat-tile strong {
+      display: block;
+      margin-top: 2px;
+      font-size: clamp(0.98rem, 3.6vw, 1.18rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Card principal */
+    .card {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 84% 58% at 50% 0%, var(--gold-bg), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%),
+        var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 24px 18px 20px;
+      text-align: center;
+      box-shadow: var(--shadow-md), var(--surface-rim);
+      animation: cardIn 0.22s var(--ease) both;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--gold), var(--teal), var(--gold-bright));
+    }
+    @keyframes cardIn {
+      from { opacity: 0.35; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .hero-icon {
+      width: 50px;
+      height: 50px;
+      margin: 0 auto 12px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      background: var(--gold-bg);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+    }
+    .intro-title {
+      margin: 10px 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 4.5vw, 1.55rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .intro-sub {
+      margin: 0 auto 16px;
+      max-width: 400px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.48;
+    }
+    .bonus-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+    .bonus-pill {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+
+    /* Seletor de ritmo */
+    .modes {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      margin-bottom: 18px;
+    }
+    .seg {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .seg:hover:not(.active) { color: var(--text); background: var(--surface-3); }
+    .seg.active {
+      background: var(--teal-bg);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      box-shadow: var(--surface-rim);
+    }
+
+    /* Enunciado & Opções */
+    .prompt {
+      margin: 14px 0 18px;
+      padding: 15px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: clamp(1.06rem, 3.8vw, 1.22rem);
+      line-height: 1.48;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .opt {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 62px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-strong);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 60%),
+        var(--surface-2);
+      color: var(--text);
+      font-size: clamp(0.95rem, 3.6vw, 1.05rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm), var(--surface-rim);
+      transition: transform 0.1s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), opacity 0.16s var(--ease);
+    }
+    .opt:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-gold);
+      transform: translateY(-2px);
+    }
+    .opt:active:not(:disabled) { transform: scale(0.96); }
+    .opt:disabled { cursor: default; }
+    .opt-k {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: var(--muted);
+      opacity: 0.72;
+    }
+    .opt.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+      box-shadow: 0 0 0 1px var(--ok-border);
+    }
+    .opt.ok .opt-k { color: var(--ok); opacity: 1; }
+    .opt.bad {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad);
+      box-shadow: 0 0 0 1px var(--bad-border);
+    }
+    .opt.bad .opt-k { color: var(--bad); opacity: 1; }
+    .opt.dim { opacity: 0.4; }
+
+    .verdict-slot {
+      min-height: 28px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .verdict {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      animation: cardIn 0.18s var(--ease) both;
+    }
+    .verdict.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+    .verdict.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad-border); }
+
+    /* Botão principal */
+    .cta {
+      width: 100%;
+      max-width: 300px;
+      min-height: 50px;
+      padding: 13px 22px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold-btn-1), var(--gold-btn-2));
+      color: var(--gold-ink);
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-gold), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.1s var(--ease), filter 0.16s var(--ease);
+    }
+    .cta:hover { filter: brightness(1.06); }
+    .cta:active { transform: scale(0.97); }
+
+    /* Fim de jogo */
+    .score-big {
+      margin: 10px 0 4px;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 9vw, 3.1rem);
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1.05;
+    }
+    .record-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 4px 0 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+    .end-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .end-stat {
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .end-stat span {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .end-stat strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .miss-list {
+      text-align: left;
+      margin: 12px 0 16px;
+      display: grid;
+      gap: 8px;
+    }
+    .miss {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--bad);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text-soft);
+    }
+    .miss strong { color: var(--gold-bright); }
+
+    .kbd-hint {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    @media (max-width: 640px) { .kbd-hint, .opt-k { display: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="back" href="../../index.html">← App</a>
-      <h1>Batalha de Referências</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back" href="../../index.html" aria-label="Voltar ao app principal">
+        <span aria-hidden="true">←</span> App
+      </a>
+      <div class="title-group">
+        <h1>Batalha de Referências</h1>
+        <span class="subtitle">Memória rápida · 10 rodadas</span>
+      </div>
       <div class="head-r">
-        <button type="button" class="sound-btn" id="btnSound" title="Ativar/desativar som">🔇</button>
+        <button type="button" class="sound-btn" id="btnSound" title="Ativar/desativar som" aria-label="Ativar ou desativar som" aria-pressed="false"></button>
         <span class="chip" id="bestChip">Rec: 0</span>
       </div>
-    </header>
-    <div class="bar"><div class="bar-fill" id="timerFill"></div></div>
-    <div class="stats">
-      <span id="scoreLbl">Pontos: 0</span>
-      <span id="comboLbl" style="color:var(--teal)">Combo: 0</span>
-      <span id="timeLbl">10.0s</span>
-      <span id="roundLbl">0/10</span>
     </div>
+  </header>
+
+  <div class="wrap">
+    <div class="bar" aria-hidden="true"><div class="bar-fill" id="timerFill"></div></div>
+    <section class="stats" aria-label="Status da batalha">
+      <div class="stat-tile"><span>Pontos</span><strong id="scoreVal" style="color:var(--gold-bright)">0</strong></div>
+      <div class="stat-tile"><span>Combo</span><strong id="comboVal" style="color:var(--teal)">0</strong></div>
+      <div class="stat-tile"><span>Tempo</span><strong id="timeLbl">10.0s</strong></div>
+      <div class="stat-tile"><span>Rodada</span><strong id="roundLbl">0/10</strong></div>
+    </section>
+
     <main id="stage"></main>
+    <p class="kbd-hint">Atalho: use as teclas 1–4 para responder mais rápido</p>
   </div>
+
   <script>
     (() => {
-      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
-      try {
-        const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
-        const t = st?.prefs?.theme;
-        if (t && META_COLORS[t]) {
-          document.documentElement.setAttribute('data-theme', t);
-          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
-        }
-      } catch (_) {}
+      const META_COLORS = { dark: '#080E1B', light: '#F5EFE3', emerald: '#07120F', oled: '#000000' };
+      const applyTheme = () => {
+        try {
+          const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
+          const t = st?.prefs?.theme;
+          if (t && META_COLORS[t]) {
+            document.documentElement.setAttribute('data-theme', t);
+            document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+          }
+        } catch (_) {}
+      };
+      applyTheme();
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'arena_do_altar_v1') applyTheme();
+      });
 
       const BEST_KEY = 'arena_do_altar_refs_best_v1';
       const SOUND_KEY = 'arena_do_altar_refs_sound_v1';
       const BANK = [
-        { q:'“Amarás o teu próximo como a ti mesmo” (base em Levítico)', a:'Lv 19.18', o:['Lv 19.18','Lv 11.44','Lv 4.12','Lv 23.2'] },
-        { q:'“Santos sereis, porque eu sou santo” (citado em 1Pe 1.16)', a:'Lv 11.44', o:['Lv 11.44','Lv 2.13','Lv 5.7','Lv 16.4'] },
-        { q:'Oferta de aves (pobreza e inocência de Cristo)', a:'Lv 5.7', o:['Lv 5.7','Lv 2.1','Lv 9.15','Lv 27.30'] },
-        { q:'Queima do sacrifício fora do arraial (Hb 13.11-12)', a:'Lv 4.12', o:['Lv 4.12','Lv 8.10','Lv 14.3','Lv 22.12'] },
-        { q:'3 promessas ligadas ao dízimo (multiplicação, proteção e prosperidade)', a:'Ml 3.10-12', o:['Ml 3.10-12','Ml 1.2','Ml 2.16','Ml 4.2'] },
-        { q:'“Eu vos tenho amado, diz o Senhor” (1ª pergunta retórica)', a:'Ml 1.2', o:['Ml 1.2','Ml 1.10','Ml 2.17','Ml 3.13'] },
-        { q:'Preferência divina pela aliança conjugal e repúdio ao divórcio', a:'Ml 2.16', o:['Ml 2.16','Ml 1.6','Ml 3.6','Ml 4.6'] },
-        { q:'Fazer tudo em nome de Cristo (correta fora da apostila)', a:'Cl 3.17', o:['Cl 3.17','Fp 3.17','Rm 13.9','Gl 5.14'] },
-        { q:'Prostração diante de Pedro (correta fora da apostila)', a:'At 10.25', o:['At 10.25','At 10.45','At 13.39','At 16.25'] },
-        { q:'Sacerdotes dizendo “Que canseira!” diante do altar', a:'Ml 1.12-13', o:['Ml 1.12-13','Ml 2.10','Ml 3.1','Ml 4.1'] },
-        { q:'Exceção bíblica de porneia no casamento', a:'Mt 19.9', o:['Mt 19.9','Mt 8.4','Mc 12.31','Lc 9.58'] },
-        { q:'Tríplice paz: Cristo trouxe a paz pela cruz', a:'Cl 1.20', o:['Cl 1.20','Ef 2.14','Ef 2.17','Hb 10.22'] }
+        { q: '“Amarás o teu próximo como a ti mesmo” (base em Levítico)', a: 'Lv 19.18', o: ['Lv 19.18', 'Lv 11.44', 'Lv 4.12', 'Lv 23.2'] },
+        { q: '“Santos sereis, porque eu sou santo” (citado em 1Pe 1.16)', a: 'Lv 11.44', o: ['Lv 11.44', 'Lv 2.13', 'Lv 5.7', 'Lv 16.4'] },
+        { q: 'Oferta de aves (pobreza e inocência de Cristo)', a: 'Lv 5.7', o: ['Lv 5.7', 'Lv 2.1', 'Lv 9.15', 'Lv 27.30'] },
+        { q: 'Queima do sacrifício fora do arraial (Hb 13.11-12)', a: 'Lv 4.12', o: ['Lv 4.12', 'Lv 8.10', 'Lv 14.3', 'Lv 22.12'] },
+        { q: '3 promessas ligadas ao dízimo (multiplicação, proteção e prosperidade)', a: 'Ml 3.10-12', o: ['Ml 3.10-12', 'Ml 1.2', 'Ml 2.16', 'Ml 4.2'] },
+        { q: '“Eu vos tenho amado, diz o Senhor” (1ª pergunta retórica)', a: 'Ml 1.2', o: ['Ml 1.2', 'Ml 1.10', 'Ml 2.17', 'Ml 3.13'] },
+        { q: 'Preferência divina pela aliança conjugal e repúdio ao divórcio', a: 'Ml 2.16', o: ['Ml 2.16', 'Ml 1.6', 'Ml 3.6', 'Ml 4.6'] },
+        { q: 'Fazer tudo em nome de Cristo (correta fora da apostila)', a: 'Cl 3.17', o: ['Cl 3.17', 'Fp 3.17', 'Rm 13.9', 'Gl 5.14'] },
+        { q: 'Prostração diante de Pedro (correta fora da apostila)', a: 'At 10.25', o: ['At 10.25', 'At 10.45', 'At 13.39', 'At 16.25'] },
+        { q: 'Sacerdotes dizendo “Que canseira!” diante do altar', a: 'Ml 1.12-13', o: ['Ml 1.12-13', 'Ml 2.10', 'Ml 3.1', 'Ml 4.1'] },
+        { q: 'Exceção bíblica de porneia no casamento', a: 'Mt 19.9', o: ['Mt 19.9', 'Mt 8.4', 'Mc 12.31', 'Lc 9.58'] },
+        { q: 'Tríplice paz: Cristo trouxe a paz pela cruz', a: 'Cl 1.20', o: ['Cl 1.20', 'Ef 2.14', 'Ef 2.17', 'Hb 10.22'] }
       ];
 
+      const SVG_SOUND_ON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+      const SVG_SOUND_OFF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+      const SVG_BOLT = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+
       let soundOn = localStorage.getItem(SOUND_KEY) === '1';
-      let roundMs = 10000, round = [], misses = [], i = 0, score = 0, streak = 0, timer = null, left = 10000, locked = false;
+      let roundMs = 10000, round = [], misses = [], i = 0, score = 0, streak = 0, maxStreak = 0, hits = 0, timer = null, left = 10000, locked = false, audioCtx = null;
 
       const soundBtn = document.getElementById('btnSound');
-      const syncSoundBtn = () => { soundBtn.textContent = soundOn ? '🔊' : '🔇'; };
+      const syncSoundBtn = () => {
+        soundBtn.innerHTML = soundOn ? SVG_SOUND_ON : SVG_SOUND_OFF;
+        soundBtn.classList.toggle('is-on', soundOn);
+        soundBtn.setAttribute('aria-pressed', String(soundOn));
+      };
       syncSoundBtn();
       soundBtn.onclick = () => {
         soundOn = !soundOn;
@@ -111,37 +736,61 @@
       function beep(ok) {
         if (!soundOn) return;
         try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator(), g = ctx.createGain();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
           osc.type = ok ? 'triangle' : 'sawtooth';
           osc.frequency.value = ok ? 660 : 210;
-          g.gain.value = 0.08;
-          osc.connect(g); g.connect(ctx.destination);
-          osc.start(); osc.stop(ctx.currentTime + 0.14);
+          g.gain.value = 0.07;
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.14);
         } catch (_) {}
       }
 
       const updateBest = () => {
         document.getElementById('bestChip').textContent = `Rec: ${Number(localStorage.getItem(BEST_KEY) || 0)}`;
       };
+      const updateBar = () => {
+        const fill = document.getElementById('timerFill');
+        const ratio = roundMs ? Math.max(0, left / roundMs) : 0;
+        fill.style.width = `${ratio * 100}%`;
+        fill.classList.toggle('is-warn', ratio <= 0.55 && ratio > 0.28);
+        fill.classList.toggle('is-low', ratio <= 0.28);
+        document.getElementById('timeLbl').textContent = `${(left / 1000).toFixed(1)}s`;
+      };
       updateBest();
 
       function showIntro() {
-        document.getElementById('timerFill').style.width = '100%';
+        clearInterval(timer);
+        left = roundMs;
+        updateBar();
         document.getElementById('roundLbl').textContent = '0/10';
-        document.getElementById('timeLbl').textContent = `${(roundMs / 1000).toFixed(1)}s`;
-        document.getElementById('scoreLbl').textContent = 'Pontos: 0';
-        document.getElementById('comboLbl').textContent = 'Combo: 0';
+        document.getElementById('scoreVal').textContent = '0';
+        document.getElementById('comboVal').textContent = '0';
         document.getElementById('stage').innerHTML = `
-          <div class="card">
-            <p class="prompt">10 rodadas de memória rápida.<br><span style="color:var(--muted);font-weight:500;font-size:.9rem">Escolha o ritmo e tente bater seu recorde local.</span></p>
-            <div class="modes">
-              <button type="button" class="seg${roundMs === 10000 ? ' active' : ''}" data-ms="10000">Normal (10s)</button>
-              <button type="button" class="seg${roundMs === 6000 ? ' active' : ''}" data-ms="6000">Relâmpago (6s)</button>
+          <section class="card">
+            <div class="hero-icon">${SVG_BOLT}</div>
+            <span class="kicker">Desafio cronometrado</span>
+            <h2 class="intro-title">Batalha de Referências</h2>
+            <p class="intro-sub">10 rodadas de memória rápida entre Levítico, Malaquias e citações do Novo Testamento.</p>
+            <div class="bonus-pills">
+              <span class="bonus-pill">+10 pts por acerto</span>
+              <span class="bonus-pill">Bônus de velocidade</span>
+              <span class="bonus-pill">Combo até +10 pts</span>
             </div>
-            <button class="cta" id="btnStart" type="button">Iniciar Batalha</button>
-          </div>`;
-        document.querySelectorAll('[data-ms]').forEach(b => {
+            <div class="modes" role="group" aria-label="Escolher ritmo">
+              <button type="button" class="seg${roundMs === 10000 ? ' active' : ''}" data-ms="10000">Normal · 10s</button>
+              <button type="button" class="seg${roundMs === 6000 ? ' active' : ''}" data-ms="6000">Relâmpago · 6s</button>
+            </div>
+            <div>
+              <button class="cta" id="btnStart" type="button">Iniciar Batalha</button>
+            </div>
+          </section>`;
+        document.querySelectorAll('[data-ms]').forEach((b) => {
           b.onclick = () => { roundMs = Number(b.dataset.ms); showIntro(); };
         });
         document.getElementById('btnStart').onclick = start;
@@ -149,25 +798,34 @@
 
       function start() {
         round = [...BANK].sort(() => Math.random() - 0.5).slice(0, 10);
-        misses = []; i = 0; score = 0; streak = 0; nextQ();
+        misses = []; i = 0; score = 0; streak = 0; maxStreak = 0; hits = 0;
+        nextQ();
       }
 
       function end() {
         clearInterval(timer);
         const prev = Number(localStorage.getItem(BEST_KEY) || 0);
-        if (score > prev) { try { localStorage.setItem(BEST_KEY, String(score)); } catch (_) {} }
+        const isNewBest = score > prev;
+        if (isNewBest) {
+          try { localStorage.setItem(BEST_KEY, String(score)); } catch (_) {}
+        }
         updateBest();
         const missHtml = misses.length
-          ? `<div class="miss-list">${misses.map(m => `<div class="miss"><strong>${m.a}</strong> — ${m.q}</div>`).join('')}</div>`
-          : `<p style="color:var(--ok);font-weight:700;margin:8px 0 0">Perfeito! Nenhuma referência perdida.</p>`;
+          ? `<div class="miss-list">${misses.map((m) => `<div class="miss"><strong>${m.a}</strong> — ${m.q}</div>`).join('')}</div>`
+          : `<p style="color:var(--ok);font-weight:800;margin:10px 0 16px">Perfeito! Nenhuma referência perdida.</p>`;
         document.getElementById('stage').innerHTML = `
-          <div class="card">
-            <p style="color:var(--teal);font-weight:800;margin:0">FIM DE BATALHA</p>
-            <h2 style="font-size:2.4rem;margin:8px 0">${score} pts</h2>
-            <p style="color:var(--muted);margin:0 0 8px">Recorde local: ${Math.max(prev, score)} pts</p>
+          <section class="card">
+            <span class="kicker">Fim de batalha</span>
+            <h2 class="score-big">${score} pts</h2>
+            ${isNewBest ? `<div class="record-pill">★ Novo recorde local</div>` : ''}
+            <div class="end-grid">
+              <div class="end-stat"><span>Acertos</span><strong style="color:var(--ok)">${hits}/${round.length}</strong></div>
+              <div class="end-stat"><span>Melhor combo</span><strong style="color:var(--teal)">${maxStreak}×</strong></div>
+              <div class="end-stat"><span>Recorde</span><strong style="color:var(--gold-bright)">${Math.max(prev, score)}</strong></div>
+            </div>
             ${missHtml}
             <button class="cta" id="btnReplay" type="button">Jogar de novo</button>
-          </div>`;
+          </section>`;
         document.getElementById('btnReplay').onclick = showIntro;
       }
 
@@ -176,24 +834,28 @@
         if (i >= round.length) return end();
         locked = false;
         left = roundMs;
+        updateBar();
         const cur = round[i];
         const opts = [...cur.o].sort(() => Math.random() - 0.5);
         document.getElementById('roundLbl').textContent = `${i + 1}/${round.length}`;
-        document.getElementById('scoreLbl').textContent = `Pontos: ${score}`;
-        document.getElementById('comboLbl').textContent = `Combo: ${streak}`;
+        document.getElementById('scoreVal').textContent = String(score);
+        document.getElementById('comboVal').textContent = String(streak);
         document.getElementById('stage').innerHTML = `
-          <div class="card">
+          <article class="card">
+            <span class="kicker">Rodada ${i + 1} de ${round.length} · ${roundMs === 6000 ? 'Relâmpago' : 'Normal'}</span>
             <p class="prompt">${cur.q}</p>
-            <div class="grid">${opts.map(o => `<button class="opt" type="button" data-o="${o}">${o}</button>`).join('')}</div>
-          </div>`;
-        document.querySelectorAll('.opt').forEach(btn => {
+            <div class="grid">${opts.map((o, idx) =>
+              `<button class="opt" type="button" data-o="${o}"><span class="opt-k">${idx + 1}</span><span>${o}</span></button>`
+            ).join('')}</div>
+            <div class="verdict-slot" id="verdictSlot"></div>
+          </article>`;
+        document.querySelectorAll('.opt').forEach((btn) => {
           btn.onclick = () => pick(btn.dataset.o, cur);
         });
         timer = setInterval(() => {
           left -= 100;
           if (left <= 0) { left = 0; pick('', cur); }
-          document.getElementById('timerFill').style.width = `${(left / roundMs) * 100}%`;
-          document.getElementById('timeLbl').textContent = `${(left / 1000).toFixed(1)}s`;
+          updateBar();
         }, 100);
       }
 
@@ -203,17 +865,38 @@
         clearInterval(timer);
         const ok = val === cur.a;
         beep(ok);
-        if (ok) { streak++; score += 10 + Math.floor(left / 1000) + Math.min(streak, 5) * 2; }
-        else { streak = 0; misses.push(cur); }
-        document.querySelectorAll('.opt').forEach(b => {
+        let gain = 0;
+        if (ok) {
+          hits++;
+          streak++;
+          if (streak > maxStreak) maxStreak = streak;
+          gain = 10 + Math.floor(left / 1000) + Math.min(streak, 5) * 2;
+          score += gain;
+        } else {
+          streak = 0;
+          misses.push(cur);
+        }
+        document.querySelectorAll('.opt').forEach((b) => {
+          b.disabled = true;
           if (b.dataset.o === cur.a) b.classList.add('ok');
           else if (b.dataset.o === val) b.classList.add('bad');
-          b.disabled = true;
+          else b.classList.add('dim');
         });
-        document.getElementById('scoreLbl').textContent = `Pontos: ${score}`;
-        document.getElementById('comboLbl').textContent = `Combo: ${streak}`;
-        setTimeout(() => { i++; nextQ(); }, 820);
+        document.getElementById('verdictSlot').innerHTML = ok
+          ? `<span class="verdict ok">✓ +${gain} pts</span>`
+          : `<span class="verdict bad">${val ? '✗ Resposta:' : '⏱ Tempo! Resposta:'} ${cur.a}</span>`;
+        document.getElementById('scoreVal').textContent = String(score);
+        document.getElementById('comboVal').textContent = String(streak);
+        setTimeout(() => { i++; nextQ(); }, 860);
       }
+
+      document.addEventListener('keydown', (e) => {
+        if (!locked && ['1', '2', '3', '4'].includes(e.key)) {
+          const btns = document.querySelectorAll('#stage .opt');
+          btns[Number(e.key) - 1]?.click();
+        }
+      });
+
       showIntro();
     })();
   </script>
