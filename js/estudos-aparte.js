@@ -1,6 +1,8 @@
 /* =====================================================================
- * Arena do Altar v2.9.2 — Módulo Autônomo: Estudos à parte (4 Módulos)
+ * Arena do Altar v2.9.3 — Módulo Autônomo: Estudos à parte (4 Módulos)
  * Arquivo: ./js/estudos-aparte.js (100% Offline-First, CSP-safe)
+ *  - Visual Pro: Hero strip, ícones SVG por lição, contadores de seção
+ *    e acentos ouro (Levítico) / teal (Malaquias).
  *  - Auto-injeta/posiciona #atlas-estudos-aparte junto às demais .atlas-pane.
  *  - Sincroniza body.atlas-non-licoes e estado ativo na .subrail.
  *  - Permite substituir os 4 textos via window.ALTAR_ESTUDOS_PARTE
@@ -39,6 +41,23 @@
   let epFilter = 'all';
   const epOpenSet = new Set();
   let atlasObserver = null;
+
+  const ICONS = {
+    hero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    L1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4-2 6-2 9a4 4 0 0 0 8 0c0-3-2-5-2-7 3 2.5 5 5.5 5 9a9 9 0 1 1-18 0c0-4.5 3.5-8 9-11z"/></svg>',
+    L2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0L5 7zm14 0l-3 7a4 4 0 0 0 6 0l-3-7z"/></svg>',
+    L3: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>',
+    L4: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 9h14"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+  };
+
+  const BOOK_META = {
+    L1: { book: 'Levítico', tone: 'gold' },
+    L2: { book: 'Levítico', tone: 'gold' },
+    L3: { book: 'Malaquias', tone: 'teal' },
+    L4: { book: 'Malaquias', tone: 'teal' }
+  };
 
   const DEFAULT_ESTUDOS_PARTE = [
     {
@@ -308,10 +327,11 @@
 
   function getPaneMarkup() {
     return `
-      <div class="card-head">
-        <div>
-          <h3>Estudos à parte — 4 Módulos Complementares</h3>
-          <p class="section-lead">Visualização direta na tela dos 4 módulos de aprofundamento, alertas editoriais e conferências bíblicas (Lições 01–04).</p>
+      <div class="atlas-hero-strip ep-hero-strip">
+        <div class="atlas-hero-icon" aria-hidden="true">${ICONS.hero}</div>
+        <div class="atlas-hero-text">
+          <strong>Estudos à parte — 4 Módulos Complementares</strong>
+          <span>Aprofundamento, alertas editoriais e conferências bíblicas (Lições 01–04)</span>
         </div>
         <span class="chip teal" id="epDoneChip">0/4 concluídos</span>
       </div>
@@ -471,31 +491,54 @@
     grid.innerHTML = items.map((m) => {
       const isDone = doneSet.has(m.id);
       const isOpen = epOpenSet.has(m.id);
+      const meta = BOOK_META[m.lessonId] || { book: 'Estudo', tone: 'gold' };
+      const modIcon = isDone ? ICONS.check : (ICONS[m.lessonId] || ICONS.hero);
+      const totalItems = (m.secoes || []).reduce((acc, s) => acc + (s.itens?.length || 0), 0);
+
       return `
-        <article class="ep-card${isDone ? ' is-done' : ''}" data-ep-card="${U.escapeHtml(m.id)}">
-          <div class="ep-card-head">
-            <span class="chip ${isDone ? 'ok' : 'gold'}">Módulo ${U.escapeHtml(m.numero)} • ${U.escapeHtml(m.lessonId)}</span>
-            <span class="chip ${isDone ? 'ok' : 'teal'}">${isDone ? '✓ Concluído' : U.escapeHtml(m.ref)}</span>
+        <article class="ep-card ep-pro-card ep-tone-${meta.tone}${isDone ? ' is-done' : ''}" data-ep-card="${U.escapeHtml(m.id)}">
+          <div class="ep-card-top">
+            <div class="ep-icon-box" aria-hidden="true">${modIcon}</div>
+            <div class="ep-card-top-meta">
+              <div class="ep-card-head">
+                <span class="mod-num-pill${meta.tone === 'teal' ? ' teal' : ''}">Módulo ${U.escapeHtml(m.numero)} · ${U.escapeHtml(meta.book)}</span>
+                <span class="chip ${isDone ? 'ok' : 'teal'}">${isDone ? '✓ Concluído' : U.escapeHtml(m.ref)}</span>
+              </div>
+              <h4 class="ep-title">${U.escapeHtml(m.titulo)}</h4>
+            </div>
           </div>
-          <h4 class="ep-title">${U.escapeHtml(m.titulo)}</h4>
+
           <p class="ep-summary">${U.escapeHtml(m.resumo)}</p>
-          <p class="ep-callout"><strong>Atenção:</strong> ${U.escapeHtml(m.destaque)}</p>
-          <div class="ep-tags">
-            ${(m.tags || []).map((t) => `<span class="ep-tag">${U.escapeHtml(t)}</span>`).join('')}
+
+          <div class="ep-callout ep-pro-callout">
+            <span class="ep-callout-icon" aria-hidden="true">${ICONS.alert}</span>
+            <span><strong>Atenção:</strong> ${U.escapeHtml(m.destaque)}</span>
           </div>
-          <details class="ep-details" data-ep-details="${U.escapeHtml(m.id)}"${isOpen ? ' open' : ''}>
-            <summary>Ver conteúdo completo do módulo</summary>
+
+          <div class="ep-tags">
+            ${(m.tags || []).map((t) => `<span class="ep-tag ep-pro-tag">${U.escapeHtml(t)}</span>`).join('')}
+          </div>
+
+          <details class="ep-details ep-pro-details" data-ep-details="${U.escapeHtml(m.id)}"${isOpen ? ' open' : ''}>
+            <summary>
+              <span>Ver conteúdo completo do módulo</span>
+              <span class="ep-count-badge">${totalItems} itens</span>
+            </summary>
             <div class="ep-details-body">
-              ${(m.secoes || []).map((sec) => `
-                <div class="ep-section">
-                  <h4>${U.escapeHtml(sec.titulo)}</h4>
-                  <ul class="ep-list">
+              ${(m.secoes || []).map((sec, idx) => `
+                <div class="ep-section ep-pro-section${idx === 1 ? ' is-alert' : ''}">
+                  <div class="ep-section-head">
+                    <h4>${U.escapeHtml(sec.titulo)}</h4>
+                    <span class="ep-sec-count">${(sec.itens || []).length}</span>
+                  </div>
+                  <ul class="ep-list ep-pro-list">
                     ${(sec.itens || []).map((it) => `<li>${U.escapeHtml(it)}</li>`).join('')}
                   </ul>
                 </div>
               `).join('')}
             </div>
           </details>
+
           <div class="ep-actions">
             <button type="button" class="btn btn-sm ${isDone ? 'btn-ok' : 'btn-primary'}" data-ep-done="${U.escapeHtml(m.id)}">${isDone ? '✓ Estudado' : 'Marcar concluído'}</button>
             <button type="button" class="btn btn-sm" data-ep-open-lesson="${U.escapeHtml(m.lessonId)}">Abrir ${U.escapeHtml(m.lessonId)}</button>
