@@ -3,47 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080E1B">
+  <meta name="theme-color" content="#080E1B" id="metaTheme">
   <title>Detetive da Banca — Arena do Altar</title>
   <style>
-    :root {
+    :root{
       --bg:#080E1B;--surface:#111B2E;--surface-2:#17243D;--text:#F4F1EA;--muted:#9FB0CE;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--warn:#F59E0B;--border:rgba(232,192,104,.22);
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(232,192,104,.22);
     }
-    [data-theme="light"] {
+    [data-theme="light"]{
       --bg:#F5EFE3;--surface:#FFFDF8;--surface-2:#EFE6D5;--text:#14233F;--muted:#4A5B78;
-      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--border:rgba(122,90,10,.28);
+      --gold:#8A6216;--teal:#0F766E;--ok:#15803D;--bad:#B91C1C;--border:rgba(122,90,10,.26);
     }
-    [data-theme="emerald"] {
+    [data-theme="emerald"]{
       --bg:#07120F;--surface:#0E201B;--surface-2:#152E27;--text:#ECFDF5;--muted:#94C2B5;
-      --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--warn:#F59E0B;--border:rgba(45,212,191,.24);
+      --gold:#E8C068;--teal:#2DD4BF;--ok:#4ADE80;--bad:#F87171;--border:rgba(45,212,191,.24);
     }
-    [data-theme="oled"] {
-      --bg:#000000;--surface:#0A0A0D;--surface-2:#14141A;--text:#F4F1EA;--muted:#9CA3AF;
-      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--warn:#F59E0B;--border:rgba(255,255,255,.14);
+    [data-theme="oled"]{
+      --bg:#000000;--surface:#0B0B0E;--surface-2:#15151B;--text:#F4F1EA;--muted:#9CA3AF;
+      --gold:#E8C068;--teal:#35C6B7;--ok:#4ADE80;--bad:#F87171;--border:rgba(255,255,255,.15);
     }
-    *{box-sizing:border-box}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100svh}
     .wrap{max-width:680px;margin:0 auto;padding:14px 16px 32px}
     header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
-    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:700}
+    .back{text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:11px;font-size:.84rem;font-weight:700}
     h1{margin:0;font-size:1.05rem}
-    .chip{font-size:.74rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--teal);border:1px solid var(--border)}
-    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
-    .kpi span{display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;font-weight:700}
-    .kpi strong{font-size:1.2rem}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-top:10px}
+    .chip{font-size:.74rem;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--teal);border:1px solid var(--border)}
+    .track{height:7px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:12px 0 10px}
+    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .25s ease}
+    .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+    .filters::-webkit-scrollbar{display:none}
+    .seg{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:6px 11px;border-radius:999px;font-size:.76rem;font-weight:700;cursor:pointer}
+    .seg.active{background:var(--gold);color:#080E1B;border-color:var(--gold)}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 6px;text-align:center}
+    .kpi span{display:block;font-size:.66rem;color:var(--muted);text-transform:uppercase;font-weight:700}
+    .kpi strong{font-size:1.1rem}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-top:8px;animation:fade .2s ease}
+    @keyframes fade{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}
     .lesson{font-size:.74rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-    .stmt{font-size:1.08rem;line-height:1.48;font-weight:700;margin:10px 0 16px}
+    .stmt{font-size:1.08rem;line-height:1.5;font-weight:700;margin:10px 0 16px}
     .opts{display:grid;gap:9px}
-    .opt{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.9rem;font-weight:700;cursor:pointer}
+    .opt{width:100%;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:.9rem;font-weight:700;cursor:pointer}
     .opt:disabled{cursor:default;opacity:.92}
-    .opt.correct{border-color:var(--ok);background:rgba(74,222,128,.16)}
-    .opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.16)}
+    .opt.correct{border-color:var(--ok);background:rgba(74,222,128,.17)}
+    .opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.17)}
     .fb{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font-size:.9rem;line-height:1.48}
     .fb.ok{border-color:var(--ok)}.fb.bad{border-color:var(--bad)}
-    .next{margin-top:12px;width:100%;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-weight:800;font-size:.92rem;cursor:pointer}
+    .btn-row{display:grid;gap:8px;margin-top:12px}
+    .next{width:100%;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#080E1B;font-weight:800;font-size:.92rem;cursor:pointer}
+    .ghost{width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:700;font-size:.88rem;cursor:pointer}
+    .miss-list{text-align:left;margin-top:14px;display:grid;gap:8px}
+    .miss-item{padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);font-size:.84rem;line-height:1.4}
   </style>
 </head>
 <body>
@@ -53,18 +64,26 @@
       <h1>Detetive da Banca</h1>
       <span class="chip" id="countChip">1/10</span>
     </header>
+    <div class="track"><div class="fill" id="progFill"></div></div>
+    <div class="filters" id="filters"></div>
     <div class="kpis">
       <div class="kpi"><span>Acertos</span><strong id="kOk" style="color:var(--ok)">0</strong></div>
       <div class="kpi"><span>Erros</span><strong id="kBad" style="color:var(--bad)">0</strong></div>
+      <div class="kpi"><span>Combo</span><strong id="kCombo" style="color:var(--teal)">0</strong></div>
       <div class="kpi"><span>Recorde</span><strong id="kBest" style="color:var(--gold)">0%</strong></div>
     </div>
     <main id="app"></main>
   </div>
   <script>
     (() => {
+      const META_COLORS = { dark:'#080E1B', light:'#F5EFE3', emerald:'#07120F', oled:'#000000' };
       try {
         const st = JSON.parse(localStorage.getItem('arena_do_altar_v1') || '{}');
-        if (st?.prefs?.theme) document.documentElement.setAttribute('data-theme', st.prefs.theme);
+        const t = st?.prefs?.theme;
+        if (t && META_COLORS[t]) {
+          document.documentElement.setAttribute('data-theme', t);
+          document.getElementById('metaTheme')?.setAttribute('content', META_COLORS[t]);
+        }
       } catch (_) {}
 
       const BEST_KEY = 'arena_do_altar_banca_best_v1';
@@ -73,7 +92,7 @@
         { k: 'fora', label: '🔎 Erro / divergência fora da apostila' },
         { k: 'interna', label: '⚠ Inversão / gralha interna da apostila' }
       ];
-      const ITEMS = [
+      const ALL_ITEMS = [
         { l:'L01', s:'“A Vulgata Latina traduziu o Antigo Testamento do grego via Septuaginta.”', a:'fora', e:'A apostila afirma isso, mas fora da apostila o AT da Vulgata foi traduzido principalmente do hebraico.' },
         { l:'L01', s:'“Em Lc 10.27, é Jesus quem cita Lv 19.18 (‘amarás o teu próximo’).”', a:'fora', e:'Fora da apostila, quem recita Lv 19.18 em Lc 10.27 é um doutor da lei, não Jesus.' },
         { l:'L01', s:'“A expressão ‘Disse o Senhor a Moisés’ ocorre 56 vezes em Levítico.”', a:'ok', e:'Exato! É a principal prova interna da autoria mosaica destacada na Lição 01.' },
@@ -86,35 +105,61 @@
         { l:'L04', s:'“O texto base da Lição 04 é Ml 3.10-11 (dízimos), mas a explicação foca em Ml 1.6-14.”', a:'interna', e:'Deslocamento interno confirmado na Lição 04: o texto base fala de dízimos, mas o corpo trata do culto em Ml 1.' }
       ];
 
-      let list = [...ITEMS].sort(() => Math.random() - 0.5);
-      let i = 0, ok = 0, bad = 0, answered = false;
+      const FILTERS = ['Todas', 'L01', 'L02', 'L03', 'L04'];
+      let lesson = 'Todas', list = [], i = 0, ok = 0, bad = 0, combo = 0, misses = [], answered = false;
+
+      function start(customList) {
+        const src = customList || ALL_ITEMS.filter(it => lesson === 'Todas' || it.l === lesson);
+        list = [...src].sort(() => Math.random() - 0.5);
+        i = 0; ok = 0; bad = 0; combo = 0; misses = []; answered = false;
+        render();
+      }
+
+      function renderFilters() {
+        document.getElementById('filters').innerHTML = FILTERS.map(f =>
+          `<button type="button" class="seg${f === lesson ? ' active' : ''}" data-l="${f}">${f}</button>`
+        ).join('');
+        document.querySelectorAll('[data-l]').forEach(b => {
+          b.onclick = () => { lesson = b.dataset.l; start(); };
+        });
+      }
 
       function updateKpis() {
         document.getElementById('kOk').textContent = ok;
         document.getElementById('kBad').textContent = bad;
+        document.getElementById('kCombo').textContent = combo;
         document.getElementById('countChip').textContent = `${Math.min(i + 1, list.length)}/${list.length}`;
-        const best = Number(localStorage.getItem(BEST_KEY) || 0);
-        document.getElementById('kBest').textContent = `${best}%`;
+        document.getElementById('progFill').style.width = `${list.length ? Math.round((i / list.length) * 100) : 0}%`;
+        document.getElementById('kBest').textContent = `${Number(localStorage.getItem(BEST_KEY) || 0)}%`;
       }
 
       function render() {
+        renderFilters();
         updateKpis();
         const app = document.getElementById('app');
         if (i >= list.length) {
-          const pct = Math.round((ok / list.length) * 100);
-          const prev = Number(localStorage.getItem(BEST_KEY) || 0);
-          if (pct > prev) { try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {} }
+          document.getElementById('progFill').style.width = '100%';
+          const pct = list.length ? Math.round((ok / list.length) * 100) : 0;
+          if (lesson === 'Todas') {
+            const prev = Number(localStorage.getItem(BEST_KEY) || 0);
+            if (pct > prev) { try { localStorage.setItem(BEST_KEY, String(pct)); } catch (_) {} }
+          }
           updateKpis();
+          const missHtml = misses.length
+            ? `<div class="miss-list">${misses.map(m => `<div class="miss-item"><strong>${m.l}:</strong> ${m.s}<br><span style="color:var(--muted)">${m.e}</span></div>`).join('')}</div>`
+            : `<p style="color:var(--ok);font-weight:700">Zero erros nesta rodada!</p>`;
           app.innerHTML = `<div class="card" style="text-align:center">
-            <p class="lesson">Blindagem concluída</p>
-            <h2 style="font-size:2.2rem;margin:8px 0">${pct}%</h2>
-            <p style="color:var(--muted)">Você acertou ${ok} de ${list.length} pegadinhas e divergências.</p>
-            <button class="next" id="btnAgain" type="button">Treinar novamente</button>
+            <p class="lesson">Blindagem concluída • ${lesson}</p>
+            <h2 style="font-size:2.3rem;margin:8px 0">${pct}%</h2>
+            <p style="color:var(--muted);margin:0 0 8px">Você acertou ${ok} de ${list.length} pegadinhas.</p>
+            ${missHtml}
+            <div class="btn-row">
+              ${misses.length ? `<button class="next" id="btnRetryMiss" type="button">Revisar só os ${misses.length} erros</button>` : ''}
+              <button class="${misses.length ? 'ghost' : 'next'}" id="btnAgain" type="button">Treinar novamente</button>
+            </div>
           </div>`;
-          document.getElementById('btnAgain').onclick = () => {
-            list = [...ITEMS].sort(() => Math.random() - 0.5);
-            i = 0; ok = 0; bad = 0; answered = false; render();
-          };
+          document.getElementById('btnAgain').onclick = () => start();
+          document.getElementById('btnRetryMiss')?.addEventListener('click', () => start(misses));
           return;
         }
         const cur = list[i];
@@ -131,7 +176,7 @@
             answered = true;
             const pick = btn.dataset.k;
             const right = pick === cur.a;
-            if (right) ok++; else bad++;
+            if (right) { ok++; combo++; } else { bad++; combo = 0; misses.push(cur); }
             app.querySelectorAll('.opt').forEach(b => {
               b.disabled = true;
               if (b.dataset.k === cur.a) b.classList.add('correct');
@@ -145,7 +190,7 @@
           };
         });
       }
-      render();
+      start();
     })();
   </script>
 </body>
