@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v3.0.0 — Service Worker Offline-First
+ * Arena do Altar v3.0.2 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.0.1';
+const SW_VERSION = 'arena-do-altar-v3.0.2';
 
 const PRECACHE_ASSETS = [
   './',
@@ -45,32 +45,36 @@ const PRECACHE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SW_VERSION).then(async (cache) => {
-      await Promise.allSettled(
-        PRECACHE_ASSETS.map(async (url) => {
-          try {
-            const resp = await fetch(new Request(url, { cache: 'reload' }));
-            if (resp && resp.ok) {
-              await cache.put(url, resp);
+    caches.open(SW_VERSION)
+      .then(async (cache) => {
+        await Promise.allSettled(
+          PRECACHE_ASSETS.map(async (url) => {
+            try {
+              const resp = await fetch(new Request(url, { cache: 'reload' }));
+              if (resp && resp.ok && resp.type !== 'opaque') {
+                await cache.put(url, resp);
+              }
+            } catch (_) {
+              /* ignora asset temporariamente inacessível ou inexistente */
             }
-          } catch (_) {
-            /* ignora asset temporariamente inacessível */
-          }
-        })
-      );
-    }).then(() => self.skipWaiting())
+          })
+        );
+      })
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => k.startsWith('arena-do-altar-') && k !== SW_VERSION)
-          .map((k) => caches.delete(k))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith('arena-do-altar-') && k !== SW_VERSION)
+            .map((k) => caches.delete(k))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
@@ -87,6 +91,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
@@ -94,10 +99,22 @@ self.addEventListener('fetch', (event) => {
     req.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('/');
+
   const isCodeOrData =
     url.pathname.endsWith('.json') ||
     url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.js');
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.webmanifest');
+
+  const cacheKey = isHtml ? req : new Request(url.origin + url.pathname);
+
+  const saveToCache = (response) => {
+    if (!response || !response.ok || response.type === 'opaque') return;
+    const copy = response.clone();
+    event.waitUntil(
+      caches.open(SW_VERSION).then((c) => c.put(cacheKey, copy)).catch(() => { /* noop */ })
+    );
+  };
 
   if (isHtml || isCodeOrData) {
     const netReq = req.mode === 'navigate'
@@ -107,17 +124,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(netReq)
         .then((resp) => {
-          if (resp && resp.ok) {
-            const copy = resp.clone();
-            caches.open(SW_VERSION).then((c) => c.put(req, copy));
-          }
+          saveToCache(resp);
           return resp;
         })
         .catch(() =>
-          caches.match(req, { ignoreSearch: true }).then((cached) => {
+          caches.match(cacheKey, { ignoreSearch: true, ignoreVary: true }).then((cached) => {
             if (cached) return cached;
             if (isHtml) {
-              return caches.match('./index.html', { ignoreSearch: true }).then(
+              return caches.match('./index.html', { ignoreSearch: true, ignoreVary: true }).then(
                 (fallback) => fallback || new Response('Offline', { status: 503, statusText: 'Offline' })
               );
             }
@@ -128,18 +142,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Assets estáticos (imagens, ícones, fontes): Cache-First com fallback de rede
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      const networkFetch = fetch(req)
+    caches.match(cacheKey, { ignoreSearch: true, ignoreVary: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(req)
         .then((resp) => {
-          if (resp && resp.ok) {
-            const copy = resp.clone();
-            caches.open(SW_VERSION).then((c) => c.put(req, copy));
-          }
+          saveToCache(resp);
           return resp;
         })
-        .catch(() => cached || new Response('Offline', { status: 503, statusText: 'Offline' }));
-      return cached || networkFetch;
+        .catch(() => new Response('Offline', { status: 503, statusText: 'Offline' }));
     })
   );
 });
