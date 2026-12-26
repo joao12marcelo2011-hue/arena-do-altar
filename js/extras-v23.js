@@ -1,20 +1,23 @@
 /* =====================================================================
- * Arena do Altar v2.6 — Módulo de Extras (100% Offline-First)
+ * Arena do Altar v2.8 — Módulo de Extras (100% Offline-First)
  * - Áudio procedural via Web Audio API (sem arquivos externos)
- * - Duelo Relâmpago (60 s) unificado com recorde migrado
+ * - Duelo Relâmpago (60 s) unificado com recorde migrado e combo >= x2
  * - Sessão Rápida (5 min) com cronômetro e resumo
  * - Embaralhamento real de opções ME em Sessão Rápida e Duelo
  * - Barra de progresso + barra fixa única sincronizada (altar:lesson-state)
  * - Mini-player TTS fixo (continua tocando ao fechar o modal de lição)
  * - Gestos de swipe com fly-out suave no .fc-swipe-wrap (preserva flip 3D)
  * - Auto-wrap + centralização do Tabernáculo responsivo no mobile
- * - Gráfico SVG de evolução dos simulados (#tab-plano)
+ * - Gráfico SVG de evolução dos simulados (#tab-plano) sem datas/notas encavaladas
  * - Gerador de Card de Conquista PNG 1080×1080 via Canvas (paleta unificada)
  * ===================================================================== */
 (function () {
   'use strict';
 
   if (window.ALTAR_EXTRAS && window.ALTAR_EXTRAS.__loaded) return;
+
+  const APP_VERSION = String(window.ALTAR_VERSION || '2.8').trim().replace(/^v/i, '') || '2.8';
+  window.ALTAR_VERSION = APP_VERSION;
 
   const DUEL_BEST_KEY = 'arena_do_altar_duel_best_v1';
   const LEGACY_BLITZ_KEY = 'arena_do_altar_blitz_best_v1';
@@ -204,7 +207,7 @@
         const cxAttr = Number(core.getAttribute('cx'));
         if (Number.isFinite(cxAttr)) {
           const vbWidth = svg.viewBox?.baseVal?.width || 860;
-        const targetX = (cxAttr / vbWidth) * svg.getBoundingClientRect().width;
+          const targetX = (cxAttr / vbWidth) * svg.getBoundingClientRect().width;
           scroller.scrollTo({ left: Math.max(0, targetX - scroller.clientWidth / 2), behavior: 'smooth' });
           return;
         }
@@ -644,7 +647,10 @@
     const order = optionOrderFor(duelOrders, q, true, avoid);
     if (q.type !== 'VF') duelLastCorrectIndices.push(order.indexOf(q.ans[0]));
     const letters = ['A', 'B', 'C', 'D', 'E'];
-    body.innerHTML = `<div class="quiz-head" style="margin-bottom:8px;"><div class="btn-row"><span class="chip teal" id="exDuelScoreChip">Pontos: ${duelScore}</span><span class="chip ${duelCombo >= 2 ? 'gold' : ''}">Combo: x${Math.min(4, Math.max(1, duelCombo))}</span>${duelBrokeRecord ? '<span class="chip ok">Recorde!</span>' : ''}</div><span class="chip">Recorde: ${getDuelBest()}</span></div><p class="readable" style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p><div class="opts-list">${order.map((origIdx, dispIdx) => `<button type="button" class="opt-btn" data-dorig="${origIdx}"><span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1))}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`).join('')}</div>`;
+    const comboBadgeHtml = duelCombo >= 2
+      ? `<span class="chip gold duel-combo-badge">Combo: x${Math.min(4, duelCombo)}</span>`
+      : '';
+    body.innerHTML = `<div class="quiz-head" style="margin-bottom:8px;"><div class="btn-row"><span class="chip teal" id="exDuelScoreChip">Pontos: ${duelScore}</span>${comboBadgeHtml}${duelBrokeRecord ? '<span class="chip ok">Recorde!</span>' : ''}</div><span class="chip">Recorde: ${getDuelBest()}</span></div><p class="readable" style="font-weight:700;margin-bottom:10px;">${U.escapeHtml(q.q)}</p><div class="opts-list">${order.map((origIdx, dispIdx) => `<button type="button" class="opt-btn" data-dorig="${origIdx}"><span class="opt-key">${q.type === 'VF' ? (origIdx === 0 ? 'V' : 'F') : (letters[dispIdx] || String(dispIdx + 1))}</span><span style="flex:1;min-width:0;text-align:left;">${U.escapeHtml(q.opts[origIdx])}</span></button>`).join('')}</div>`;
     U.$$('[data-dorig]', body).forEach((b) => b.addEventListener('click', () => {
       if (!duelActive || duelLocked || duelRemain <= 0) return; duelLocked = true;
       const orig = Number(b.dataset.dorig), ok = q.ans.includes(orig);
@@ -669,7 +675,8 @@
     notifyDuelUpdated();
     const titleEl = U.$('#exDuelTitle'); if (titleEl) titleEl.textContent = isRecord && duelScore > 0 ? 'Novo recorde!' : 'Fim do duelo!';
     const body = U.$('#exDuelBody'); if (!body) return;
-    body.innerHTML = `<div class="study-block" style="text-align:center;"><span class="chip ${isRecord && duelScore > 0 ? 'gold' : 'teal'}" style="margin-bottom:8px;">${isRecord && duelScore > 0 ? 'Novo recorde!' : 'Tempo esgotado!'}</span><h3 style="font-size:1.5rem;margin-bottom:6px;">${duelScore} pts</h3><p class="muted" style="margin-bottom:12px;">${duelHits} acertos • ${duelWrong} erros • Maior combo: x${Math.max(1, duelBestCombo)} • Recorde: ${best} pts</p><div class="btn-row" style="justify-content:center;"><button type="button" class="btn btn-primary btn-sm" id="exDuelAgain">Jogar novamente</button><button type="button" class="btn btn-sm btn-teal" id="exDuelCard">Card de conquista</button><button type="button" class="btn btn-sm" id="exDuelDone">Fechar</button></div></div>`;
+    const comboSummary = duelBestCombo >= 2 ? ` • Maior combo: x${Math.min(4, duelBestCombo)}` : '';
+    body.innerHTML = `<div class="study-block" style="text-align:center;"><span class="chip ${isRecord && duelScore > 0 ? 'gold' : 'teal'}" style="margin-bottom:8px;">${isRecord && duelScore > 0 ? 'Novo recorde!' : 'Tempo esgotado!'}</span><h3 style="font-size:1.5rem;margin-bottom:6px;">${duelScore} pts</h3><p class="muted" style="margin-bottom:12px;">${duelHits} acertos • ${duelWrong} erros${comboSummary} • Recorde: ${best} pts</p><div class="btn-row" style="justify-content:center;"><button type="button" class="btn btn-primary btn-sm" id="exDuelAgain">Jogar novamente</button><button type="button" class="btn btn-sm btn-teal" id="exDuelCard">Card de conquista</button><button type="button" class="btn btn-sm" id="exDuelDone">Fechar</button></div></div>`;
     U.$('#exDuelAgain', body)?.addEventListener('click', openDuel);
     U.$('#exDuelCard', body)?.addEventListener('click', () => { closeDuel(); openShareCard(); });
     U.$('#exDuelDone', body)?.addEventListener('click', closeDuel);
@@ -695,9 +702,27 @@
     const pts = hist.map((h, i) => ({ x: xAt(i), y: yAt(h.grade), g: Number(h.grade) || 0, d: h.date }));
     const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const areaPath = hist.length > 1 ? `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${yAt(0).toFixed(1)} L${pts[0].x.toFixed(1)},${yAt(0).toFixed(1)} Z` : '';
-    const dots = pts.map((p) => {
+    const dayLabels = pts.map((p) => U.formatDateBR(p.d).slice(0, 5));
+    const uniqueDays = new Set(dayLabels);
+    let lastLabelX = -Infinity, lastDay = '';
+    let lastGradeX = -Infinity, lastGradeY = -Infinity, lastPlacedBelow = false;
+    const dots = pts.map((p, i) => {
       const color = p.g >= 8 ? 'var(--ok, #22c55e)' : p.g >= 6 ? 'var(--gold, #e5b858)' : 'var(--bad, #ef4444)';
-      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--surface, #0f172a)" stroke-width="2" /><text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text, #f5f1e8)">${p.g.toFixed(1).replace('.', ',')}</text><text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--muted, #94a3b8)">${U.escapeHtml(U.formatDateBR(p.d).slice(0, 5))}</text>`;
+      const placeBelow = i > 0 && Math.abs(p.x - lastGradeX) < 34 && Math.abs(p.y - lastGradeY) < 15 && !lastPlacedBelow && p.y + 17 <= H - 24;
+      const gradeY = placeBelow ? p.y + 17 : Math.max(12, p.y - 9);
+      lastGradeX = p.x; lastGradeY = p.y; lastPlacedBelow = placeBelow;
+
+      const day = dayLabels[i];
+      let xLabel = '';
+      if (uniqueDays.size === 1 && pts.length > 1) {
+        if (i === 0) { xLabel = day; lastLabelX = p.x; }
+        else if (p.x - lastLabelX >= 34) { xLabel = `#${i + 1}`; lastLabelX = p.x; }
+      } else if (i === 0) {
+        xLabel = day; lastLabelX = p.x; lastDay = day;
+      } else if (day !== lastDay && p.x - lastLabelX >= 42) {
+        xLabel = day; lastLabelX = p.x; lastDay = day;
+      }
+      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${color}" stroke="var(--surface, #0f172a)" stroke-width="2" /><text x="${p.x.toFixed(1)}" y="${gradeY.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text, #f5f1e8)">${p.g.toFixed(1).replace('.', ',')}</text>${xLabel ? `<text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--muted, #94a3b8)">${U.escapeHtml(xLabel)}</text>` : ''}`;
     }).join('');
     card.innerHTML = `<div class="quiz-head" style="align-items:center;margin-bottom:8px;"><div><strong style="font-size:0.9rem;">Evolução nos Simulados</strong><span class="chip gold" style="margin-left:6px;">Última: ${U.escapeHtml(String(lastGrade))}</span></div><button type="button" class="btn btn-sm btn-teal" id="exOpenCardPlano">Card de conquista</button></div><svg class="ex-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução das notas de simulados"><defs><linearGradient id="exEvoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dc4b6" stop-opacity="0.32" /><stop offset="100%" stop-color="#2dc4b6" stop-opacity="0.02" /></linearGradient></defs>${gridLines}${areaPath ? `<path d="${areaPath}" fill="url(#exEvoGrad)" />` : ''}${hist.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--teal, #2dc4b6)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />` : ''}${dots}</svg>`;
     U.$('#exOpenCardPlano', card)?.addEventListener('click', openShareCard);
@@ -745,7 +770,7 @@
       ctx.fillStyle = st.color; ctx.font = '700 42px system-ui, -apple-system, sans-serif'; ctx.fillText(st.value, x + boxW / 2, y + 104, boxW - 28);
     });
     ctx.fillStyle = pal.muted; ctx.font = '500 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v2.6`, 540, 976, 880);
+    ctx.fillText(`Gerado em ${U.formatDateBR(new Date().toISOString())} • Arena do Altar v${APP_VERSION}`, 540, 976, 880);
     return canvas;
   }
   function ensureShareModal() {
@@ -782,7 +807,7 @@
     const studyTab = U.$('#tab-estudo');
     if (studyTab && !U.$('#exHubBar')) {
       const bar = document.createElement('div'); bar.id = 'exHubBar'; bar.className = 'ex-hub-bar';
-      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v2.6</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60 s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
+      bar.innerHTML = `<span class="ex-hub-label">Treinos rápidos v${APP_VERSION}</span><div class="ex-hub-actions"><button type="button" class="btn btn-primary btn-sm" id="exBtnQuick5">Sessão 5 min</button><button type="button" class="btn btn-teal btn-sm" id="exBtnDuel60">Duelo 60s</button><button type="button" class="btn btn-sm" id="exBtnShareCard">Card PNG</button></div>`;
       studyTab.insertBefore(bar, studyTab.firstChild);
       U.$('#exBtnQuick5', bar)?.addEventListener('click', openQuickSession);
       U.$('#exBtnDuel60', bar)?.addEventListener('click', openDuel);
@@ -810,7 +835,7 @@
   }
 
   window.ALTAR_EXTRAS = {
-    __loaded: true, version: '2.6',
+    __loaded: true, version: APP_VERSION,
     openQuickSession, closeQuickSession, openDuel, closeDuel, getDuelBest, openShareCard,
     setTrapMode: (on) => getApp()?.setTrapMode?.(Boolean(on)), renderExamChart
   };
