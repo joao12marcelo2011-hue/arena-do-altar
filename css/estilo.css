@@ -1534,3 +1534,17 @@ body.is-real-exam #tab-prova > .card > .btn-row[role="tablist"] {
   padding: 6px 13px !important;
   font-size: 0.82rem !important;
 }
+
+/* 2. Libera quebra de linha na dica dos Flashcards */
+.fc-hint,
+.flashcard-hint,
+.fc-face .muted,
+#quizMode-flash .muted {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.4;
+  text-align: center;
+  max-width: 100%;
+  padding-inline: 8px;
+}
