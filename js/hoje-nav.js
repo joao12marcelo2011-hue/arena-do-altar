@@ -11,7 +11,7 @@
      - Motor Adaptativo (SmartCoach): detecta lição mais fraca, erros ativos,
        cards SRS vencidos e simulado salvo para montar a melhor próxima ação
      - Busca Rápida / Command Palette (Ctrl+K / Cmd+K) com filtro sem acentos
-     - Duelo Relâmpago Pro (30s / 60s / 90s com combo, vidas, filtros e revisão)
+     - Duelo Relâmpago integrado (redireciona ao modal oficial de 4 modos com fallback)
      - Flashcards Limpos v3 (botão revelar, linha SRS e swipe touch / teclas)
      - Nota rápida de véspera + banner inteligente de backup + áudio WebAudio
      - API pública em window.ALTAR_HOJE_NAV
@@ -923,9 +923,13 @@
     const officialPct = Number(official?.pct);
     const pctToNext = Number.isFinite(officialPct) ? clamp(Math.round(officialPct), 0, 100) : (xp % 100);
 
-    // Calcula XP real restante caso storage.js forneça remaining / next / max
+    // Calcula XP real restante caso storage.js forneça remaining / nextIn / missing / next / max
     let xpRemaining = null;
-    if (Number.isFinite(Number(official?.remaining))) {
+    if (Number.isFinite(Number(official?.nextIn))) {
+      xpRemaining = Math.max(0, Math.round(Number(official.nextIn)));
+    } else if (Number.isFinite(Number(official?.missing))) {
+      xpRemaining = Math.max(0, Math.round(Number(official.missing)));
+    } else if (Number.isFinite(Number(official?.remaining))) {
       xpRemaining = Math.max(0, Math.round(Number(official.remaining)));
     } else if (Number.isFinite(Number(official?.nextXp))) {
       xpRemaining = Math.max(0, Math.round(Number(official.nextXp) - xp));
@@ -1609,7 +1613,7 @@
       else if (act === 'game') goToTab('jogo');
       else if (act === 'prova') goToTab('prova');
       else if (act === 'plano') goToTab('plano');
-      else if (act === 'blitz') openBlitzModal(btn.dataset.mode || 'classic');
+      else if (act === 'blitz') openPreferredDuel(btn.dataset.mode || 'classic');
       else if (act === 'study-menu') openSheet('study');
       else if (act === 'atlas') openAtlasModule(btn.dataset.atlas || 'licoes');
       else if (act === 'backup') {
@@ -1659,9 +1663,9 @@
     } else if (kind === 'estudos-aparte') {
       openAtlasModule('estudos-aparte');
     } else if (kind === 'blitz') {
-      openBlitzModal('classic');
+      openPreferredDuel('classic');
     } else if (kind === 'blitz-sprint') {
-      openBlitzModal('sprint');
+      openPreferredDuel('sprint');
     } else if (kind === 'quick-session') {
       if (typeof window.ALTAR_EXTRAS?.openQuickSession === 'function') window.ALTAR_EXTRAS.openQuickSession();
       else openQuizAll();
@@ -2152,7 +2156,7 @@
       else if (act === 'quick-session') executeCoachAction('quick-session');
       else if (act === 'favorites') openQuizFavs();
       else if (act === 'tab') goToTab(arg);
-      else if (act === 'blitz') openBlitzModal(arg || 'classic');
+      else if (act === 'blitz') openPreferredDuel(arg || 'classic');
       else if (act === 'search') openCommandPalette();
       else if (act === 'flash') setQuizMode('flash');
       else if (act === 'short') setQuizMode('short');
@@ -2249,7 +2253,7 @@
         { act: 'tab', arg: 'jogo', icon: 'game', tone: 'is-teal', title: 'Jogos de Fixação', sub: 'Associação de pares e cronologia' },
         { act: 'href', arg: './jogos/lacunas/index.html', icon: 'note', tone: 'is-teal', title: 'Completar Lacunas', sub: 'Preencha termos-chave da apostila e versículos' },
         { act: 'href', arg: './jogos/referencias/index.html', icon: 'compass', tone: 'is-teal', title: 'Batalha de Referências', sub: 'Acerte livro, capítulo e versículo' },
-        { act: 'blitz', arg: 'classic', icon: 'bolt', tone: '', title: 'Duelo Relâmpago (60s)', sub: `3 modos • Recorde: ${getBlitzBest('classic')} pts` },
+        { act: 'blitz', arg: 'classic', icon: 'bolt', tone: '', title: 'Duelo Relâmpago (60s)', sub: `4 modos • Recorde: ${getBlitzBest('classic')} pts` },
         { act: 'flash', arg: '', icon: 'layers', tone: 'is-teal', title: 'Flashcards SRS', sub: `${due} pendentes para revisão hoje` },
         { act: 'href', arg: './modulos/banca/index.html', icon: 'shield', tone: 'is-bad', title: 'Detetive da Banca', sub: 'Caça às pegadinhas e alertas editoriais' },
         { act: 'href', arg: './modulos/leitura/index.html', icon: 'book', tone: 'is-teal', title: 'Leitura ARC', sub: 'Leitura bíblica guiada de Levítico & Malaquias' },
@@ -2378,6 +2382,18 @@
   }
 
   /* ==================== DUELO RELÂMPAGO PRO ==================== */
+  function openPreferredDuel(mode) {
+    if (typeof window.ALTAR_APP?.openDuelDirect === 'function') {
+      window.ALTAR_APP.openDuelDirect();
+      return;
+    }
+    if (typeof window.ALTAR_EXTRAS?.openDuel === 'function') {
+      window.ALTAR_EXTRAS.openDuel();
+      return;
+    }
+    openBlitzModal(mode || 'classic');
+  }
+
   function buildBlitzModal() {
     if ($('#hnBlitzBackdrop')) {
       blitzBackdrop = $('#hnBlitzBackdrop');
@@ -2776,9 +2792,9 @@
       { title: 'Sessão Rápida (5 min)', sub: 'Questões e flashcards integrados', tag: 'Ação', run: () => executeCoachAction('quick-session') },
       { title: 'Quiz — Resposta Curta', sub: 'Treino de memória ativa', tag: 'Quiz', run: () => setQuizMode('short') },
       { title: 'Flashcards SRS', sub: 'Revisão espaçada com gestos', tag: 'Quiz', run: () => setQuizMode('flash') },
-      { title: 'Duelo Relâmpago (60s)', sub: 'Modo clássico com recorde', tag: 'Ação', run: () => openBlitzModal('classic') },
-      { title: 'Duelo Sprint (30s)', sub: 'Tiro curto de véspera', tag: 'Ação', run: () => openBlitzModal('sprint') },
-      { title: 'Duelo Arena (90s • 3 vidas)', sub: 'Sobrevivência com combo ×3', tag: 'Ação', run: () => openBlitzModal('survival') },
+      { title: 'Duelo Relâmpago (60s)', sub: 'Modo clássico com recorde', tag: 'Ação', run: () => openPreferredDuel('classic') },
+      { title: 'Duelo Sprint (30s)', sub: 'Tiro curto de véspera', tag: 'Ação', run: () => openPreferredDuel('sprint') },
+      { title: 'Duelo Arena (90s • 3 vidas)', sub: 'Sobrevivência com combo ×3', tag: 'Ação', run: () => openPreferredDuel('survival') },
       { title: 'Simulado Cronometrado', sub: '10, 20 ou 30 questões com nota 0–10', tag: 'Aba', run: () => goToTab('prova') },
       { title: 'Jogos — Associação (Pares)', sub: 'Ligar termos, ofertas e referências', tag: 'Jogo', run: () => setGameMode('pairs') },
       { title: 'Jogos — Ordem Cronológica', sub: 'Organizar fatos e princípios', tag: 'Jogo', run: () => setGameMode('chrono') },
@@ -2946,7 +2962,7 @@
       if (duelBtn) {
         ev.preventDefault();
         ev.stopPropagation();
-        openBlitzModal('classic');
+        openPreferredDuel('classic');
         return;
       }
       const themePill = ev.target.closest('#tab-plano [data-hn-theme]');
@@ -3083,7 +3099,7 @@
     openAtlas: openAtlasModule,
     openSheet,
     closeSheet,
-    openBlitz: openBlitzModal,
+    openBlitz: openPreferredDuel,
     closeBlitz: closeBlitzModal,
     openCommandPalette,
     closeCommandPalette,
@@ -3109,11 +3125,7 @@
   window.ALTAR_HOJE = {
     render: scheduleRefresh,
     getBlitzBest: () => getBlitzBest('classic'),
-    openDuel: () => {
-      if (typeof window.ALTAR_APP?.openDuelDirect === 'function') window.ALTAR_APP.openDuelDirect();
-      else if (typeof window.ALTAR_EXTRAS?.openDuel === 'function') window.ALTAR_EXTRAS.openDuel();
-      else openBlitzModal('classic');
-    },
+    openDuel: () => openPreferredDuel('classic'),
     openQuickSession: () => executeCoachAction('quick-session'),
     openAtlas: openAtlasModule,
     syncAtlas: updateAtlasHeader
