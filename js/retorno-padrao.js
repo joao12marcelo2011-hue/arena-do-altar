@@ -1,11 +1,11 @@
 /* =====================================================================
- * Arena do Altar v3.4.0 — Retorno ao Topo com Progresso de Rolagem
+ * Arena do Altar v3.4.1 — Retorno ao Topo com Progresso de Rolagem
  * Arquivo: ./js/retorno-padrao.js
- * Correções v3.4.0:
- *   - Usa body.is-real-exam (classe real do app.js) em vez de real-exam-active
- *   - Posiciona via CSS acima da barra inferior (.hn-bottom-nav) e TTS
- *   - Substitui emoji por SVG inline limpo (sem risco de encoding quebrado)
- *   - Botão de início integra com #hnBottomNav (Hoje) e fallback #nav-dock
+ * Correções v3.4.1:
+ *   - Botão de início prioriza window.ALTAR_HOJE_NAV.goToTab('hoje')
+ *   - Corrige seletor real da barra inferior para [data-hn-nav="hoje"]
+ *     (com fallbacks [data-hn="hoje"], [data-tab="hoje"] e #nav-dock Estudo)
+ *   - Mantém body.is-real-exam, SVGs inline, rAF throttle e MutationObserver
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -26,9 +26,10 @@
     const body = document.body;
     return (
       body.classList.contains('modal-open') ||
+      body.classList.contains('hn-modal-open') ||
       body.classList.contains('is-real-exam') ||
       body.classList.contains('is-printing-cheat') ||
-      Boolean(document.querySelector('#hnSheetBackdrop.is-open'))
+      Boolean(document.querySelector('#hnSheetBackdrop.is-open, #hnBlitzBackdrop.is-open, #hnCmdBackdrop.is-open'))
     );
   }
 
@@ -91,12 +92,21 @@
 
     btnTop.addEventListener('click', scrollToTop);
     btnHome.addEventListener('click', () => {
-      const hnHomeBtn = document.querySelector('#hnBottomNav .hn-nav-btn[data-hn="hoje"]');
-      if (hnHomeBtn) {
-        hnHomeBtn.click();
+      if (global.ALTAR_HOJE_NAV && typeof global.ALTAR_HOJE_NAV.goToTab === 'function') {
+        global.ALTAR_HOJE_NAV.goToTab('hoje');
       } else {
-        const estudoBtn = document.querySelector('#nav-dock [data-tab="estudo"]');
-        if (estudoBtn) estudoBtn.click();
+        const hnHomeBtn =
+          document.querySelector('#hnBottomNav .hn-nav-btn[data-hn-nav="hoje"]') ||
+          document.querySelector('#hnBottomNav .hn-nav-btn[data-hn="hoje"]') ||
+          document.querySelector('#hnBottomNav [data-tab="hoje"]') ||
+          document.querySelector('[data-hn-nav="hoje"]');
+
+        if (hnHomeBtn) {
+          hnHomeBtn.click();
+        } else {
+          const estudoBtn = document.querySelector('#nav-dock [data-tab="estudo"]');
+          if (estudoBtn) estudoBtn.click();
+        }
       }
       scrollToTop();
     });
