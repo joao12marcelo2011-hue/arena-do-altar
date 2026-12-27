@@ -1,151 +1,125 @@
 /* =====================================================================
- * Arena do Altar — Checklist Completo PWA & Offline (v3.3.3)
- * Arquivo: ./js/pwa-checklist.js
+ * Arena do Altar v3.4.0 — Retorno ao Topo com Progresso de Rolagem
+ * Arquivo: ./js/retorno-padrao.js
+ * Correções v3.4.0:
+ *   - Usa body.is-real-exam (classe real do app.js) em vez de real-exam-active
+ *   - Posiciona via CSS acima da barra inferior (.hn-bottom-nav) e TTS
+ *   - Substitui emoji por SVG inline limpo (sem risco de encoding quebrado)
+ *   - Botão de início integra com #hnBottomNav (Hoje) e fallback #nav-dock
  * ===================================================================== */
 (function (global) {
   'use strict';
 
-  const U = global.ALTAR_UTILS || {};
+  const ICON_HOME =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>';
+  const ICON_UP =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
 
-  function getLocalStorageKB() {
-    try {
-      let bytes = 0;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        const v = localStorage.getItem(k) || '';
-        bytes += (k.length + v.length) * 2;
-      }
-      return (bytes / 1024).toFixed(1);
-    } catch (_) {
-      return '0.0';
-    }
+  function getScrollPercent() {
+    const doc = document.documentElement;
+    const scrollTop = global.scrollY || doc.scrollTop || 0;
+    const max = Math.max(1, doc.scrollHeight - doc.clientHeight);
+    return Math.min(100, Math.max(0, Math.round((scrollTop / max) * 100)));
   }
 
-  async function inspectCaches() {
-    if (!('caches' in global)) return { activeName: null, count: 0, oldKeys: [] };
-    try {
-      const keys = await caches.keys();
-      const altarKeys = keys.filter((k) => k.startsWith('arena-do-altar-'));
-      if (!altarKeys.length) return { activeName: null, count: 0, oldKeys: [] };
-      const latest = altarKeys[altarKeys.length - 1];
-      const c = await caches.open(latest);
-      const count = (await c.keys()).length;
-      return {
-        activeName: latest,
-        count,
-        oldKeys: altarKeys.slice(0, -1)
-      };
-    } catch (_) {
-      return { activeName: null, count: 0, oldKeys: [] };
-    }
+  function isOverlayActive() {
+    const body = document.body;
+    return (
+      body.classList.contains('modal-open') ||
+      body.classList.contains('is-real-exam') ||
+      body.classList.contains('is-printing-cheat') ||
+      Boolean(document.querySelector('#hnSheetBackdrop.is-open'))
+    );
   }
 
-  async function runChecks() {
-    const hasSw = 'serviceWorker' in navigator;
-    let swActive = false;
-    let swVersion = '—';
+  function isOnHomeOrStudy() {
+    const hojeTab = document.getElementById('tab-hoje');
+    if (hojeTab && !hojeTab.classList.contains('hidden')) return true;
+    const estudoBtn = document.querySelector('#nav-dock [data-tab="estudo"]');
+    return Boolean(estudoBtn && estudoBtn.getAttribute('aria-selected') === 'true');
+  }
 
-    if (hasSw) {
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        swActive = Boolean(reg && (reg.active || reg.waiting));
-        if (reg && reg.active && global.MessageChannel) {
-          swVersion = await new Promise((resolve) => {
-            const ch = new MessageChannel();
-            const timer = setTimeout(() => resolve('Ativo'), 900);
-            ch.port1.onmessage = (ev) => {
-              clearTimeout(timer);
-              resolve(ev.data && ev.data.version ? ev.data.version : 'Ativo');
-            };
-            reg.active.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
-          });
-        }
-      } catch (_) { /* noop */ }
-    }
+  function init() {
+    if (document.getElementById('retornoPadraoWrap')) return;
 
-    const cacheInfo = await inspectCaches();
-    const hasManifest = Boolean(document.querySelector('link[rel="manifest"]'));
-    const isStandalone =
-      (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) ||
-      global.navigator.standalone === true;
-    const kb = getLocalStorageKB();
+    const wrap = document.createElement('div');
+    wrap.id = 'retornoPadraoWrap';
 
-    return {
-      cacheInfo,
-      items: [
-        { label: 'Service Worker ativo', ok: swActive, info: swActive ? swVersion : 'Não registrado' },
-        { label: 'Arquivos em cache offline', ok: cacheInfo.count > 0, info: cacheInfo.count ? `${cacheInfo.count} itens` : 'Vazio' },
-        { label: 'Caches antigos sobrando', ok: cacheInfo.oldKeys.length === 0, info: cacheInfo.oldKeys.length ? `${cacheInfo.oldKeys.length} p/ limpar` : 'Limpo' },
-        { label: 'Progresso salvo (localStorage)', ok: true, info: `${kb} KB` },
-        { label: 'Manifest PWA detectado', ok: hasManifest, info: hasManifest ? 'OK' : 'Ausente' },
-        { label: 'Modo de execução', ok: isStandalone, info: isStandalone ? 'App instalado' : 'Navegador' },
-        { label: 'Status de rede', ok: navigator.onLine, info: navigator.onLine ? 'Online' : 'Offline' }
-      ]
+    const btnHome = document.createElement('button');
+    btnHome.id = 'btnRetornoEstudo';
+    btnHome.type = 'button';
+    btnHome.className = 'ret-fab-btn';
+    btnHome.setAttribute('aria-label', 'Voltar para o início');
+    btnHome.title = 'Voltar para Hoje / Estudo';
+    btnHome.innerHTML = ICON_HOME;
+
+    const btnTop = document.createElement('button');
+    btnTop.id = 'btnRetornoTopo';
+    btnTop.type = 'button';
+    btnTop.className = 'ret-fab-btn ret-fab-top';
+    btnTop.setAttribute('aria-label', 'Voltar ao topo');
+    btnTop.title = 'Voltar ao topo';
+    btnTop.innerHTML = ICON_UP;
+
+    wrap.appendChild(btnHome);
+    wrap.appendChild(btnTop);
+    document.body.appendChild(wrap);
+
+    let ticking = false;
+    const updateUI = () => {
+      ticking = false;
+      const y = global.scrollY || document.documentElement.scrollTop || 0;
+      const pct = getScrollPercent();
+      const show = y > 240 && !isOverlayActive();
+
+      wrap.classList.toggle('is-visible', show);
+      btnTop.style.setProperty('--ret-pct', `${pct}%`);
+      btnHome.style.display = isOnHomeOrStudy() ? 'none' : 'inline-flex';
     };
-  }
 
-  async function cleanOldCaches() {
-    const info = await inspectCaches();
-    if (!info.oldKeys.length) {
-      if (U.toast) U.toast('Nenhum cache antigo encontrado.');
-      return;
-    }
-    await Promise.all(info.oldKeys.map((k) => caches.delete(k)));
-    if (U.toast) U.toast(`${info.oldKeys.length} cache(s) antigo(s) removido(s)!`);
-    renderChecklist();
-  }
+    const scheduleUpdate = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateUI);
+      }
+    };
 
-  async function renderChecklist() {
-    const diagSw = document.getElementById('diagSw');
-    const hostCard = diagSw ? diagSw.closest('.card') : document.getElementById('tab-plano');
-    if (!hostCard) return;
+    const scrollToTop = () => {
+      const reduce = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      global.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    };
 
-    let box = document.getElementById('pwaChecklistBox');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'pwaChecklistBox';
-      box.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid var(--border,rgba(255,255,255,0.12));';
-      hostCard.appendChild(box);
-    }
-
-    const { items, cacheInfo } = await runChecks();
-    const esc = U.escapeHtml || ((s) => String(s ?? ''));
-    const rows = items
-      .map(
-        (it) =>
-          `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:0.86rem;border-bottom:1px dashed rgba(255,255,255,0.06);">
-            <span>${it.ok ? '✅' : '⚠️'} ${esc(it.label)}</span>
-            <strong style="opacity:0.9;white-space:nowrap;">${esc(it.info)}</strong>
-          </li>`
-      )
-      .join('');
-
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-        <span style="font-size:0.82rem;font-weight:700;opacity:0.85;">Checklist Técnico PWA</span>
-        <div class="btn-row">
-          <button type="button" class="btn btn-sm" id="btnPwaRecheck">Reverificar</button>
-          <button type="button" class="btn btn-sm" id="btnPwaCleanOld"${cacheInfo.oldKeys.length ? '' : ' disabled'}>Limpar antigos</button>
-        </div>
-      </div>
-      <ul style="list-style:none;margin:0;padding:0;">${rows}</ul>
-    `;
-
-    box.querySelector('#btnPwaRecheck').addEventListener('click', () => {
-      if (U.haptic) U.haptic(10, true);
-      renderChecklist();
+    btnTop.addEventListener('click', scrollToTop);
+    btnHome.addEventListener('click', () => {
+      const hnHomeBtn = document.querySelector('#hnBottomNav .hn-nav-btn[data-hn="hoje"]');
+      if (hnHomeBtn) {
+        hnHomeBtn.click();
+      } else {
+        const estudoBtn = document.querySelector('#nav-dock [data-tab="estudo"]');
+        if (estudoBtn) estudoBtn.click();
+      }
+      scrollToTop();
     });
-    box.querySelector('#btnPwaCleanOld').addEventListener('click', cleanOldCaches);
-  }
 
-  global.addEventListener('online', renderChecklist);
-  global.addEventListener('offline', renderChecklist);
+    global.addEventListener('scroll', scheduleUpdate, { passive: true });
+    global.addEventListener('resize', scheduleUpdate, { passive: true });
+    document.addEventListener('click', () => setTimeout(scheduleUpdate, 90), { passive: true });
+
+    if (global.MutationObserver) {
+      new MutationObserver(scheduleUpdate).observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+    }
+
+    updateUI();
+  }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(renderChecklist, 450));
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    setTimeout(renderChecklist, 450);
+    init();
   }
 
-  global.PWA_CHECKLIST = { atualizar: renderChecklist, limparAntigos: cleanOldCaches };
+  global.RETORNO_PADRAO = { init };
 })(window);
