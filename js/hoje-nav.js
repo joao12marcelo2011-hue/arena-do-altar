@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.3.0 — Hoje Editorial Pro + Card PNG + Fix Modal Duelo
+   Arena do Altar v3.3.1 — Hoje Editorial Pro + Card PNG + Fix Modal Duelo & Botão X
    Arquivo: ./js/hoje-nav.js (100% offline-first, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.3.0';
+  const VERSION = '3.3.1';
   const BASE_DOC_TITLE = 'Arena do Altar';
   const TAB_TITLES = {
     hoje: 'Hoje',
@@ -771,25 +771,29 @@
         body.hn-reading-focus #tab-estudo li {
           font-size: 1.03em; line-height: 1.72 !important; letter-spacing: 0.01em;
         }
-        /* FIX v3.3.0: garante que o modal oficial do Duelo Relâmpago abra sempre centralizado */
-        #duelModal,
-        #modalDuel,
-        [id*="duel" i].modal-backdrop,
-        [id*="duel" i].hn-v3-modal-backdrop,
-        .modal-backdrop.is-open,
-        .modal-backdrop.open,
-        .modal-backdrop.show {
+        /* FIX v3.3.1: centraliza o modal oficial do Duelo sem travar o botão X */
+        #duelModal:not(.hidden):not([aria-hidden="true"]),
+        #modalDuel:not(.hidden):not([aria-hidden="true"]),
+        [id*="duel" i].modal-backdrop:not(.hidden):not([aria-hidden="true"]),
+        [id*="duel" i].hn-v3-modal-backdrop:not(.hidden):not([aria-hidden="true"]),
+        .modal-backdrop.is-open:not(.hidden):not([aria-hidden="true"]),
+        .modal-backdrop.open:not(.hidden):not([aria-hidden="true"]),
+        .modal-backdrop.show:not(.hidden):not([aria-hidden="true"]) {
           position: fixed !important;
           inset: 0 !important;
-          top: 0 !important;
-          right: 0 !important;
-          bottom: 0 !important;
-          left: 0 !important;
           display: flex !important;
           align-items: center !important;
           justify-content: center !important;
           padding: 14px !important;
           z-index: 120 !important;
+        }
+        #duelModal.hidden,
+        #modalDuel.hidden,
+        [id*="duel" i].modal-backdrop.hidden,
+        [id*="duel" i].hn-v3-modal-backdrop.hidden,
+        .modal-backdrop[aria-hidden="true"] {
+          display: none !important;
+          pointer-events: none !important;
         }
         #duelModal > *,
         #modalDuel > *,
