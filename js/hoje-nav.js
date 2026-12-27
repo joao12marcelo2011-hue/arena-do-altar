@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.0.2 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.0.3 — Hoje Editorial Pro + Motor Adaptativo
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.0.2';
+  const VERSION = '3.0.3';
 
   // Chaves preservadas da v2.9.2 (compatibilidade total com progresso existente)
   const DAYS_KEY = 'arena_do_altar_days_v1';
@@ -2098,7 +2098,8 @@
       const act = item.dataset.sheetAct;
       const arg = item.dataset.sheetArg || '';
       closeSheet();
-      if (act === 'atlas') openAtlasModule(arg);
+      if (act === 'href' && arg) window.location.href = arg;
+      else if (act === 'atlas') openAtlasModule(arg);
       else if (act === 'quick-session') executeCoachAction('quick-session');
       else if (act === 'favorites') openQuizFavs();
       else if (act === 'tab') goToTab(arg);
@@ -2197,8 +2198,13 @@
         { act: 'favorites', arg: '', icon: 'star', tone: '', title: 'Favoritas / Dúvidas', sub: `${getFavoritesCount(state)} questões salvas` },
         { act: 'tab', arg: 'erros', icon: 'alert', tone: 'is-bad', title: 'Desempenho & Erros', sub: `${errs} ${errs === 1 ? 'erro ativo' : 'erros ativos'} no caderno` },
         { act: 'tab', arg: 'jogo', icon: 'game', tone: 'is-teal', title: 'Jogos de Fixação', sub: 'Associação de pares e cronologia' },
+        { act: 'href', arg: './jogos/lacunas/index.html', icon: 'note', tone: 'is-teal', title: 'Completar Lacunas', sub: 'Preencha termos-chave da apostila e versículos' },
+        { act: 'href', arg: './jogos/referencias/index.html', icon: 'compass', tone: 'is-teal', title: 'Batalha de Referências', sub: 'Acerte livro, capítulo e versículo' },
         { act: 'blitz', arg: 'classic', icon: 'bolt', tone: '', title: 'Duelo Relâmpago (60s)', sub: `3 modos • Recorde: ${getBlitzBest('classic')} pts` },
         { act: 'flash', arg: '', icon: 'layers', tone: 'is-teal', title: 'Flashcards SRS', sub: `${due} pendentes para revisão hoje` },
+        { act: 'href', arg: './modulos/banca/index.html', icon: 'shield', tone: 'is-bad', title: 'Detetive da Banca', sub: 'Caça às pegadinhas e alertas editoriais' },
+        { act: 'href', arg: './modulos/leitura/index.html', icon: 'book', tone: 'is-teal', title: 'Leitura ARC', sub: 'Leitura bíblica guiada de Levítico & Malaquias' },
+        { act: 'href', arg: './modulos/vespera/index.html', icon: 'timer', tone: '', title: 'Modo Véspera', sub: 'Revisão turbo de reta final para a prova' },
         { act: 'atlas', arg: 'estudos-aparte', icon: 'fileText', tone: 'is-teal', title: 'Estudos à parte', sub: `${ep.count}/${ep.total} módulos concluídos` },
         { act: 'search', arg: '', icon: 'search', tone: '', title: 'Busca Rápida', sub: 'Ir direto para módulos ou ações (Ctrl+K)' },
         { act: 'tab', arg: 'plano', icon: 'calendar', tone: 'is-ok', title: 'Plano, Backup & App', sub: 'Cronograma, metas e diagnóstico PWA' },
@@ -2727,6 +2733,11 @@
       { title: 'Simulado Cronometrado', sub: '10, 20 ou 30 questões com nota 0–10', tag: 'Aba', run: () => goToTab('prova') },
       { title: 'Jogos — Associação (Pares)', sub: 'Ligar termos, ofertas e referências', tag: 'Jogo', run: () => setGameMode('pairs') },
       { title: 'Jogos — Ordem Cronológica', sub: 'Organizar fatos e princípios', tag: 'Jogo', run: () => setGameMode('chrono') },
+      { title: 'Jogos — Completar Lacunas', sub: 'Preencher termos-chave da apostila', tag: 'Jogo', run: () => { window.location.href = './jogos/lacunas/index.html'; } },
+      { title: 'Jogos — Batalha de Referências', sub: 'Desafio de referências bíblicas', tag: 'Jogo', run: () => { window.location.href = './jogos/referencias/index.html'; } },
+      { title: 'Detetive da Banca', sub: 'Treino focado em pegadinhas e alertas', tag: 'Módulo', run: () => { window.location.href = './modulos/banca/index.html'; } },
+      { title: 'Leitura ARC', sub: 'Leitura bíblica guiada offline', tag: 'Módulo', run: () => { window.location.href = './modulos/leitura/index.html'; } },
+      { title: 'Modo Véspera', sub: 'Revisão intensiva de reta final', tag: 'Módulo', run: () => { window.location.href = './modulos/vespera/index.html'; } },
       { title: 'Caderno de Erros', sub: 'Revisar questões erradas ativas', tag: 'Aba', run: () => goToTab('erros') },
       { title: 'Plano, Backup & Diagnóstico', sub: 'Preferências e exportação JSON', tag: 'Aba', run: () => goToTab('plano') },
       { title: 'Imprimir Cola de Revisão (PDF)', sub: 'Resumo pronto para impressão', tag: 'Ação', run: () => $('#btnPrintCheatSheet')?.click() }
@@ -2762,7 +2773,7 @@
       ? all.filter((it) => normText(`${it.title} ${it.sub} ${it.tag}`).includes(needle))
       : all;
 
-    cmdState.items = filtered.slice(0, 14);
+    cmdState.items = filtered.slice(0, 20);
     if (cmdState.activeIndex >= cmdState.items.length) cmdState.activeIndex = 0;
 
     if (!cmdState.items.length) {
