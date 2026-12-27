@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v2.8 — Controlador Principal (100% Offline-First)
+ * Arena do Altar v2.9 — Controlador Principal (100% Offline-First)
  *  - Favoritas / Dúvidas com filtro dedicado (#btnFavFilter + ★ no Quiz/Gabarito)
  *  - Diagnóstico offline estruturado no feedback (Sua escolha × Correta, pegadinha, Lição XX, suporte a wrongReasons)
  *  - Alerta de ritmo e tempo médio por questão (Quiz & Simulado)
@@ -166,6 +166,40 @@
       tip: 'Champlin → Hebreus / comentário; Elissen → Lv 19 / Sermão do Monte.',
       quizQ: 'Qual autor citado na apostila chama Levítico 19 de “Sermão do Monte” do AT?',
       quizAns: 'B'
+    }
+    ,
+    {
+      id: 'cf_ml_prot_prosp',
+      tag: 'Malaquias 3 (2027)',
+      aTitle: 'Ml 3.11 — Proteção',
+      aDesc: 'Promessa de repreender o devorador para que não consuma o fruto da terra.',
+      bTitle: 'Ml 3.12 — Prosperidade',
+      bDesc: '“Todas as nações vos chamarão bem-aventurados; porque vós sereis uma terra deleitosa”.',
+      tip: 'Sequência de bênçãos: 3.10 = multiplicação; 3.11 = proteção; 3.12 = prosperidade.',
+      quizQ: 'Qual versículo de Malaquias 3 traz a promessa de que as nações chamarão o povo de bem-aventurado (“terra deleitosa”)?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_cit_nt_num',
+      tag: 'Estatísticas de Levítico (2027)',
+      aTitle: '≈40 citações no NT',
+      aDesc: 'Quantidade aproximada de referências/citações diretas de Levítico no Novo Testamento.',
+      bTitle: '56× / 73× em Levítico',
+      bDesc: '56× “Disse o Senhor” e 73× a palavra “santo” dentro do próprio livro de Levítico.',
+      tip: 'Não confunda: ≈40 são citações no NT; 56× e 73× são contagens internas de Levítico.',
+      quizQ: 'Qual número corresponde aproximadamente às citações de Levítico no Novo Testamento?',
+      quizAns: 'A'
+    },
+    {
+      id: 'cf_ag_zac_es_ne',
+      tag: 'Pós-Exílio (2027)',
+      aTitle: 'Ageu e Zacarias',
+      aDesc: 'Livros proféticos contemporâneos ao retorno do exílio e à reconstrução do templo.',
+      bTitle: 'Esdras e Neemias',
+      bDesc: 'Livros históricos pós-exílicos que narram a restauração do templo, dos muros e da comunidade.',
+      tip: 'Na banca: Ageu e Zacarias = profetas; Esdras e Neemias = livros históricos.',
+      quizQ: 'Qual dupla pertence aos livros proféticos (e não históricos) do período pós-exílico?',
+      quizAns: 'A'
     }
   ];
 
@@ -4230,10 +4264,14 @@
   // ==================== BACKUP & COMPARTILHAR ====================
   function buildFullBackupJSON() {
     const base = JSON.parse(S.exportJSON(state));
+    let arcDone = [];
+    try { arcDone = JSON.parse(localStorage.getItem('arena_do_altar_leitura_arc_v1') || '[]'); } catch (_) { arcDone = []; }
+    if (!Array.isArray(arcDone)) arcDone = [];
     base.extras = {
       lessonNotes: getLessonNotes(),
       guesses: getGuessIds(),
-      duelBests: getDuelBests()
+      duelBests: getDuelBests(),
+      arcDone
     };
     return JSON.stringify(base, null, 2);
   }
@@ -4267,6 +4305,15 @@
             }
           });
           writeJsonLS(DUEL_BEST_KEY, cleanBests);
+        }
+        if (Array.isArray(ex.arcDone)) {
+          const cleanArc = Array.from(new Set(
+            ex.arcDone.filter((c) => typeof c === 'string').map((c) => c.trim()).filter(Boolean)
+          ));
+          writeJsonLS('arena_do_altar_leitura_arc_v1', cleanArc);
+          if (window.ALTAR_BANCA_2027 && typeof window.ALTAR_BANCA_2027.renderCards === 'function') {
+            window.ALTAR_BANCA_2027.renderCards();
+          }
         }
       }
     } catch (_) { /* noop */ }
@@ -4751,6 +4798,7 @@
         localStorage.removeItem(LESSON_NOTES_KEY);
         localStorage.removeItem(GUESSES_KEY);
         localStorage.removeItem(DUEL_BEST_KEY);
+        localStorage.removeItem('arena_do_altar_leitura_arc_v1');
       } catch (_) { /* noop */ }
       state = S.resetAll(); syncAllAfterStateReplace(); U.toast('Progresso reiniciado.');
     });
@@ -5211,19 +5259,17 @@
       };
     },
     highlightNegativas(texto) {
-      if (typeof texto !== 'string') return '';
-      return texto.replace(
-        /\b(INCORRETA|INCORRETO|EXCETO|NÃO É|NAO E|NÃO CORRESPONDE|NAO CORRESPONDE|NÃO)\b/gi,
-        '<mark class="neg-alert" style="background:#ffe4e6;color:#9f1239;padding:0 3px;border-radius:4px;font-weight:700;">$1</mark>'
-      );
+      return formatQuestionWithNegHighlight(texto);
     }
   };
+
+  let alertasFiltroAtivo = 'TODAS';
 
   function renderBanca2027Cards() {
     const estudoTab = U.$('#tab-estudo');
     if (!estudoTab) return;
 
-    // 1) Checklist de Leitura Bíblica ARC Obrigatória
+    // 1) Checklist de Leitura Bíblica ARC Obrigatória (recolhível)
     let arcCard = U.$('#arcChecklistCard');
     if (!arcCard) {
       arcCard = document.createElement('div');
@@ -5235,6 +5281,7 @@
       else anchor.parentNode.insertBefore(arcCard, anchor.nextSibling);
     }
 
+    const arcWasOpen = arcCard.querySelector('details') ? arcCard.querySelector('details').open : false;
     const prog = window.ALTAR_BANCA_2027.arcProgress();
     const doneSet = new Set(window.ALTAR_BANCA_2027.getArcDone());
     const capsHtml = LEITURA_ARC_OBRIGATORIA.map((cap) => {
@@ -5243,15 +5290,19 @@
     }).join('');
 
     arcCard.innerHTML = `
-      <div class="card-head">
-        <div>
-          <span class="kicker">Leitura Obrigatória • Salva no aparelho</span>
-          <h3>Checklist de Leitura Bíblica (ARC)</h3>
+      <details${arcWasOpen ? ' open' : ''}>
+        <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <span class="kicker">Leitura Obrigatória • Salva no aparelho e no backup .JSON</span>
+            <h3 style="margin:2px 0 0;">Checklist de Leitura Bíblica (ARC)</h3>
+          </div>
+          <span class="chip ${prog.pct === 100 ? 'ok' : 'teal'}" id="arcProgChip">${prog.lidos}/${prog.total} (${prog.pct}%)</span>
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" id="arcProgFill" style="width:${prog.pct}%;"></div></div>
+          <div class="btn-row" style="flex-wrap:wrap;gap:8px;" id="arcCapsRow">${capsHtml}</div>
         </div>
-        <span class="chip ${prog.pct === 100 ? 'ok' : 'teal'}" id="arcProgChip">${prog.lidos}/${prog.total} (${prog.pct}%)</span>
-      </div>
-      <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" id="arcProgFill" style="width:${prog.pct}%;"></div></div>
-      <div class="btn-row" style="flex-wrap:wrap;gap:8px;" id="arcCapsRow">${capsHtml}</div>
+      </details>
     `;
 
     U.$$('[data-arc-cap]', arcCard).forEach((btn) => {
@@ -5261,7 +5312,7 @@
       });
     });
 
-    // 2) Card de Alertas de Banca (Na apostila × Na Bíblia)
+    // 2) Card de Alertas de Banca (recolhível + chips de filtro)
     let alertasCard = U.$('#alertasBanca2027Card');
     if (!alertasCard) {
       alertasCard = document.createElement('div');
@@ -5271,7 +5322,29 @@
       arcCard.parentNode.insertBefore(alertasCard, arcCard.nextSibling);
     }
 
-    const alertsHtml = ALERTAS_BANCA_2027.map((a) => `
+    const alertasWasOpen = alertasCard.querySelector('details') ? alertasCard.querySelector('details').open : false;
+    const filtros = [
+      { id: 'TODAS', label: 'Todas' },
+      { id: 'L01', label: 'L01' },
+      { id: 'L02', label: 'L02' },
+      { id: 'L03', label: 'L03' },
+      { id: 'L04', label: 'L04' },
+      { id: 'referencia', label: 'Referência' },
+      { id: 'divergencia', label: 'Divergência' }
+    ];
+
+    const filtrados = ALERTAS_BANCA_2027.filter((a) => {
+      if (alertasFiltroAtivo === 'TODAS') return true;
+      const lic = String(a.licao || '').toUpperCase();
+      const tip = String(a.tipo || '').toLowerCase();
+      return lic === alertasFiltroAtivo || tip.includes(alertasFiltroAtivo.toLowerCase());
+    });
+
+    const filtrosHtml = filtros.map((f) => `
+      <button type="button" class="seg-btn${alertasFiltroAtivo === f.id ? ' active' : ''}" data-alerta-filtro="${f.id}" style="padding:4px 10px;font-size:0.78rem;">${f.label}</button>
+    `).join('');
+
+    const alertsHtml = filtrados.length ? filtrados.map((a) => `
       <div class="study-block" style="margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
           <strong style="font-size:0.9rem;">${U.escapeHtml(a.titulo)}</strong>
@@ -5288,52 +5361,34 @@
           </div>
         </div>
       </div>
-    `).join('');
+    `).join('') : '<p class="muted" style="font-size:0.84rem;">Nenhum alerta para esse filtro.</p>';
 
     alertasCard.innerHTML = `
-      <div class="card-head">
-        <div>
-          <span class="kicker">Revisão L01–L04 • Divergências</span>
-          <h3>Alertas de Banca: Na apostila × Na Bíblia</h3>
+      <details${alertasWasOpen ? ' open' : ''}>
+        <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <span class="kicker">Revisão L01–L04 • Divergências</span>
+            <h3 style="margin:2px 0 0;">Alertas de Banca: Na apostila × Na Bíblia</h3>
+          </div>
+          <span class="chip warn">${filtrados.length}/${ALERTAS_BANCA_2027.length}</span>
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;">${filtrosHtml}</div>
+          ${alertsHtml}
         </div>
-        <span class="chip warn">${ALERTAS_BANCA_2027.length} alertas</span>
-      </div>
-      ${alertsHtml}
+      </details>
     `;
 
-    // 3) Card visual de Troca Fina de Palavras (2027)
-    let trocasCard = U.$('#trocasFinas2027Card');
-    if (!trocasCard) {
-      trocasCard = document.createElement('div');
-      trocasCard.id = 'trocasFinas2027Card';
-      trocasCard.className = 'card';
-      trocasCard.style.marginTop = '16px';
-      alertasCard.parentNode.insertBefore(trocasCard, alertasCard.nextSibling);
-    }
+    U.$$('[data-alerta-filtro]', alertasCard).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        alertasFiltroAtivo = btn.dataset.alertaFiltro;
+        renderBanca2027Cards();
+      });
+    });
 
-    const trocasHtml = TROCAS_FINAS_2027.map((t) => `
-      <div class="study-block" style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-          <span class="chip teal" style="font-size:0.72rem;">${U.escapeHtml(t.foco)}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.88rem;">
-          <strong>${U.escapeHtml(t.a)}</strong>
-          <span class="muted">×</span>
-          <strong>${U.escapeHtml(t.b)}</strong>
-        </div>
-      </div>
-    `).join('');
-
-    trocasCard.innerHTML = `
-      <div class="card-head">
-        <div>
-          <span class="kicker">Pegadinhas de 2027</span>
-          <h3>Troca Fina de Palavras</h3>
-        </div>
-        <span class="chip gold">${TROCAS_FINAS_2027.length} pares</span>
-      </div>
-      ${trocasHtml}
-    `;
+    // Remove card duplicado de Trocas Finas (agora integrado em CONFUSION_PAIRS / Mini-quiz)
+    const oldTrocasCard = U.$('#trocasFinas2027Card');
+    if (oldTrocasCard) oldTrocasCard.remove();
   }
 
   window.ALTAR_BANCA_2027.renderCards = renderBanca2027Cards;
