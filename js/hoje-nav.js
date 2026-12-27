@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.0.1 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.0.2 — Hoje Editorial Pro + Motor Adaptativo
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.0.1';
+  const VERSION = '3.0.2';
 
   // Chaves preservadas da v2.9.2 (compatibilidade total com progresso existente)
   const DAYS_KEY = 'arena_do_altar_days_v1';
@@ -1941,12 +1941,15 @@
 
   /* ==================== NAVEGAÇÃO INFERIOR (5 ABAS) ==================== */
   function buildBottomNav() {
-    if ($('#hnBottomNav')) {
-      bottomNav = $('#hnBottomNav');
+    const legacyDock = $('#nav-dock');
+    const existing = $('#hnBottomNav');
+    if (existing) {
+      bottomNav = existing;
+      if (legacyDock && bottomNav.isConnected) {
+        legacyDock.classList.add('hn-hidden-legacy');
+      }
       return bottomNav;
     }
-    const legacyDock = $('#nav-dock');
-    if (legacyDock) legacyDock.classList.add('hn-hidden-legacy');
 
     bottomNav = document.createElement('nav');
     bottomNav.id = 'hnBottomNav';
@@ -1969,11 +1972,18 @@
       </button>
     `).join('');
 
-    // Insere no wrapper desktop (sticky) ou body (fixed) conforme CSS existente
-    const wrap = $('.wrap') || document.body;
+    // Usa o pai real do #main-content; não presume que seja a primeira .wrap.
     const main = $('#main-content');
-    if (wrap && main) wrap.insertBefore(bottomNav, main);
-    else document.body.appendChild(bottomNav);
+    if (main && main.parentNode) {
+      main.parentNode.insertBefore(bottomNav, main);
+    } else {
+      document.body.appendChild(bottomNav);
+    }
+
+    // Só oculta a navegação legada depois de confirmar a inserção da nova barra.
+    if (legacyDock && bottomNav.isConnected) {
+      legacyDock.classList.add('hn-hidden-legacy');
+    }
 
     bottomNav.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-hn-nav]');
@@ -2970,33 +2980,39 @@
   }
 
   function init() {
-    injectEnhancedStyles();
-    buildHomeContainer();
-    buildBottomNav();
-    buildSheet();
-    observeStudyArea();
-    observeExternalTabChanges();
-    bindGlobalEvents();
-
-    const prefs = getPrefs();
-    heatmapOpen = prefs.heatmapOpen;
-    noteOpen = prefs.noteOpen;
-
-    // Aplica sincronia inicial do tema e metadados
-    syncThemeSwatches();
-    updateMoreBadge();
-    syncActivityFromState(readAppState());
-
-    // Se não houver hash específico, inicia em "Hoje"
-    if (!handleHashNavigation()) {
-      goToTab('hoje', true);
-    }
-
-    // Re-sincroniza após scripts posteriores (extras-v23, estudos-aparte, modulos-pro)
-    window.setTimeout(() => {
+    try {
+      injectEnhancedStyles();
+      buildHomeContainer();
+      buildBottomNav();
+      buildSheet();
       observeStudyArea();
-      scheduleRefresh();
-    }, 220);
+      observeExternalTabChanges();
+      bindGlobalEvents();
+
+      const prefs = getPrefs();
+      heatmapOpen = prefs.heatmapOpen;
+      noteOpen = prefs.noteOpen;
+
+      // Aplica sincronia inicial do tema e metadados
+      syncThemeSwatches();
+      updateMoreBadge();
+      syncActivityFromState(readAppState());
+
+      // Se não houver hash específico, inicia em "Hoje"
+      if (!handleHashNavigation()) {
+        goToTab('hoje', true);
+      }
+
+      // Re-sincroniza após scripts posteriores (extras-v23, estudos-aparte, modulos-pro)
+      window.setTimeout(() => {
+        observeStudyArea();
+        scheduleRefresh();
+      }, 220);
+    } catch (err) {
+      console.error('[hoje-nav] Falha ao inicializar:', err);
+      // Mantém a navegação antiga disponível caso qualquer etapa da inicialização falhe.
+      $('#nav-dock')?.classList.remove('hn-hidden-legacy');
+    }
   }
 
   // API pública para integração com outros módulos da Arena do Altar
