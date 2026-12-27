@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar — Tutorial Interativo v3 (Completo • Visual Premium)
+ * Arena do Altar — Tutorial Interativo v4 (Swipe + Sons Web Audio)
  * Personagem: João 2D (moreno, cabelo liso) • 100% Offline
  *
  * Novidades da v3:
@@ -22,7 +22,8 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'arena_do_altar_tutorial_v3';
+  const STORAGE_KEY = 'arena_do_altar_tutorial_v4';
+  const SOUND_KEY = 'arena_do_altar_tutorial_sound';
 
   // João 2D — Moreno com cabelo liso (SVG inline 100% offline)
   function joaoSvg(mood) {
@@ -310,6 +311,76 @@
   let currentTargetEl = null;
   let repositionTimer = null;
 
+
+  /* Feedback sonoro sutil via Web Audio API (100% offline) */
+  let audioCtx = null;
+
+  function isSoundOn() {
+    try {
+      const saved = localStorage.getItem(SOUND_KEY);
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+      return true; // ligado por padrão, usuário pode desligar no botão 🔊
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function setSoundOn(val) {
+    try { localStorage.setItem(SOUND_KEY, val ? '1' : '0'); } catch (_) { /* noop */ }
+  }
+
+  function getAudioCtx() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', gainPeak = 0.045, delay = 0) {
+    if (!isSoundOn()) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) { /* noop */ }
+  }
+
+  function playSfx(kind) {
+    if (kind === 'next') {
+      playTone(520, 0.075, 'triangle', 0.04);
+      playTone(680, 0.09, 'sine', 0.03, 0.045);
+    } else if (kind === 'prev') {
+      playTone(460, 0.07, 'triangle', 0.035);
+      playTone(360, 0.08, 'sine', 0.025, 0.04);
+    } else if (kind === 'peek') {
+      playTone(420, 0.06, 'sine', 0.03);
+    } else if (kind === 'done') {
+      playTone(523.25, 0.11, 'triangle', 0.045, 0);
+      playTone(659.25, 0.12, 'triangle', 0.045, 0.08);
+      playTone(783.99, 0.22, 'sine', 0.05, 0.16);
+    } else if (kind === 'toggleOn') {
+      playTone(580, 0.07, 'sine', 0.04);
+      playTone(820, 0.09, 'sine', 0.035, 0.05);
+    }
+  }
+
   function isDone() {
     try { return localStorage.getItem(STORAGE_KEY) === '1'; } catch (_) { return false; }
   }
@@ -590,6 +661,19 @@
         background: rgba(20, 184, 166, 0.78);
       }
 
+      .jt3-card.swiping {
+        transition: none !important;
+      }
+      .jt3-mini-btn.sound-off {
+        opacity: 0.58;
+      }
+      .jt3-swipe-hint {
+        text-align: center;
+        font-size: 0.68rem;
+        opacity: 0.62;
+        margin: -3px 0 6px;
+        user-select: none;
+      }
       .jt3-footer {
         display: flex;
         align-items: center;
@@ -680,6 +764,7 @@
             <h3 class="jt3-title" id="jt3Title"></h3>
           </div>
           <div class="jt3-header-actions">
+            <button type="button" class="jt3-mini-btn" id="jt3BtnSound" title="Ligar/desligar sons do tutorial" aria-label="Alternar sons do tutorial">🔊</button>
             <button type="button" class="jt3-mini-btn" id="jt3BtnPeek" title="Esconder card para rolar e explorar a tela">👁 Espiar</button>
             <button type="button" class="jt3-mini-btn" id="jt3BtnClose" aria-label="Fechar tutorial">✕</button>
           </div>
@@ -687,6 +772,7 @@
         <p class="jt3-text" id="jt3Text"></p>
         <div class="jt3-tags" id="jt3Tags"></div>
         <div class="jt3-tip" id="jt3Tip"></div>
+        <div class="jt3-swipe-hint">↔ Deslize o card para navegar</div>
         <div class="jt3-dots" id="jt3Dots" aria-label="Passos do tutorial"></div>
         <div class="jt3-footer">
           <button type="button" class="jt3-skip" id="jt3BtnSkip">Pular</button>
@@ -716,22 +802,93 @@
       }
     });
 
+    const soundBtn = layer.querySelector('#jt3BtnSound');
+    const syncSoundBtn = () => {
+      const on = isSoundOn();
+      soundBtn.textContent = on ? '🔊' : '🔇';
+      soundBtn.classList.toggle('sound-off', !on);
+      soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    syncSoundBtn();
+    soundBtn.addEventListener('click', () => {
+      const next = !isSoundOn();
+      setSoundOn(next);
+      syncSoundBtn();
+      if (next) playSfx('toggleOn');
+    });
+
+    // Suporte a Swipe (deslizar o card para a esquerda/direita no celular)
+    const cardEl = layer.querySelector('#jt3Card');
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchDeltaX = 0;
+    let isSwiping = false;
+
+    cardEl.addEventListener('touchstart', (e) => {
+      if (!isOpen || isPeeking || e.touches.length !== 1) return;
+      if (e.target.closest('button')) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchDeltaX = 0;
+      isSwiping = true;
+      cardEl.classList.add('swiping');
+    }, { passive: true });
+
+    cardEl.addEventListener('touchmove', (e) => {
+      if (!isSwiping || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) {
+        return;
+      }
+      touchDeltaX = dx;
+      const clamped = Math.max(-110, Math.min(110, dx));
+      cardEl.style.transform = `translateX(calc(-50% + ${clamped}px))`;
+    }, { passive: true });
+
+    const endSwipe = () => {
+      if (!isSwiping) return;
+      isSwiping = false;
+      cardEl.classList.remove('swiping');
+      cardEl.style.transform = '';
+      if (touchDeltaX <= -55) {
+        if (currentStep < STEPS.length - 1) {
+          currentStep += 1;
+          playSfx('next');
+          renderStep();
+        } else {
+          playSfx('done');
+          closeAndFinish();
+        }
+      } else if (touchDeltaX >= 55 && currentStep > 0) {
+        currentStep -= 1;
+        playSfx('prev');
+        renderStep();
+      }
+      touchDeltaX = 0;
+    };
+    cardEl.addEventListener('touchend', endSwipe, { passive: true });
+    cardEl.addEventListener('touchcancel', endSwipe, { passive: true });
+
     layer.querySelector('#jt3BtnClose').addEventListener('click', closeAndFinish);
     layer.querySelector('#jt3BtnSkip').addEventListener('click', closeAndFinish);
-    layer.querySelector('#jt3BtnPeek').addEventListener('click', () => setPeeking(true));
-    layer.querySelector('#jt3PeekPill').addEventListener('click', () => setPeeking(false));
+    layer.querySelector('#jt3BtnPeek').addEventListener('click', () => { playSfx('peek'); setPeeking(true); });
+    layer.querySelector('#jt3PeekPill').addEventListener('click', () => { playSfx('next'); setPeeking(false); });
 
     layer.querySelector('#jt3BtnPrev').addEventListener('click', () => {
       if (currentStep > 0) {
         currentStep -= 1;
+        playSfx('prev');
         renderStep();
       }
     });
     layer.querySelector('#jt3BtnNext').addEventListener('click', () => {
       if (currentStep < STEPS.length - 1) {
         currentStep += 1;
+        playSfx('next');
         renderStep();
       } else {
+        playSfx('done');
         closeAndFinish();
       }
     });
@@ -967,6 +1124,7 @@
     reset: () => {
       try {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('arena_do_altar_tutorial_v3');
         localStorage.removeItem('arena_do_altar_tutorial_v2');
         localStorage.removeItem('arena_do_altar_tutorial_v1');
       } catch (_) { /* noop */ }
