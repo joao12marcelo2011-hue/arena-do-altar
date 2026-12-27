@@ -122,6 +122,50 @@
       tip: 'Em Malaquias 3:8, o profeta denuncia o roubo tanto nos dízimos quanto nas ofertas.',
       quizQ: 'Em Malaquias 3, qual termo representa especificamente a décima parte devida na casa do tesouro?',
       quizAns: 'A'
+    },
+    {
+      id: 'cf_mal_nome',
+      tag: 'Etimologia (L03)',
+      aTitle: 'Malakhyah',
+      aDesc: 'Forma longa com o nome divino (Yah): significa “Mensageiro de Jeová / do Senhor”.',
+      bTitle: 'Maleachy',
+      bDesc: 'Forma curta usada no título do livro (Ml 1.1): significa “Meu mensageiro”.',
+      tip: 'Na banca: “Meu mensageiro” = Maleachy; “Mensageiro de Jeová” = Malakhyah.',
+      quizQ: 'Qual termo hebraico significa especificamente “Meu mensageiro”?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_num_lv',
+      tag: 'Números de Levítico',
+      aTitle: '56× em Levítico',
+      aDesc: 'Frequência da expressão “Disse o Senhor a Moisés” (ou equivalente), reforçando a autoridade divina.',
+      bTitle: '73× em Levítico',
+      bDesc: 'Frequência da palavra “santo” / santidade no livro, tema central de Levítico.',
+      tip: 'Não troque: 56× é a fala direta de Deus a Moisés; 73× é a palavra “santo”.',
+      quizQ: 'Qual número corresponde às ocorrências da palavra “santo” em Levítico?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_ml_prom',
+      tag: 'Malaquias 3 (L03)',
+      aTitle: 'Ml 3.10 — Multiplicação',
+      aDesc: '“Abrir as janelas do céu” e derramar bênção sem medida.',
+      bTitle: 'Ml 3.11 — Proteção',
+      bDesc: '“Repreender o devorador” para não consumir o fruto da terra.',
+      tip: 'Sequência da lição: 3.10 = Multiplicação; 3.11 = Proteção; 3.12 = Prosperidade material (“terra deleitosa”).',
+      quizQ: 'Em qual versículo está a promessa de proteção contra o “devorador”?',
+      quizAns: 'B'
+    },
+    {
+      id: 'cf_aut_lv',
+      tag: 'Autores Citados (L01)',
+      aTitle: 'Champlin (2001)',
+      aDesc: 'Define a carta aos Hebreus como o “comentário de Levítico” no Novo Testamento.',
+      bTitle: 'Elissen (1993, p. 41)',
+      bDesc: 'Compara Levítico 19 ao “Sermão do Monte” do Antigo Testamento.',
+      tip: 'Champlin → Hebreus / comentário; Elissen → Lv 19 / Sermão do Monte.',
+      quizQ: 'Qual autor citado na apostila chama Levítico 19 de “Sermão do Monte” do AT?',
+      quizAns: 'B'
     }
   ];
 
@@ -1338,6 +1382,14 @@
     return /\b(exceto|incorret|nao e|nao faz|nao era|nao foi|pegadinha|cuidado|atencao|alerta|falso|errad|apenas|somente|nunca|jamais|ao contrario|diferente de|inverte|confund|divergen|gralha)\b/.test(text);
   }
 
+  function formatQuestionWithNegHighlight(text) {
+    const safe = U.escapeHtml(String(text || ''));
+    return safe.replace(
+      /\b(INCORRET[AO]S?|EXCETO|FALS[AO]S?|ERRAD[AO]S?|N[ÃA]O\s+(?:[ÉE]|CORRESPONDE|FAZ|EST[ÁA]|PERTENCE|ERA|FOI))\b/gi,
+      '<mark style="background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad-border);border-radius:4px;padding:0 4px;font-weight:800;">$1</mark>'
+    );
+  }
+
   // ==================== FAVORITAS / DÚVIDAS ====================
   function isFavorite(qid) {
     return typeof S.isFavorite === 'function'
@@ -2371,7 +2423,7 @@
       U.$('#btnFavToggle', meta)?.addEventListener('click', () => toggleFavorite(q.id));
     }
     if (prog) prog.textContent = `${mcIdx + 1} / ${mcQueue.length}`;
-    if (qEl) qEl.textContent = q.q;
+    if (qEl) qEl.innerHTML = formatQuestionWithNegHighlight(q.q);
     if (msHint) msHint.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
     if (btnMS) btnMS.classList.toggle('hidden', q.type !== 'MS' || Boolean(ansState));
 
@@ -2845,10 +2897,7 @@
     document.body.appendChild(modal);
 
     const close = () => {
-      if (typeof duelTimerId !== 'undefined' && duelTimerId) {
-        clearInterval(duelTimerId);
-        duelTimerId = null;
-      }
+      stopDuelTimer();
       duelActive = false;
       modal.classList.add('hidden');
     };
@@ -3111,7 +3160,7 @@
     if (U.$('#duelScoreChip')) U.$('#duelScoreChip').textContent = `${duelScore} pts`;
     if (U.$('#duelComboChip')) U.$('#duelComboChip').textContent = `Combo: x${duelCombo}`;
     updateDuelTimerBar();
-    if (U.$('#duelQuestion')) U.$('#duelQuestion').textContent = q.q;
+    if (U.$('#duelQuestion')) U.$('#duelQuestion').innerHTML = formatQuestionWithNegHighlight(q.q);
 
     const fb = U.$('#duelMiniFb');
     if (fb) { fb.classList.add('hidden'); fb.classList.remove('is-ok', 'is-bad'); fb.textContent = ''; }
@@ -3682,7 +3731,7 @@
       U.$('#examTimer').textContent = U.formatTime(exam.paceTargetSec === 0 ? (exam.elapsedSec || 0) : Math.max(0, exam.remainSec));
     }
     updateExamPaceChip();
-    if (U.$('#examQText')) U.$('#examQText').textContent = `${exam.cur + 1}. ${q.q}`;
+    if (U.$('#examQText')) U.$('#examQText').innerHTML = `${exam.cur + 1}. ${formatQuestionWithNegHighlight(q.q)}`;
     U.$('#examMsHint')?.classList.toggle('hidden', q.type !== 'MS');
     const flagBtn = U.$('#btnExamFlag');
     if (flagBtn) flagBtn.textContent = exam.flags.includes(q.id) ? '★ Marcada' : 'Marcar p/ revisar';
@@ -4043,7 +4092,8 @@
     }
     listEl.innerHTML = errIds.map((id) => {
       const q = D.QUESTIONS.find((x) => String(x.id) === String(id));
-      const err = state.errors[id];
+      if (!q) return '';
+      const err = state.errors[id] || { note: '' };
       const fav = isFavorite(id);
       return `
         <div class="gabarito-item bad">
