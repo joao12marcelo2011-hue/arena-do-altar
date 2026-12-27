@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.1.0 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.2.0 — Hoje Editorial Pro + Motor Adaptativo
    Arquivo: ./js/hoje-nav.js (100% offline-first, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.1.0';
+  const VERSION = '3.2.0';
   const BASE_DOC_TITLE = 'Arena do Altar';
   const TAB_TITLES = {
     hoje: 'Hoje',
@@ -274,6 +274,18 @@
     missed: [],
     startedAt: 0
   };
+
+  // Estado do Cronômetro de Sessão (Pomodoro curto)
+  const pomoState = {
+    open: false,
+    running: false,
+    minutes: 15,
+    remainingSec: 15 * 60,
+    interval: null
+  };
+  let pomoPill = null;
+  let exitFocusBtn = null;
+  let readingFocusActive = false;
 
   // Estado do Command Palette
   const cmdState = {
@@ -715,7 +727,52 @@
           box-shadow: var(--shadow-sm); cursor: pointer;
         }
         .hn-v3-modal-top-btn.hidden { display: none; }
+        .hn-v3-last-session {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          flex-wrap: wrap;
+        }
+        .hn-v3-last-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .hn-v3-last-meta strong { font-size: 0.92rem; color: var(--text); }
+        .hn-v3-last-meta span { font-size: 0.75rem; color: var(--muted); }
+        .hn-v3-pomo-pill {
+          position: fixed; left: 12px; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+          z-index: 84; display: inline-flex; align-items: center; gap: 7px;
+          padding: 7px 10px; border-radius: var(--radius-pill);
+          background: var(--surface); border: 1px solid var(--border-gold);
+          box-shadow: var(--shadow-md); color: var(--text);
+          font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums;
+        }
+        .hn-v3-pomo-pill.hidden { display: none; }
+        .hn-v3-pomo-pill button {
+          background: var(--surface-2); border: 1px solid var(--border-strong);
+          color: var(--text); border-radius: 999px; min-width: 26px; height: 26px;
+          padding: 0 7px; font-size: 0.72rem; font-weight: 800; cursor: pointer;
+        }
+        .hn-v3-pomo-pill button:hover { border-color: var(--border-gold); color: var(--gold-bright); }
+        .hn-v3-pomo-time { color: var(--gold-bright); min-width: 42px; text-align: center; }
+        .hn-v3-exit-focus {
+          position: fixed; top: 12px; right: 12px; z-index: 98;
+          display: none; align-items: center; gap: 6px;
+          padding: 7px 12px; border-radius: var(--radius-pill);
+          background: var(--surface); border: 1px solid var(--border-gold);
+          color: var(--gold-bright); font-size: 0.76rem; font-weight: 800;
+          box-shadow: var(--shadow-md); cursor: pointer;
+        }
+        body.hn-reading-focus .hn-v3-exit-focus { display: inline-flex; }
+        body.hn-reading-focus #hnBottomNav,
+        body.hn-reading-focus #hnAtlasHeader,
+        body.hn-reading-focus #retornoPadraoWrap,
+        body.hn-reading-focus #tab-estudo .subrail { display: none !important; }
+        body.hn-reading-focus #main-content {
+          max-width: 720px; margin: 0 auto; padding-top: 48px !important; padding-bottom: 48px !important;
+        }
+        body.hn-reading-focus #tab-estudo .readable,
+        body.hn-reading-focus #tab-estudo p,
+        body.hn-reading-focus #tab-estudo li {
+          font-size: 1.03em; line-height: 1.72 !important; letter-spacing: 0.01em;
+        }
         @media print {
+          .hn-v3-pomo-pill, .hn-v3-exit-focus { display: none !important; }
           #hnBlitzBackdrop, #hnCmdBackdrop { display: none !important; }
         }
       `;
@@ -1395,6 +1452,146 @@
     ];
   }
 
+  /* ==================== POMODORO CURTO & MODO FOCO ==================== */
+  function ensurePomoPill() {
+    if (pomoPill && pomoPill.isConnected) return pomoPill;
+    pomoPill = document.createElement('div');
+    pomoPill.id = 'hnFocusPill';
+    pomoPill.className = 'hn-v3-pomo-pill hidden';
+    pomoPill.setAttribute('role', 'region');
+    pomoPill.setAttribute('aria-label', 'Cronômetro de sessão');
+    pomoPill.innerHTML = `
+      <span class="hn-v3-pomo-time" id="hnPomoTime">15:00</span>
+      <button type="button" id="hnPomoToggle" aria-label="Iniciar ou pausar">▶</button>
+      <button type="button" id="hnPomoMode" title="Alternar 15m / 25m">15m</button>
+      <button type="button" id="hnPomoReset" title="Reiniciar" aria-label="Reiniciar">↺</button>
+      <button type="button" id="hnPomoClose" title="Fechar cronômetro" aria-label="Fechar">×</button>
+    `;
+    document.body.appendChild(pomoPill);
+
+    pomoPill.addEventListener('click', (ev) => {
+      if (ev.target.closest('#hnPomoToggle')) togglePomodoroRun();
+      else if (ev.target.closest('#hnPomoMode')) switchPomodoroDuration();
+      else if (ev.target.closest('#hnPomoReset')) resetPomodoro();
+      else if (ev.target.closest('#hnPomoClose')) closePomodoro();
+    });
+    return pomoPill;
+  }
+
+  function renderPomoPill() {
+    const el = ensurePomoPill();
+    el.classList.toggle('hidden', !pomoState.open);
+    const t = $('#hnPomoTime', el);
+    const tog = $('#hnPomoToggle', el);
+    const mode = $('#hnPomoMode', el);
+    if (t) t.textContent = formatDuration(pomoState.remainingSec);
+    if (tog) tog.textContent = pomoState.running ? '⏸' : '▶';
+    if (mode) mode.textContent = `${pomoState.minutes}m`;
+  }
+
+  function stopPomodoroInterval() {
+    if (pomoState.interval) {
+      window.clearInterval(pomoState.interval);
+      pomoState.interval = null;
+    }
+    pomoState.running = false;
+  }
+
+  function openPomodoro(minutes) {
+    if (minutes === 15 || minutes === 25) {
+      stopPomodoroInterval();
+      pomoState.minutes = minutes;
+      pomoState.remainingSec = minutes * 60;
+    }
+    pomoState.open = true;
+    renderPomoPill();
+  }
+
+  function closePomodoro() {
+    stopPomodoroInterval();
+    pomoState.open = false;
+    renderPomoPill();
+  }
+
+  function switchPomodoroDuration() {
+    stopPomodoroInterval();
+    pomoState.minutes = pomoState.minutes === 15 ? 25 : 15;
+    pomoState.remainingSec = pomoState.minutes * 60;
+    renderPomoPill();
+    showToast(`Cronômetro ajustado para ${pomoState.minutes} min.`);
+  }
+
+  function resetPomodoro() {
+    stopPomodoroInterval();
+    pomoState.remainingSec = pomoState.minutes * 60;
+    renderPomoPill();
+  }
+
+  function togglePomodoroRun() {
+    if (pomoState.running) {
+      stopPomodoroInterval();
+      renderPomoPill();
+      return;
+    }
+    if (pomoState.remainingSec <= 0) pomoState.remainingSec = pomoState.minutes * 60;
+    pomoState.running = true;
+    pomoState.open = true;
+    renderPomoPill();
+    pomoState.interval = window.setInterval(() => {
+      if (!pomoState.running) return;
+      pomoState.remainingSec = Math.max(0, pomoState.remainingSec - 1);
+      renderPomoPill();
+      if (pomoState.remainingSec === 0) {
+        stopPomodoroInterval();
+        playTone('finish');
+        vibrate([40, 60, 40]);
+        logSession({
+          kind: `pomodoro-${pomoState.minutes}m`,
+          score: pomoState.minutes,
+          hits: 1,
+          total: 1,
+          maxCombo: 0,
+          sec: pomoState.minutes * 60
+        });
+        showToast(`Sessão de ${pomoState.minutes} min concluída! Bom trabalho!`, 3500);
+        scheduleRefresh();
+      }
+    }, 1000);
+  }
+
+  function ensureExitFocusBtn() {
+    if (exitFocusBtn && exitFocusBtn.isConnected) return exitFocusBtn;
+    exitFocusBtn = document.createElement('button');
+    exitFocusBtn.id = 'hnExitFocusBtn';
+    exitFocusBtn.type = 'button';
+    exitFocusBtn.className = 'hn-v3-exit-focus';
+    exitFocusBtn.textContent = 'Sair do Foco ×';
+    exitFocusBtn.setAttribute('aria-label', 'Sair do modo foco de leitura');
+    exitFocusBtn.addEventListener('click', () => setReadingFocus(false));
+    document.body.appendChild(exitFocusBtn);
+    return exitFocusBtn;
+  }
+
+  function setReadingFocus(active) {
+    ensureExitFocusBtn();
+    readingFocusActive = Boolean(active);
+    document.body.classList.toggle('hn-reading-focus', readingFocusActive);
+    showToast(readingFocusActive ? 'Modo foco ativado.' : 'Modo foco desativado.', 1600);
+  }
+
+  function toggleReadingFocus() {
+    setReadingFocus(!readingFocusActive);
+  }
+
+  function formatSessionKind(kind) {
+    const k = String(kind || '').toLowerCase();
+    if (k === 'blitz-sprint') return 'Duelo Sprint 30s';
+    if (k === 'blitz-classic') return 'Duelo Clássico 60s';
+    if (k === 'blitz-survival') return 'Duelo Arena 90s';
+    if (k.startsWith('pomodoro-')) return `Pomodoro ${k.replace('pomodoro-', '')}`;
+    return 'Sessão de treino';
+  }
+
   /* ==================== TEMAS & TIPOGRAFIA UNIFICADOS ==================== */
   function getCurrentTheme() {
     const t = document.documentElement.getAttribute('data-theme')
@@ -1498,6 +1695,10 @@
         renderHome();
       } else if (act === 'search') {
         openCommandPalette();
+      } else if (act === 'focus') {
+        toggleReadingFocus();
+      } else if (act === 'pomo') {
+        openPomodoro();
       }
     });
     return atlasHeader;
@@ -1526,6 +1727,8 @@
       <div class="hn-atlas-head-actions">
         ${meta ? `<span class="${chipClass}">${esc(meta.text)}</span>` : ''}
         <button type="button" class="hn-v3-pin-btn ${isPinned ? 'is-pinned' : ''}" data-atlas-act="pin" aria-pressed="${isPinned ? 'true' : 'false'}" title="${isPinned ? 'Remover da aba Hoje' : 'Fixar na aba Hoje'}" aria-label="Fixar módulo na aba Hoje">${ICONS.pin}</button>
+        <button type="button" class="btn btn-sm" data-atlas-act="pomo" title="Cronômetro de sessão (15/25 min)" aria-label="Cronômetro de sessão">${ICONS.timer}</button>
+        <button type="button" class="btn btn-sm" data-atlas-act="focus" title="Modo foco de leitura" aria-label="Modo foco de leitura">Foco</button>
         <button type="button" class="btn btn-sm" data-atlas-act="search" title="Busca rápida (Ctrl+K)" aria-label="Busca rápida">${ICONS.search}</button>
         <button type="button" class="btn btn-sm btn-primary" data-atlas-act="menu">Módulos</button>
       </div>
@@ -1710,6 +1913,7 @@
       else if (act === 'prova') goToTab('prova');
       else if (act === 'plano') goToTab('plano');
       else if (act === 'blitz') openPreferredDuel(btn.dataset.mode || 'classic');
+      else if (act === 'pomo') openPomodoro(Number(btn.dataset.min) || 15);
       else if (act === 'study-menu') openSheet('study');
       else if (act === 'atlas') openAtlasModule(btn.dataset.atlas || 'licoes');
       else if (act === 'backup') {
@@ -1939,6 +2143,37 @@
       </section>
     `;
 
+    const lastSession = getSessionLogs()[0] || null;
+    const lastSessionHtml = lastSession ? `
+      <section class="hn-v3-card" aria-label="Última sessão">
+        <div class="hn-v3-last-session">
+          <div class="hn-v3-last-meta">
+            <span class="hn-v3-card-kicker">Última sessão</span>
+            <strong>${esc(formatSessionKind(lastSession.kind))}</strong>
+            <span>${esc(formatShortBrDate(new Date(lastSession.ts)))} • ${formatDuration(lastSession.sec)}${String(lastSession.kind || '').startsWith('pomodoro-') ? ' • Concluída ✓' : ` • ${lastSession.hits}/${lastSession.total} acertos • ${lastSession.score} pts${lastSession.maxCombo ? ` • combo ${lastSession.maxCombo}×` : ''}`}</span>
+          </div>
+          <div class="hn-v3-row">
+            <button type="button" class="btn btn-sm" data-hn-action="pomo" data-min="15">15m</button>
+            <button type="button" class="btn btn-sm btn-primary" data-hn-action="blitz" data-mode="classic">Novo duelo</button>
+          </div>
+        </div>
+      </section>
+    ` : `
+      <section class="hn-v3-card" aria-label="Sessão com foco">
+        <div class="hn-v3-last-session">
+          <div class="hn-v3-last-meta">
+            <span class="hn-v3-card-kicker">Cronômetro de estudo</span>
+            <strong>Foque sem sair da tela</strong>
+            <span>Escolha 15 ou 25 minutos com aviso sonoro ao finalizar.</span>
+          </div>
+          <div class="hn-v3-row">
+            <button type="button" class="btn btn-sm" data-hn-action="pomo" data-min="15">15 min</button>
+            <button type="button" class="btn btn-sm btn-primary" data-hn-action="pomo" data-min="25">25 min</button>
+          </div>
+        </div>
+      </section>
+    `;
+
     const nextXpMissingPct = Math.max(0, 100 - c.xp.pctToNext);
     const nextXpLabel = c.xp.xpRemaining !== null
       ? `Faltam ${c.xp.xpRemaining} XP p/ nív. ${c.xp.level + 1}`
@@ -2075,6 +2310,8 @@
           <div class="hn-mini-track hn-readiness-track"><div class="hn-mini-fill ${c.avgReadiness >= 80 ? 'is-done' : ''}" style="width:${c.avgReadiness}%;"></div></div>
           <div class="hn-lessons">${lessonsHtml}</div>
         </section>
+
+        ${lastSessionHtml}
 
         ${badgesHtml}
 
@@ -2290,6 +2527,8 @@
       else if (act === 'short') setQuizMode('short');
       else if (act === 'share') ($('#btnShareApp') || $('#btnShareApp2'))?.click();
       else if (act === 'account') $('#btnAccount')?.click();
+      else if (act === 'pomo') openPomodoro(Number(arg) || 15);
+      else if (act === 'focus') toggleReadingFocus();
     });
 
     let startY = 0;
@@ -2376,6 +2615,8 @@
       const needsBackup = buildCoachSummary(state).needsBackup;
       const entries = [
         { act: 'quick-session', arg: '', icon: 'timer', tone: 'is-teal', title: 'Sessão Rápida (5 min)', sub: 'Sessão integrada: questões + flashcards' },
+        { act: 'pomo', arg: '15', icon: 'clock', tone: '', title: 'Cronômetro (15 / 25 min)', sub: 'Pomodoro curto com pausa e aviso sonoro' },
+        { act: 'focus', arg: '', icon: 'book', tone: 'is-teal', title: 'Modo Foco de Leitura', sub: 'Esconde barras extras para telas pequenas' },
         { act: 'favorites', arg: '', icon: 'star', tone: '', title: 'Favoritas / Dúvidas', sub: `${getFavoritesCount(state)} questões salvas` },
         { act: 'tab', arg: 'erros', icon: 'alert', tone: 'is-bad', title: 'Desempenho & Erros', sub: `${errs} ${errs === 1 ? 'erro ativo' : 'erros ativos'} no caderno` },
         { act: 'tab', arg: 'jogo', icon: 'game', tone: 'is-teal', title: 'Jogos de Fixação', sub: 'Associação de pares e cronologia' },
@@ -2973,6 +3214,9 @@
       { title: 'Modo Véspera', sub: 'Revisão intensiva de reta final', tag: 'Módulo', run: () => { window.location.href = './modulos/vespera/index.html'; } },
       { title: 'Caderno de Erros', sub: 'Revisar questões erradas ativas', tag: 'Aba', run: () => goToTab('erros') },
       { title: 'Plano, Backup & Diagnóstico', sub: 'Preferências e exportação JSON', tag: 'Aba', run: () => goToTab('plano') },
+      { title: 'Cronômetro Pomodoro 15 min', sub: 'Abrir cronômetro curto com pausa e alerta sonoro', tag: 'Foco', run: () => openPomodoro(15) },
+      { title: 'Cronômetro Pomodoro 25 min', sub: 'Abrir cronômetro padrão com pausa e alerta sonoro', tag: 'Foco', run: () => openPomodoro(25) },
+      { title: 'Alternar Modo Foco de Leitura', sub: 'Esconder barras e cabeçalhos extras nas lições', tag: 'Foco', run: () => toggleReadingFocus() },
       { title: 'Imprimir Cola de Revisão (PDF)', sub: 'Resumo pronto para impressão', tag: 'Ação', run: () => $('#btnPrintCheatSheet')?.click() }
     ];
 
@@ -3227,6 +3471,7 @@
 
   function destroyTimer() {
     stopBlitzTimer();
+    stopPomodoroInterval();
     if (quizSyncTimer) {
       window.clearInterval(quizSyncTimer);
       quizSyncTimer = null;
@@ -3304,6 +3549,10 @@
     },
     getStats: () => buildCoachSummary(readAppState()),
     getPins,
+    openPomodoro,
+    closePomodoro,
+    toggleReadingFocus,
+    setReadingFocus,
     getSessions: getSessionLogs,
     destroyTimer
   };
