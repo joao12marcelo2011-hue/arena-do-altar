@@ -1,23 +1,12 @@
 /* =====================================================================
- * Arena do Altar — Tutorial Interativo v4 (Swipe + Sons Web Audio)
+ * Arena do Altar — Tutorial Interativo v4.1 (Swipe + Sons Web Audio)
  * Personagem: João 2D (moreno, cabelo liso) • 100% Offline
  *
- * Novidades da v3:
- *   - 12 passos completos cobrindo TODO o aplicativo (incluindo topo,
- *     pesquisa, 9 módulos de estudo, Diagrama do Tabernáculo, Quiz,
- *     Jogos, Simulado + Modo Prova Real, Desempenho/Erros, Plano e Backup)
- *   - Escudo anti-clique acidental fora do modo "Espiar" (não abre o
- *     teclado nem baixa .JSON sem querer durante o tour)
- *   - Rolagem inteligente: topo no passo 1 e "start" com respiro em
- *     seções altas (como Estudo, Desempenho & Erros e Plano)
- *   - Card mais bonito: borda dourada refinada, tags/chips de destaque,
- *     dica visual estilizada, barra de progresso em gradiente e suporte
- *     aos 4 temas (Safira, Pergaminho, Esmeralda e Ônix OLED)
- *   - Botão "👁 Espiar" para explorar/rolar livremente quando quiser
- *
- * Como instalar:
- *   Substitua o arquivo js/tutorial.js por este conteúdo.
- *   No sw.js, atualize SW_VERSION para forçar o cache offline (ex.: v3.2.3).
+ * Correções v4.1:
+ *   - Sons Web Audio adicionados também nas bolinhas (.jt3-dot) e teclado (←/→)
+ *   - Limpeza de transform residual do swipe ao fechar/finalizar
+ *   - Garantia extra de reposicionamento do spotlight ao trocar de aba
+ *   - Emojis UTF-8 limpos e restaurados
  * ===================================================================== */
 (function () {
   'use strict';
@@ -27,7 +16,6 @@
 
   // João 2D — Moreno com cabelo liso (SVG inline 100% offline)
   function joaoSvg(mood) {
-    // Expressões: 'wave' | 'smile' | 'focus' | 'trophy' | 'point' | 'celebrate'
     const mouth =
       mood === 'trophy' || mood === 'celebrate'
         ? '<path d="M50.5 67 Q60 77.5 69.5 67 Z" fill="#6b2b1a"/><path d="M53.5 68.6 Q60 72.2 66.5 68.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>'
@@ -84,76 +72,53 @@
         </defs>
         <circle cx="60" cy="60" r="55" fill="url(#joaoBgV3)" stroke="var(--gold, #eab308)" stroke-width="2.6"/>
 
-        <!-- Corpo / Camisa -->
         <path d="M27 109 Q32 82 60 82 Q88 82 93 109 Z" fill="#1e3a5f"/>
         <path d="M51 82 L60 95 L69 82 Z" fill="#f8fafc"/>
         <path d="M51 82 L60 95 L69 82" fill="none" stroke="#eab308" stroke-width="1.3" stroke-opacity="0.8"/>
 
-        <!-- Bíblia / Caderno na mão esquerda -->
         <rect x="19" y="85" width="23" height="17" rx="3" fill="#92400e" stroke="#451a03" stroke-width="1.4" transform="rotate(-10 30 93)"/>
         <rect x="22" y="88" width="17" height="11" rx="1.5" fill="#fef3c7" transform="rotate(-10 30 93)"/>
         <line x1="30.5" y1="87" x2="30.5" y2="100" stroke="#92400e" stroke-width="1.2" transform="rotate(-10 30 93)"/>
 
-        <!-- Braço direito -->
         ${arm}
 
-        <!-- Pescoço (moreno com sombra) -->
         <rect x="53" y="74" width="14" height="12" rx="4" fill="#a86d42"/>
         <ellipse cx="60" cy="76" rx="10" ry="4" fill="#8f5932" opacity="0.55"/>
 
-        <!-- Orelhas -->
         <circle cx="37" cy="57.5" r="5.5" fill="#b87b4e"/>
         <circle cx="37.5" cy="57.5" r="2.6" fill="#965e39" opacity="0.45"/>
         <circle cx="83" cy="57.5" r="5.5" fill="#b87b4e"/>
         <circle cx="82.5" cy="57.5" r="2.6" fill="#965e39" opacity="0.45"/>
 
-        <!-- Rosto (moreno com brilho suave) -->
         <ellipse cx="60" cy="55.5" rx="22" ry="24.5" fill="#c48758"/>
         <ellipse cx="53" cy="50" rx="6" ry="8" fill="#d99d6e" opacity="0.22"/>
 
-        <!-- Cabelo LISO escuro -->
-        <path d="M37.5 52
-                 L38 40
-                 Q40 24.5 60 24
-                 Q80 24.5 82 40
-                 L82.5 52
-                 Q80 43.5 76.5 40
-                 L68 41.5
-                 L56 39
-                 L45 43.5
-                 Q40.5 46 37.5 52 Z"
-              fill="#171210"/>
+        <path d="M37.5 52 L38 40 Q40 24.5 60 24 Q80 24.5 82 40 L82.5 52 Q80 43.5 76.5 40 L68 41.5 L56 39 L45 43.5 Q40.5 46 37.5 52 Z" fill="#171210"/>
         <path d="M40 38 Q56 33 77 38.5 L76 42.5 Q56 37.5 42 44 Z" fill="#1f1815"/>
         <path d="M45 31.5 Q60 27.5 74 32.5" stroke="#4f3e37" stroke-width="1.8" fill="none" stroke-linecap="round"/>
         <path d="M48 36 Q61 32.5 73 36.5" stroke="#3b2f2a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
         <path d="M37.8 47 L39.8 55 L37.6 55 Z" fill="#171210"/>
         <path d="M82.2 47 L80.2 55 L82.4 55 Z" fill="#171210"/>
 
-        <!-- Sobrancelhas -->
         <path d="M45.5 47.5 Q51 44.5 56 47.2" stroke="#171210" stroke-width="2.5" fill="none" stroke-linecap="round"/>
         <path d="M64 47.2 Q69 44.5 74.5 47.5" stroke="#171210" stroke-width="2.5" fill="none" stroke-linecap="round"/>
 
-        <!-- Olhos -->
         <circle cx="51" cy="54.5" r="3" fill="#120d0a"/>
         <circle cx="69" cy="54.5" r="3" fill="#120d0a"/>
         <circle cx="52" cy="53.3" r="1.05" fill="#fff"/>
         <circle cx="70" cy="53.3" r="1.05" fill="#fff"/>
         ${glasses}
 
-        <!-- Bochechas -->
         <ellipse cx="45" cy="62" rx="4.2" ry="2.2" fill="#e11d48" fill-opacity="0.16"/>
         <ellipse cx="75" cy="62" rx="4.2" ry="2.2" fill="#e11d48" fill-opacity="0.16"/>
 
-        <!-- Nariz -->
         <path d="M60 55.5 Q62.2 61.2 58.6 62.6" stroke="#8c5630" stroke-width="1.9" fill="none" stroke-linecap="round"/>
 
-        <!-- Boca -->
         ${mouth}
       </svg>
     `;
   }
 
-  // 12 passos completos e bem explicados cobrindo o app inteiro
   const STEPS = [
     {
       mood: 'wave',
@@ -310,9 +275,6 @@
   let isPeeking = false;
   let currentTargetEl = null;
   let repositionTimer = null;
-
-
-  /* Feedback sonoro sutil via Web Audio API (100% offline) */
   let audioCtx = null;
 
   function isSoundOn() {
@@ -320,7 +282,7 @@
       const saved = localStorage.getItem(SOUND_KEY);
       if (saved === '0') return false;
       if (saved === '1') return true;
-      return true; // ligado por padrão, usuário pode desligar no botão 🔊
+      return true;
     } catch (_) {
       return true;
     }
@@ -394,349 +356,88 @@
     const style = document.createElement('style');
     style.id = 'joaoTourV3Styles';
     style.textContent = `
-      .jt3-layer {
-        position: fixed;
-        inset: 0;
-        z-index: 9998;
-        pointer-events: none;
-      }
+      .jt3-layer { position: fixed; inset: 0; z-index: 9998; pointer-events: none; }
       .jt3-layer.hidden { display: none; }
-
-      /* Escudo invisível para evitar cliques acidentais (ex.: abrir teclado ou baixar .JSON) */
-      .jt3-shield {
-        position: fixed;
-        inset: 0;
-        z-index: 9997;
-        background: transparent;
-        pointer-events: auto;
-        touch-action: manipulation;
-      }
+      .jt3-shield { position: fixed; inset: 0; z-index: 9997; background: transparent; pointer-events: auto; touch-action: manipulation; }
       .jt3-shield.hidden { display: none; }
-
-      /* Spotlight nítido (sem blur) */
       .jt3-spotlight {
-        position: fixed;
-        z-index: 9998;
-        border-radius: 16px;
+        position: fixed; z-index: 9998; border-radius: 16px;
         border: 2.5px solid var(--gold, #eab308);
-        box-shadow:
-          0 0 0 9999px rgba(7, 12, 24, 0.56),
-          0 0 0 5px rgba(234, 179, 8, 0.24),
-          0 0 28px rgba(20, 184, 166, 0.34);
+        box-shadow: 0 0 0 9999px rgba(7, 12, 24, 0.56), 0 0 0 5px rgba(234, 179, 8, 0.24), 0 0 28px rgba(20, 184, 166, 0.34);
         pointer-events: none;
-        transition:
-          top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-          left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-          width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-          height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-          opacity 0.22s ease;
+        transition: top 0.34s cubic-bezier(0.22, 1, 0.36, 1), left 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1), height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
       }
-      .jt3-spotlight.dim-only {
-        top: 50% !important;
-        left: 50% !important;
-        width: 0 !important;
-        height: 0 !important;
-        border-width: 0;
-      }
+      .jt3-spotlight.dim-only { top: 50% !important; left: 50% !important; width: 0 !important; height: 0 !important; border-width: 0; }
       .jt3-spotlight.peeking { opacity: 0; }
-
-      /* Card visualmente refinado */
       .jt3-card {
-        position: fixed;
-        left: 50%;
-        z-index: 10000;
-        width: min(460px, calc(100vw - 20px));
+        position: fixed; left: 50%; z-index: 10000; width: min(460px, calc(100vw - 20px));
         background: linear-gradient(165deg, var(--surface, #0f172a) 0%, rgba(15, 23, 42, 0.96) 100%);
-        color: var(--text, #f8fafc);
-        border: 1.5px solid var(--gold, #eab308);
-        border-radius: 20px;
+        color: var(--text, #f8fafc); border: 1.5px solid var(--gold, #eab308); border-radius: 20px;
         padding: 14px 15px 13px;
-        box-shadow:
-          0 20px 52px rgba(0, 0, 0, 0.48),
-          0 0 0 1px rgba(255, 255, 255, 0.06) inset;
-        pointer-events: auto;
-        transform: translateX(-50%);
-        transition:
-          top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-          bottom 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-          box-shadow 0.2s ease,
-          opacity 0.2s ease;
+        box-shadow: 0 20px 52px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+        pointer-events: auto; transform: translateX(-50%);
+        transition: top 0.3s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
       }
-      .jt3-card.dock-bottom {
-        bottom: max(12px, env(safe-area-inset-bottom, 12px));
-        top: auto;
-      }
-      .jt3-card.dock-top {
-        top: max(12px, env(safe-area-inset-top, 12px));
-        bottom: auto;
-      }
-      @media (max-width: 680px) {
-        .jt3-card.dock-bottom {
-          bottom: calc(68px + env(safe-area-inset-bottom, 8px));
-        }
-      }
+      .jt3-card.dock-bottom { bottom: max(12px, env(safe-area-inset-bottom, 12px)); top: auto; }
+      .jt3-card.dock-top { top: max(12px, env(safe-area-inset-top, 12px)); bottom: auto; }
+      @media (max-width: 680px) { .jt3-card.dock-bottom { bottom: calc(68px + env(safe-area-inset-bottom, 8px)); } }
       .jt3-card.hidden { display: none; }
-      .jt3-card.pulse {
-        animation: jt3PulseCard 0.36s ease;
-      }
+      .jt3-card.pulse { animation: jt3PulseCard 0.36s ease; }
       @keyframes jt3PulseCard {
         0% { transform: translateX(-50%) scale(1); }
         45% { transform: translateX(-50%) scale(1.018); }
         100% { transform: translateX(-50%) scale(1); }
       }
-
-      /* Tema claro (Pergaminho) */
       [data-theme="light"] .jt3-card {
-        background: linear-gradient(165deg, #fffdf8 0%, #f8f1e2 100%);
-        color: #14233f;
-        border-color: #a67c1d;
-        box-shadow:
-          0 16px 40px rgba(20, 35, 63, 0.26),
-          0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+        background: linear-gradient(165deg, #fffdf8 0%, #f8f1e2 100%); color: #14233f; border-color: #a67c1d;
+        box-shadow: 0 16px 40px rgba(20, 35, 63, 0.26), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
       }
       [data-theme="light"] .jt3-text { color: #2b3a55; }
-      [data-theme="light"] .jt3-tip {
-        background: rgba(13, 148, 136, 0.10);
-        border-color: rgba(13, 148, 136, 0.30);
-        color: #134e4a;
-      }
-      [data-theme="light"] .jt3-tag {
-        background: rgba(166, 124, 29, 0.12);
-        border-color: rgba(166, 124, 29, 0.32);
-        color: #7a5208;
-      }
-      [data-theme="light"] .jt3-kicker-badge {
-        background: rgba(166, 124, 29, 0.14);
-        color: #7a5208;
-      }
+      [data-theme="light"] .jt3-tip { background: rgba(13, 148, 136, 0.10); border-color: rgba(13, 148, 136, 0.30); color: #134e4a; }
+      [data-theme="light"] .jt3-tag { background: rgba(166, 124, 29, 0.12); border-color: rgba(166, 124, 29, 0.32); color: #7a5208; }
+      [data-theme="light"] .jt3-kicker-badge { background: rgba(166, 124, 29, 0.14); color: #7a5208; }
       [data-theme="light"] .jt3-skip { color: #52627a; }
-      [data-theme="light"] .jt3-mini-btn {
-        background: #f1e6cf;
-        color: #14233f;
-        border-color: rgba(122, 90, 10, 0.34);
-      }
-
-      /* Tema OLED */
-      [data-theme="oled"] .jt3-card {
-        background: linear-gradient(165deg, #0b0f18 0%, #05070b 100%);
-      }
-
-      /* Barra de progresso */
-      .jt3-prog-track {
-        height: 5px;
-        width: 100%;
-        border-radius: 999px;
-        background: rgba(148, 163, 184, 0.24);
-        overflow: hidden;
-        margin-bottom: 11px;
-      }
-      .jt3-prog-fill {
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #14b8a6 0%, #eab308 100%);
-        transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      .jt3-header {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-        margin-bottom: 9px;
-      }
-      .jt3-avatar {
-        flex-shrink: 0;
-        line-height: 0;
-        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28));
-      }
-      .jt3-title-wrap {
-        flex: 1;
-        min-width: 0;
-      }
-      .jt3-kicker-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 3px;
-        flex-wrap: wrap;
-      }
-      .jt3-kicker-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 2px 7px;
-        border-radius: 999px;
-        font-size: 0.66rem;
-        font-weight: 800;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        background: rgba(234, 179, 8, 0.16);
-        color: var(--gold, #eab308);
-      }
-      .jt3-step-num {
-        font-size: 0.69rem;
-        font-weight: 700;
-        opacity: 0.72;
-      }
-      .jt3-title {
-        margin: 0;
-        font-size: 1.06rem;
-        line-height: 1.22;
-        font-weight: 800;
-      }
-      .jt3-header-actions {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        flex-shrink: 0;
-      }
-      .jt3-mini-btn {
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        background: rgba(255, 255, 255, 0.07);
-        color: inherit;
-        border-radius: 9px;
-        padding: 5px 8px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        cursor: pointer;
-        line-height: 1.2;
-      }
+      [data-theme="light"] .jt3-mini-btn { background: #f1e6cf; color: #14233f; border-color: rgba(122, 90, 10, 0.34); }
+      [data-theme="oled"] .jt3-card { background: linear-gradient(165deg, #0b0f18 0%, #05070b 100%); }
+      .jt3-prog-track { height: 5px; width: 100%; border-radius: 999px; background: rgba(148, 163, 184, 0.24); overflow: hidden; margin-bottom: 11px; }
+      .jt3-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #14b8a6 0%, #eab308 100%); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+      .jt3-header { display: flex; align-items: center; gap: 11px; margin-bottom: 9px; }
+      .jt3-avatar { flex-shrink: 0; line-height: 0; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28)); }
+      .jt3-title-wrap { flex: 1; min-width: 0; }
+      .jt3-kicker-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; flex-wrap: wrap; }
+      .jt3-kicker-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; background: rgba(234, 179, 8, 0.16); color: var(--gold, #eab308); }
+      .jt3-step-num { font-size: 0.69rem; font-weight: 700; opacity: 0.72; }
+      .jt3-title { margin: 0; font-size: 1.06rem; line-height: 1.22; font-weight: 800; }
+      .jt3-header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+      .jt3-mini-btn { border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(255, 255, 255, 0.07); color: inherit; border-radius: 9px; padding: 5px 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer; line-height: 1.2; }
       .jt3-mini-btn:hover { filter: brightness(1.08); }
-
-      .jt3-text {
-        margin: 0 0 8px;
-        font-size: 0.87rem;
-        line-height: 1.46;
-        color: var(--text-soft, var(--text, #e2e8f0));
-      }
-
-      /* Tags/chips de destaque */
-      .jt3-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        margin: 0 0 9px;
-      }
-      .jt3-tag {
-        display: inline-flex;
-        align-items: center;
-        padding: 2.5px 8px;
-        border-radius: 999px;
-        font-size: 0.71rem;
-        font-weight: 700;
-        background: rgba(234, 179, 8, 0.12);
-        border: 1px solid rgba(234, 179, 8, 0.30);
-        color: var(--gold, #facc15);
-      }
-
-      .jt3-tip {
-        margin: 0 0 10px;
-        padding: 8px 10px;
-        border-radius: 11px;
-        background: rgba(20, 184, 166, 0.12);
-        border: 1px solid rgba(20, 184, 166, 0.34);
-        font-size: 0.78rem;
-        line-height: 1.4;
-      }
-
-      .jt3-dots {
-        display: flex;
-        gap: 5px;
-        justify-content: center;
-        margin-bottom: 9px;
-      }
-      .jt3-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 999px;
-        background: rgba(148, 163, 184, 0.40);
-        border: none;
-        padding: 0;
-        cursor: pointer;
-        transition: all 0.22s ease;
-      }
-      .jt3-dot.active {
-        width: 22px;
-        background: var(--gold, #eab308);
-      }
-      .jt3-dot.done {
-        background: rgba(20, 184, 166, 0.78);
-      }
-
-      .jt3-card.swiping {
-        transition: none !important;
-      }
-      .jt3-mini-btn.sound-off {
-        opacity: 0.58;
-      }
-      .jt3-swipe-hint {
-        text-align: center;
-        font-size: 0.68rem;
-        opacity: 0.62;
-        margin: -3px 0 6px;
-        user-select: none;
-      }
-      .jt3-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-      .jt3-nav {
-        display: flex;
-        gap: 6px;
-      }
-      .jt3-skip {
-        background: transparent;
-        border: none;
-        color: var(--text-muted, #94a3b8);
-        font-size: 0.8rem;
-        font-weight: 600;
-        cursor: pointer;
-        padding: 4px 2px;
-      }
+      .jt3-text { margin: 0 0 8px; font-size: 0.87rem; line-height: 1.46; color: var(--text-soft, var(--text, #e2e8f0)); }
+      .jt3-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 9px; }
+      .jt3-tag { display: inline-flex; align-items: center; padding: 2.5px 8px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.30); color: var(--gold, #facc15); }
+      .jt3-tip { margin: 0 0 10px; padding: 8px 10px; border-radius: 11px; background: rgba(20, 184, 166, 0.12); border: 1px solid rgba(20, 184, 166, 0.34); font-size: 0.78rem; line-height: 1.4; }
+      .jt3-dots { display: flex; gap: 5px; justify-content: center; margin-bottom: 9px; }
+      .jt3-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.40); border: none; padding: 0; cursor: pointer; transition: all 0.22s ease; }
+      .jt3-dot.active { width: 22px; background: var(--gold, #eab308); }
+      .jt3-dot.done { background: rgba(20, 184, 166, 0.78); }
+      .jt3-card.swiping { transition: none !important; }
+      .jt3-mini-btn.sound-off { opacity: 0.58; }
+      .jt3-swipe-hint { text-align: center; font-size: 0.68rem; opacity: 0.62; margin: -3px 0 6px; user-select: none; }
+      .jt3-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .jt3-nav { display: flex; gap: 6px; }
+      .jt3-skip { background: transparent; border: none; color: var(--text-muted, #94a3b8); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 4px 2px; }
       .jt3-skip:hover { text-decoration: underline; }
-
-      /* Pílula quando em modo Espiar */
       .jt3-peek-pill {
-        position: fixed;
-        left: 50%;
-        bottom: calc(76px + env(safe-area-inset-bottom, 8px));
-        transform: translateX(-50%);
-        z-index: 10001;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 15px;
-        border-radius: 999px;
-        background: #0f172a;
-        color: #f8fafc;
-        border: 1.5px solid #eab308;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
-        font-size: 0.83rem;
-        font-weight: 700;
-        cursor: pointer;
-        pointer-events: auto;
+        position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 8px));
+        transform: translateX(-50%); z-index: 10001; display: inline-flex; align-items: center; gap: 8px;
+        padding: 9px 15px; border-radius: 999px; background: #0f172a; color: #f8fafc;
+        border: 1.5px solid #eab308; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+        font-size: 0.83rem; font-weight: 700; cursor: pointer; pointer-events: auto;
       }
       .jt3-peek-pill.hidden { display: none; }
-
-      /* Animações do João */
-      .joao-wave {
-        transform-origin: 89px 88px;
-        animation: jt3Wave 1.4s ease-in-out infinite;
-      }
-      .joao-point {
-        transform-origin: 89px 88px;
-        animation: jt3Point 1.1s ease-in-out infinite;
-      }
-      @keyframes jt3Wave {
-        0%, 100% { transform: rotate(0deg); }
-        25% { transform: rotate(10deg); }
-        50% { transform: rotate(-6deg); }
-        75% { transform: rotate(8deg); }
-      }
-      @keyframes jt3Point {
-        0%, 100% { transform: translateX(0); }
-        50% { transform: translateX(2.5px); }
-      }
+      .joao-wave { transform-origin: 89px 88px; animation: jt3Wave 1.4s ease-in-out infinite; }
+      .joao-point { transform-origin: 89px 88px; animation: jt3Point 1.1s ease-in-out infinite; }
+      @keyframes jt3Wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(10deg); } 50% { transform: rotate(-6deg); } 75% { transform: rotate(8deg); } }
+      @keyframes jt3Point { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2.5px); } }
     `;
     document.head.appendChild(style);
   }
@@ -751,7 +452,6 @@
     layer.innerHTML = `
       <div class="jt3-shield" id="jt3Shield" aria-hidden="true"></div>
       <div class="jt3-spotlight" id="jt3Spotlight" aria-hidden="true"></div>
-
       <div class="jt3-card dock-bottom" id="jt3Card" role="dialog" aria-modal="false" aria-labelledby="jt3Title">
         <div class="jt3-prog-track"><div class="jt3-prog-fill" id="jt3ProgFill"></div></div>
         <div class="jt3-header">
@@ -782,7 +482,6 @@
           </div>
         </div>
       </div>
-
       <button type="button" class="jt3-peek-pill hidden" id="jt3PeekPill">
         <span>👋 Voltar ao tour do João</span>
       </button>
@@ -790,7 +489,6 @@
 
     document.body.appendChild(layer);
 
-    // Clicar fora do card pulsa o card (lembrando que os cliques estão protegidos)
     layer.querySelector('#jt3Shield').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -817,7 +515,6 @@
       if (next) playSfx('toggleOn');
     });
 
-    // Suporte a Swipe (deslizar o card para a esquerda/direita no celular)
     const cardEl = layer.querySelector('#jt3Card');
     let touchStartX = 0;
     let touchStartY = 0;
@@ -838,9 +535,7 @@
       if (!isSwiping || e.touches.length !== 1) return;
       const dx = e.touches[0].clientX - touchStartX;
       const dy = e.touches[0].clientY - touchStartY;
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) {
-        return;
-      }
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) return;
       touchDeltaX = dx;
       const clamped = Math.max(-110, Math.min(110, dx));
       cardEl.style.transform = `translateX(calc(-50% + ${clamped}px))`;
@@ -991,7 +686,6 @@
     spot.style.width = `${Math.max(44, width)}px`;
     spot.style.height = `${Math.max(36, height)}px`;
 
-    // Posiciona o card para nunca cobrir o alvo destacado
     const targetCenterY = top + height / 2;
     let dock = s.dock || 'auto';
     if (dock === 'auto') {
@@ -1019,9 +713,7 @@
     layer.querySelector('#jt3Tip').textContent = `💡 ${s.tip}`;
 
     const tagsWrap = layer.querySelector('#jt3Tags');
-    tagsWrap.innerHTML = (s.tags || [])
-      .map((t) => `<span class="jt3-tag">${t}</span>`)
-      .join('');
+    tagsWrap.innerHTML = (s.tags || []).map((t) => `<span class="jt3-tag">${t}</span>`).join('');
 
     const pct = Math.round(((currentStep + 1) / STEPS.length) * 100);
     layer.querySelector('#jt3ProgFill').style.width = `${pct}%`;
@@ -1033,7 +725,10 @@
     }).join('');
     dots.querySelectorAll('.jt3-dot').forEach((d) => {
       d.addEventListener('click', () => {
-        currentStep = Number(d.dataset.step);
+        const nextStep = Number(d.dataset.step);
+        if (nextStep === currentStep) return;
+        playSfx(nextStep > currentStep ? 'next' : 'prev');
+        currentStep = nextStep;
         renderStep();
       });
     });
@@ -1049,7 +744,10 @@
     repositionTimer = setTimeout(() => {
       currentTargetEl = findVisibleTarget(s.selector);
       scrollTargetIntoView(currentTargetEl, s.scroll || 'start');
-      setTimeout(updateSpotlightPosition, 300);
+      setTimeout(() => {
+        if (!currentTargetEl) currentTargetEl = findVisibleTarget(s.selector);
+        updateSpotlightPosition();
+      }, 300);
       setTimeout(updateSpotlightPosition, 600);
     }, 110);
   }
@@ -1061,11 +759,16 @@
     } else if (e.key === 'ArrowRight') {
       if (currentStep < STEPS.length - 1) {
         currentStep += 1;
+        playSfx('next');
         renderStep();
+      } else {
+        playSfx('done');
+        closeAndFinish();
       }
     } else if (e.key === 'ArrowLeft') {
       if (currentStep > 0) {
         currentStep -= 1;
+        playSfx('prev');
         renderStep();
       }
     }
@@ -1094,6 +797,11 @@
     isPeeking = false;
     clearTimeout(repositionTimer);
     const layer = document.getElementById('jt3Layer');
+    const card = document.getElementById('jt3Card');
+    if (card) {
+      card.classList.remove('swiping');
+      card.style.transform = '';
+    }
     if (layer) layer.classList.add('hidden');
     window.removeEventListener('resize', onViewportChange);
     window.removeEventListener('scroll', onViewportChange);
