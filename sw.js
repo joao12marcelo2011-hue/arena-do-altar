@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v3.3.3 — Service Worker Offline-First
+ * Arena do Altar v3.3.4 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.3.3';
+const SW_VERSION = 'arena-do-altar-v3.3.4';
 
 const PRECACHE_ASSETS = [
   './',
@@ -36,6 +36,8 @@ const PRECACHE_ASSETS = [
   './js/alertas-treino.js',
   './js/pwa-checklist.js',
   './js/retorno-padrao.js',
+  './js/consulta-rapida.js',
+  './js/cola-erros.js',
   './data/midia-altar.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
