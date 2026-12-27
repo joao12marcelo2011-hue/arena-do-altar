@@ -1,6 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.3.0 — Extras & Recursos Consolidado
-   Corrigido: removido bloco duplicado e seletor quebrado antes de #modalLesson
+   Arena do Altar v2.9.2 — Extras & Recursos Consolidado
    ===================================================================== */
 
 /* Barra Treinos Rápidos (oculta fora de Lições) */
@@ -14,7 +13,7 @@
   align-items: center;
 }
 .ex-hub-label {
-  font-size: 0.68rem; text-transform: uppercase;
+  font-size: 0.69rem; text-transform: uppercase;
   letter-spacing: 0.085em; font-weight: 800;
   color: var(--gold-bright); margin-right: auto;
 }
@@ -48,8 +47,8 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background: var(--surface-2); color: var(--text-soft);
-  font-size: 0.75rem; font-weight: 700; cursor: pointer;
-  transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease);
+  font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 .btn-fav-q:hover { border-color: var(--border-gold); color: var(--gold-bright); }
 
@@ -59,29 +58,32 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
 .opt-btn.is-eliminated { opacity: 0.48; }
 .opt-btn.is-eliminated .opt-text { text-decoration: line-through; text-decoration-thickness: 2px; }
 .opt-elim-btn {
-  flex: 0 0 42px; min-height: 50px;
+  flex: 0 0 42px;
+  min-height: 48px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
-  background: var(--surface-2); color: var(--text-soft);
+  background: var(--surface-2);
+  color: var(--text-soft);
   cursor: pointer; font-size: 0.95rem; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center;
-  transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease);
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 .opt-elim-btn:hover:not(:disabled) { border-color: var(--warn-border); color: var(--text); background: var(--surface-hover); }
 .opt-elim-btn.is-active { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
 .opt-elim-btn:disabled { opacity: 0.35; cursor: default; }
-.q-timer-chip { font-variant-numeric: tabular-nums; transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
+.q-timer-chip { font-variant-numeric: tabular-nums; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
 .ai-help-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
 /* Feedback offline estruturado */
 .fb-compare {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 8px; margin: 9px 0;
 }
 .fb-compare-item {
   padding: 9px 11px; border-radius: var(--radius-sm);
   border: 1px solid var(--border); background: var(--surface);
-  font-size: 0.82rem; line-height: 1.4;
+  font-size: 0.82rem; line-height: 1.38;
 }
 .fb-compare-item.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
 .fb-compare-item.is-right { border-color: var(--ok-border); background: var(--ok-bg); }
@@ -95,8 +97,23 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
   font-size: 0.82rem; color: var(--text); line-height: 1.42;
 }
 
-/* Dica de atalhos de teclado (apenas desktop) */
-.kb-hint { display: none; margin-top: 10px; font-size: 0.75rem; color: var(--muted); text-align: center; }
+/* Micro-barra do KPI Meta Hoje */
+.kpi-mini-track {
+  width: 100%; height: 5px; margin-top: 6px;
+  border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden;
+}
+.kpi-mini-fill {
+  height: 100%; width: 0%; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--gold), var(--teal));
+  transition: width 0.35s var(--ease);
+}
+.kpi-mini-fill.is-done { background: var(--ok); }
+
+/* Dica de atalhos de teclado (apenas desktop com rato) */
+.kb-hint {
+  display: none; margin-top: 10px;
+  font-size: 0.75rem; color: var(--muted); text-align: center;
+}
 .kb-hint kbd {
   display: inline-block; padding: 1px 6px; margin: 0 1px;
   border-radius: 5px; border: 1px solid var(--border-strong);
@@ -107,15 +124,16 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
 
 /* Simulado personalizado */
 .exam-custom-box {
-  margin: 12px 0 14px; padding: 14px;
-  border-radius: var(--radius-md); border: 1px solid var(--border);
+  margin: 12px 0 14px; padding: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
   background: var(--surface-2);
   display: flex; flex-direction: column; gap: 10px;
   box-shadow: var(--surface-rim);
 }
 .exam-custom-row { display: flex; flex-direction: column; gap: 6px; }
 .exam-custom-lbl {
-  font-size: 0.7rem; text-transform: uppercase;
+  font-size: 0.71rem; text-transform: uppercase;
   letter-spacing: 0.065em; font-weight: 800; color: var(--muted);
 }
 .exam-custom-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -129,12 +147,14 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
 .exam-avail-bar {
   display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 8px;
-  padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.82rem;
+  padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: 0.82rem;
 }
 
 /* Avisos de backup & atalho favoritas */
 .backup-status {
-  margin: 0 0 10px; padding: 9px 12px; border-radius: var(--radius-sm);
+  margin: 0 0 10px; padding: 9px 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border); background: var(--surface-2);
   font-size: 0.82rem; color: var(--text-soft);
 }
@@ -152,14 +172,37 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
   padding: 4px 10px; border-radius: var(--radius-pill);
   border: 1px solid var(--border-gold); background: var(--gold-bg);
   color: var(--gold-bright); font-size: 0.74rem; font-weight: 700; cursor: pointer;
-  transition: background-color 0.14s var(--ease);
+  transition: background 0.14s var(--ease);
 }
 .hn-fav-pill:hover { background: var(--gold-bg-strong); }
 
 /* Histórico clicável */
+.history-row { flex-wrap: wrap; gap: 8px; }
 .history-row-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+/* =====================================================================
+   Arena do Altar v2.9.2 — Extras & Recursos Consolidado
+   ===================================================================== */
 
-/* Modal de lição: progresso e barra inferior fixa (seletor corrigido!) */
+/* Barra Treinos Rápidos (oculta fora de Lições) */
+.ex-hub-bar {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 0 0 10px; padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--surface-rim);
+  align-items: center;
+}
+.ex-hub-label {
+  font-size: 0.69rem; text-transform: uppercase;
+  letter-spacing: 0.085em; font-weight: 800;
+  color: var(--gold-bright); margin-right: auto;
+}
+.ex-hub-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+body.atlas-non-licoes #exHubBar,
+body.atlas-non-licoes #globalSearchWrap,
+
+/* Modal de lição: progresso e barra inferior fixa */
 #modalLesson.has-ex-sticky-bar #modalMarkReadBtn { display: none !important; }
 .ex-modal-progress-wrap {
   position: sticky; top: -1px; z-index: 6;
@@ -179,13 +222,13 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
   border-radius: var(--radius-sm);
   background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-strong);
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.22);
 }
 
-/* Mini-player TTS fixo */
+/* Mini-player TTS fixo (no mobile acima da dock; no desktop encostado ao fundo) */
 .ex-tts-player {
   position: fixed; left: 12px; right: 12px;
   bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
@@ -194,66 +237,82 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
   max-width: 520px; margin-inline: auto;
   padding: 9px 12px; border-radius: var(--radius-pill);
   background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   color: var(--text); border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-lg), var(--surface-rim);
 }
 .ex-tts-player.hidden { display: none !important; }
-@media (min-width: 920px) { .ex-tts-player { bottom: 20px; } }
+@media (min-width: 920px) {
+  .ex-tts-player { bottom: 20px; }
+}
 .ex-tts-meta {
-  flex: 1 1 auto; min-width: 0; font-size: 0.78rem; font-weight: 700;
+  flex: 1 1 auto; min-width: 0;
+  font-size: 0.78rem; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ex-tts-btn {
   min-width: 34px; height: 32px; padding: 0 10px; flex-shrink: 0;
-  border-radius: var(--radius-pill); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
   background: var(--surface-2); color: var(--text);
   font-size: 0.76rem; font-weight: 700;
-  transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease);
+  transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
 }
 .ex-tts-btn:hover { background: var(--surface-hover); border-color: var(--border-gold); }
 
 /* Swipe nos flashcards */
-#fcCard { touch-action: pan-y; }
+#fcCard { touch-action: pan-y; will-change: transform; }
+.fc-swipe-wrap { will-change: transform, opacity; }
 .fc-swipe-wrap.ex-swiping { transition: none !important; }
 .fc-swipe-wrap.ex-snap { transition: transform 0.2s var(--ease), opacity 0.2s var(--ease); }
 .fc-swipe-wrap.ex-fly-right {
   transition: transform 0.18s ease-in, opacity 0.18s ease-in;
-  transform: translateX(115%) rotate(12deg) !important; opacity: 0 !important;
+  transform: translateX(115%) rotate(14deg) !important; opacity: 0 !important;
 }
 .fc-swipe-wrap.ex-fly-left {
   transition: transform 0.18s ease-in, opacity 0.18s ease-in;
-  transform: translateX(-115%) rotate(-12deg) !important; opacity: 0 !important;
+  transform: translateX(-115%) rotate(-14deg) !important; opacity: 0 !important;
 }
 .ex-swipe-badge {
   position: absolute; top: 16px; z-index: 15;
   padding: 5px 12px; border-radius: var(--radius-pill);
-  font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
-  opacity: 0; pointer-events: none; box-shadow: var(--shadow-md); transition: opacity 0.08s linear;
+  font-size: 0.74rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  opacity: 0; pointer-events: none;
+  box-shadow: var(--shadow-md); transition: opacity 0.08s linear;
 }
 .ex-swipe-badge.right { left: 16px; background: var(--ok); color: var(--ok-ink); border: 1px solid var(--ok-border); }
 .ex-swipe-badge.left { right: 16px; background: var(--bad); color: var(--bad-ink); border: 1px solid var(--bad-border); }
 
 /* Gráfico SVG responsivo de simulados */
-.ex-chart-wrap, .ex-chart-card {
-  margin: 12px 0; padding: 13px; border-radius: var(--radius-md);
-  background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--surface-rim);
+.ex-chart-wrap,
+.ex-chart-card {
+  margin: 12px 0; padding: 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+  box-shadow: var(--surface-rim);
 }
-.ex-chart-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.ex-chart-head {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: space-between; align-items: center; margin-bottom: 8px;
+}
 .ex-chart-svg { display: block; width: 100%; height: auto; max-height: 220px; }
 
 /* Tabernáculo rolável no mobile */
 .tabernacle-scroll {
-  width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
-  border-radius: var(--radius-sm); scrollbar-width: thin;
+  width: 100%; overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+  scrollbar-width: thin;
 }
 .tabernacle-scroll::-webkit-scrollbar { height: 6px; }
 .tabernacle-scroll .tabernacle-svg { min-width: 680px; }
 .tabernacle-stage-hint-wrap { text-align: center; margin-top: 6px; }
 .tabernacle-scroll-hint {
   display: inline-block; font-size: 0.72rem; font-weight: 700;
-  color: var(--gold-bright); padding: 3px 10px; border-radius: var(--radius-pill);
+  color: var(--gold-bright); padding: 3px 10px;
+  border-radius: var(--radius-pill);
   background: var(--gold-bg); border: 1px solid var(--border-gold);
 }
 @media (min-width: 720px) {
@@ -263,8 +322,9 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
 
 /* Barras de tempo (Duelo & Sessão 5m) */
 .ex-timer-track {
-  width: 100%; height: 6px; border-radius: var(--radius-pill);
-  background: var(--surface-3); overflow: hidden; margin: 8px 0 12px;
+  width: 100%; height: 6px;
+  border-radius: var(--radius-pill); background: var(--surface-3);
+  overflow: hidden; margin: 8px 0 12px;
 }
 .ex-timer-fill {
   height: 100%; width: 100%; border-radius: var(--radius-pill);
@@ -281,46 +341,144 @@ body:has(#tab-estudo:not(.hidden) #atlas-licoes.hidden) .duel-hero-card { displa
   border: 1px solid var(--border-gold); box-shadow: var(--shadow-md);
 }
 
-/* Compactação Mobile */
-@media (max-width: 639px) {
-  .ex-hub-bar { padding: 9px 11px; gap: 6px; }
-  .ex-hub-label { width: 100%; margin-right: 0; }
-  .ex-hub-actions { width: 100%; gap: 6px; }
-  .ex-hub-actions .btn { flex: 1 1 auto; min-height: 36px; justify-content: center; }
-  #atlas-altar .table-wrap tr { border-left: 3px solid var(--border-gold); padding: 13px 14px; }
-  #atlas-glossario .search-row > select,
-  #atlas-midia .search-row > select { max-width: 100% !important; width: 100%; }
-}
+/* === PARTE 1 (v2.9.2): Compactação Mobile, Teclado & Visual dos Módulos === */
 
-/* Esconde dock inferior discretamente durante digitação no mobile (sem salto brusco) */
-@media (max-width: 919px) {
-  body:has(input[type="search"]:focus, input[type="text"]:focus, textarea:focus) :is(#hnBottomNav, .hn-bottom-nav, .nav-dock) {
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
+/* Barra Treinos Rápidos mais enxuta no celular */
+@media (max-width: 639px) {
+  .ex-hub-bar {
+    padding: 9px 11px;
+    gap: 6px;
+  }
+  .ex-hub-label {
+    width: 100%;
+    margin-right: 0;
+  }
+  .ex-hub-actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .ex-hub-actions .btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+    justify-content: center;
   }
 }
 
-/* Alinha rodapé dos cards de Lições */
-#chaptersGrid .lesson-card > .btn-row:last-child { margin-top: auto; padding-top: 4px; }
-
-/* Altar & Ofertas: grade 2×2 uniforme */
-#altarPinList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-#altarPinList > :is(button, .seg-btn) {
-  width: 100%; min-height: 44px; padding: 8px 10px; border-radius: var(--radius-sm);
-  white-space: normal; text-align: left; justify-content: flex-start; align-items: center;
-  line-height: 1.25; font-size: 0.8rem;
+/* Esconde a dock inferior no mobile quando o usuário está digitando (evita subir sobre o teclado) */
+@media (max-width: 919px) {
+  :is(#hnBottomNav, .hn-bottom-nav, .nav-dock) {
+    transition: transform 0.18s var(--ease), opacity 0.14s var(--ease);
+  }
+  body:has(input[type="search"]:focus, input[type="text"]:focus, textarea:focus) :is(#hnBottomNav, .hn-bottom-nav, .nav-dock) {
+    transform: translateY(115%);
+    opacity: 0;
+    pointer-events: none;
+  }
 }
-#altarPinList > :is(button, .seg-btn).active { box-shadow: inset 0 0 0 1px var(--border-gold), var(--surface-rim); }
-#atlas-altar .map-detail { border-left: 3px solid var(--gold); display: flex; flex-direction: column; gap: 8px; }
 
-/* Glossário e Alertas de Banca (Tipologia/Adoração/Manjares centralizados em modulos-pro.css) */
+/* Lições (01–04): alinha o rodapé de botões na base do card */
+#chaptersGrid .lesson-card > .btn-row:last-child {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* Altar & Ofertas: botões dos pinos 1–4 em grade 2×2 uniforme */
+#altarPinList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+#altarPinList > :is(button, .seg-btn) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: center;
+  line-height: 1.25;
+  font-size: 0.8rem;
+}
+#altarPinList > :is(button, .seg-btn).active {
+  box-shadow: inset 0 0 0 1px var(--border-gold), var(--surface-rim);
+}
+#atlas-altar .map-detail {
+  border-left: 3px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Selects de filtro em largura total no celular (Glossário & Textos/Áudio) */
+@media (max-width: 639px) {
+  #atlas-altar .table-wrap tr {
+    border-left: 3px solid var(--border-gold);
+    padding: 13px 14px;
+  }
+  #atlas-glossario .search-row > select,
+  #atlas-midia .search-row > select {
+    max-width: 100% !important;
+    width: 100%;
+  }
+}
+
+/* 6×4 Adoração (L02 Ouro × L04 Azul/Teal) */
+#worshipCompareGrid > * {
+  border-top: 3px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#worshipCompareGrid > *:nth-child(2) {
+  border-top-color: var(--teal);
+}
+#worshipCompareGrid :is(ul, ol) {
+  list-style: none;
+  padding-left: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#worshipCompareGrid li {
+  padding: 8px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+#worshipCompareGrid > *:nth-child(2) li {
+  border-left-color: var(--teal);
+}
+
+/* Tipologia, Manjares, Glossário e Alertas de Banca */
+#typologyGrid > * {
+  border-left: 3px solid var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#manjaresGrid > * {
+  border-top: 2px solid var(--border-gold);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
 #glossaryGrid > * {
   border-left: 3px solid var(--gold);
-  display: flex; flex-direction: column; gap: 6px; padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
 }
 #alertsGrid > * {
   border-left: 3px solid var(--warn);
   background: linear-gradient(155deg, var(--warn-bg), transparent 52%), var(--surface-2);
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
