@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.0.5 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.1.0 — Hoje Editorial Pro + Motor Adaptativo
    Arquivo: ./js/hoje-nav.js (100% offline-first, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,17 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.0.5';
+  const VERSION = '3.1.0';
+  const BASE_DOC_TITLE = 'Arena do Altar';
+  const TAB_TITLES = {
+    hoje: 'Hoje',
+    estudo: 'Estudar',
+    quiz: 'Quiz',
+    jogo: 'Jogos',
+    prova: 'Simulado',
+    erros: 'Erros',
+    plano: 'Plano'
+  };
 
   // Chaves preservadas da v2.9.2 (compatibilidade total com progresso existente)
   const DAYS_KEY = 'arena_do_altar_days_v1';
@@ -661,6 +671,50 @@
         @media (prefers-reduced-motion: reduce) {
           .hn-home.is-entering > *, .hn-v3-modal, .hn-sheet, .hn-ring-fill { animation: none !important; transition: none !important; }
         }
+        .hn-v3-badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 7px; }
+        .hn-v3-badge {
+          display: flex; flex-direction: column; gap: 3px; padding: 9px 10px;
+          border-radius: var(--radius-md); background: var(--surface-2);
+          border: 1px solid var(--border); opacity: 0.62;
+          transition: opacity 0.16s var(--ease), border-color 0.16s var(--ease), background 0.16s var(--ease);
+        }
+        .hn-v3-badge.is-unlocked {
+          opacity: 1; background: var(--gold-bg); border-color: var(--border-gold);
+        }
+        .hn-v3-badge-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.7rem; font-weight: 800; color: var(--muted); }
+        .hn-v3-badge.is-unlocked .hn-v3-badge-top { color: var(--gold-bright); }
+        .hn-v3-badge strong { font-size: 0.78rem; color: var(--text); line-height: 1.2; }
+        .hn-v3-badge span { font-size: 0.68rem; color: var(--muted); line-height: 1.2; }
+        .hn-nav-dot {
+          position: absolute; top: 6px; right: calc(50% - 14px);
+          width: 8px; height: 8px; border-radius: 999px;
+          background: var(--warn, #f59e0b); border: 1.5px solid var(--surface);
+          box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+        }
+        .hn-v3-backup-tag {
+          display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+          font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+          background: rgba(245, 158, 11, 0.18); color: var(--warn, #f59e0b);
+          border: 1px solid rgba(245, 158, 11, 0.45); vertical-align: middle;
+        }
+        .hn-v3-cmd-wrap { position: relative; margin-bottom: 10px; }
+        .hn-v3-cmd-wrap .hn-v3-cmd-input { margin-bottom: 0; padding-right: 38px; }
+        .hn-v3-cmd-clear {
+          position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+          width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--border-strong);
+          background: var(--surface); color: var(--muted); font-size: 0.9rem; font-weight: 700;
+          display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .hn-v3-cmd-clear:hover { color: var(--text); border-color: var(--border-gold); }
+        .hn-v3-modal-top-btn {
+          position: sticky; bottom: 0; margin-top: 10px; margin-left: auto;
+          display: inline-flex; align-items: center; gap: 5px;
+          padding: 6px 11px; border-radius: var(--radius-pill);
+          background: var(--surface-2); border: 1px solid var(--border-gold);
+          color: var(--gold-bright); font-size: 0.72rem; font-weight: 700;
+          box-shadow: var(--shadow-sm); cursor: pointer;
+        }
+        .hn-v3-modal-top-btn.hidden { display: none; }
         @media print {
           #hnBlitzBackdrop, #hnCmdBackdrop { display: none !important; }
         }
@@ -787,6 +841,7 @@
       score: Number(entry.score) || 0,
       hits: Number(entry.hits) || 0,
       total: Number(entry.total) || 0,
+      maxCombo: Number(entry.maxCombo) || 0,
       sec: Number(entry.sec) || 0
     });
     safeWriteJSON(V3_SESSIONS_KEY, logs.slice(0, MAX_SESSION_LOGS));
@@ -1298,6 +1353,48 @@
     };
   }
 
+  /* ==================== CONQUISTAS OFFLINE & TÍTULO DA ABA ==================== */
+  function syncDocumentTitle(tabId) {
+    const label = TAB_TITLES[tabId] || 'Hoje';
+    document.title = `${label} • ${BASE_DOC_TITLE}`;
+  }
+
+  function computeBadges(c) {
+    const maxComboEver = getSessionLogs().reduce((best, s) => Math.max(best, Number(s.maxCombo) || 0), 0);
+    return [
+      {
+        id: 'first-goal',
+        label: 'Primeira Meta',
+        desc: c.streaks.goalHits >= 1 ? `${c.streaks.goalHits}d batida` : 'Feche 1 meta diária',
+        unlocked: c.streaks.goalHits >= 1
+      },
+      {
+        id: 'streak-7',
+        label: '7d de Ofensiva',
+        desc: c.streaks.best >= 7 ? `Recorde: ${c.streaks.best}d` : `${c.streaks.best}/7 dias`,
+        unlocked: c.streaks.best >= 7
+      },
+      {
+        id: 'all-lessons',
+        label: '4/4 Lições Lidas',
+        desc: `${c.readCount}/${c.lessons.length} lidas`,
+        unlocked: c.lessons.length > 0 && c.readCount >= c.lessons.length
+      },
+      {
+        id: 'zero-errors',
+        label: 'Caderno Zerado',
+        desc: c.errors === 0 && (c.recovered > 0 || c.totalAnswered >= 5) ? 'Sem erros ativos' : `${c.errors} ${c.errors === 1 ? 'erro ativo' : 'erros ativos'}`,
+        unlocked: c.errors === 0 && (c.recovered > 0 || c.totalAnswered >= 5)
+      },
+      {
+        id: 'combo-6',
+        label: 'Combo ×6 no Duelo',
+        desc: maxComboEver >= 6 ? `Recorde: ${maxComboEver}×` : `Atual: ${maxComboEver}×`,
+        unlocked: maxComboEver >= 6
+      }
+    ];
+  }
+
   /* ==================== TEMAS & TIPOGRAFIA UNIFICADOS ==================== */
   function getCurrentTheme() {
     const t = document.documentElement.getAttribute('data-theme')
@@ -1548,6 +1645,7 @@
     }
 
     syncAtlasNonLicoesClass();
+    syncDocumentTitle(target);
     updateBottomNavActive(target);
     if (!skipHash) {
       try {
@@ -1818,6 +1916,29 @@
       </button>
     `).join('');
 
+    const badges = computeBadges(c);
+    const unlockedCount = badges.filter((b) => b.unlocked).length;
+    const badgesHtml = `
+      <section class="hn-v3-card" aria-label="Conquistas offline">
+        <div class="hn-v3-card-head">
+          <div>
+            <span class="hn-v3-card-kicker">Conquistas offline</span>
+            <h2 class="hn-v3-card-title">Selos de Progresso</h2>
+          </div>
+          <span class="chip ${unlockedCount === badges.length ? 'ok' : 'gold'}">${unlockedCount}/${badges.length}</span>
+        </div>
+        <div class="hn-v3-badges">
+          ${badges.map((b) => `
+            <div class="hn-v3-badge ${b.unlocked ? 'is-unlocked' : ''}">
+              <span class="hn-v3-badge-top"><span>${b.unlocked ? 'Conquistado' : 'Em progresso'}</span><span>${b.unlocked ? '✓' : '○'}</span></span>
+              <strong>${esc(b.label)}</strong>
+              <span>${esc(b.desc)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+
     const nextXpMissingPct = Math.max(0, 100 - c.xp.pctToNext);
     const nextXpLabel = c.xp.xpRemaining !== null
       ? `Faltam ${c.xp.xpRemaining} XP p/ nív. ${c.xp.level + 1}`
@@ -1955,6 +2076,8 @@
           <div class="hn-lessons">${lessonsHtml}</div>
         </section>
 
+        ${badgesHtml}
+
         <section class="hn-v3-card" aria-label="Nota rápida de véspera">
           <div class="hn-v3-card-head">
             <div>
@@ -2018,7 +2141,7 @@
       <button type="button" class="hn-nav-btn" data-hn-nav="${t.id}" aria-label="${esc(t.label)}">
         ${ICONS[t.icon]}
         <span>${esc(t.label)}</span>
-        ${t.id === 'mais' ? '<span class="hn-nav-badge hidden" id="hnMoreBadge">0</span>' : ''}
+        ${t.id === 'mais' ? '<span class="hn-nav-badge hidden" id="hnMoreBadge">0</span><span class="hn-nav-dot hidden" id="hnMoreBackupDot" aria-hidden="true"></span>' : ''}
       </button>
     `).join('');
 
@@ -2056,17 +2179,27 @@
 
   function updateMoreBadge() {
     const badge = $('#hnMoreBadge');
-    if (!badge) return;
-    const errs = getActiveErrorsCount(readAppState());
-    if (errs === lastMoreBadgeVal) return;
-    lastMoreBadgeVal = errs;
-    if (errs > 0) {
-      badge.textContent = errs > 99 ? '99+' : String(errs);
-      badge.classList.remove('hidden');
-      badge.setAttribute('aria-label', `${errs} erros ativos`);
-    } else {
-      badge.textContent = '0';
-      badge.classList.add('hidden');
+    const dot = $('#hnMoreBackupDot');
+    const state = readAppState();
+    const errs = getActiveErrorsCount(state);
+    const coach = buildCoachSummary(state);
+
+    if (badge && errs !== lastMoreBadgeVal) {
+      lastMoreBadgeVal = errs;
+      if (errs > 0) {
+        badge.textContent = errs > 99 ? '99+' : String(errs);
+        badge.classList.remove('hidden');
+        badge.setAttribute('aria-label', `${errs} erros ativos`);
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    if (dot) {
+      const showDot = Boolean(coach.needsBackup && errs === 0);
+      dot.classList.toggle('hidden', !showDot);
+      if (showDot) dot.setAttribute('title', 'Backup recomendado');
     }
   }
 
@@ -2240,6 +2373,7 @@
       const errs = getActiveErrorsCount(state);
       const due = getDueSrsCount(state);
       const ep = getEpDoneStats();
+      const needsBackup = buildCoachSummary(state).needsBackup;
       const entries = [
         { act: 'quick-session', arg: '', icon: 'timer', tone: 'is-teal', title: 'Sessão Rápida (5 min)', sub: 'Sessão integrada: questões + flashcards' },
         { act: 'favorites', arg: '', icon: 'star', tone: '', title: 'Favoritas / Dúvidas', sub: `${getFavoritesCount(state)} questões salvas` },
@@ -2254,14 +2388,14 @@
         { act: 'href', arg: './modulos/vespera/index.html', icon: 'timer', tone: '', title: 'Modo Véspera', sub: 'Revisão turbo de reta final para a prova' },
         { act: 'atlas', arg: 'estudos-aparte', icon: 'fileText', tone: 'is-teal', title: 'Estudos à parte', sub: `${ep.count}/${ep.total} módulos concluídos` },
         { act: 'search', arg: '', icon: 'search', tone: '', title: 'Busca Rápida', sub: 'Ir direto para módulos ou ações (Ctrl+K)' },
-        { act: 'tab', arg: 'plano', icon: 'calendar', tone: 'is-ok', title: 'Plano, Backup & App', sub: 'Cronograma, metas e diagnóstico PWA' },
+        { act: 'tab', arg: 'plano', icon: 'calendar', tone: needsBackup ? '' : 'is-ok', title: 'Plano, Backup & App', sub: needsBackup ? 'Recomendado: copie seu backup local' : 'Cronograma, metas e diagnóstico PWA', tag: needsBackup ? 'Backup' : '' },
         { act: 'account', arg: '', icon: 'user', tone: '', title: 'Perfil Local', sub: 'Resumo da conta e progresso offline' }
       ];
       sheetList.innerHTML = entries.map((e) => `
         <button type="button" class="hn-sheet-item" data-sheet-act="${esc(e.act)}" data-sheet-arg="${esc(e.arg)}">
           <span class="hn-quick-ico ${esc(e.tone)}">${ICONS[e.icon]}</span>
           <span class="hn-sheet-item-copy">
-            <span class="hn-sheet-item-title">${esc(e.title)}</span>
+            <span class="hn-sheet-item-title">${esc(e.title)}${e.tag ? `<span class="hn-v3-backup-tag">${esc(e.tag)}</span>` : ''}</span>
             <span class="hn-sheet-item-sub">${esc(e.sub)}</span>
           </span>
           <span class="hn-sheet-arrow" aria-hidden="true">›</span>
@@ -2402,9 +2536,21 @@
           <button type="button" class="icon-btn" id="hnBlitzClose" aria-label="Fechar duelo">✕</button>
         </div>
         <div id="hnBlitzBody"></div>
+        <button type="button" class="hn-v3-modal-top-btn hidden" id="hnBlitzTopBtn" aria-label="Voltar ao topo do duelo">↑ Topo</button>
       </div>
     `;
     document.body.appendChild(blitzBackdrop);
+
+    const blitzDialog = $('.hn-v3-modal', blitzBackdrop);
+    const blitzTopBtn = $('#hnBlitzTopBtn', blitzBackdrop);
+    if (blitzDialog && blitzTopBtn) {
+      blitzDialog.addEventListener('scroll', () => {
+        blitzTopBtn.classList.toggle('hidden', blitzDialog.scrollTop < 120);
+      }, { passive: true });
+      blitzTopBtn.addEventListener('click', () => {
+        blitzDialog.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
 
     blitzBackdrop.addEventListener('click', (ev) => {
       if (ev.target === blitzBackdrop || ev.target.closest('#hnBlitzClose')) {
@@ -2664,6 +2810,7 @@
       score: blitzState.score,
       hits: blitzState.hits,
       total: blitzState.total,
+      maxCombo: blitzState.maxCombo,
       sec: elapsedSec
     });
     playTone('finish');
@@ -2720,13 +2867,48 @@
           <h3 id="hnCmdTitle">Ir rapidamente…</h3>
           <button type="button" class="icon-btn" id="hnCmdClose" aria-label="Fechar busca">✕</button>
         </div>
-        <input type="search" id="hnCmdInput" class="hn-v3-cmd-input" placeholder="Digite: altar, malaquias, duelo, tema oled, backup, erros…" autocomplete="off">
+        <div class="hn-v3-cmd-wrap">
+          <input type="search" id="hnCmdInput" class="hn-v3-cmd-input" placeholder="Digite: altar, malaquias, duelo, tema oled, backup, erros…" autocomplete="off">
+          <button type="button" class="hn-v3-cmd-clear hidden" id="hnCmdClear" aria-label="Limpar busca" title="Limpar busca">×</button>
+        </div>
         <div class="hn-v3-cmd-list" id="hnCmdList"></div>
+        <button type="button" class="hn-v3-modal-top-btn hidden" id="hnCmdTopBtn" aria-label="Voltar ao topo da busca">↑ Topo</button>
       </div>
     `;
     document.body.appendChild(cmdBackdrop);
 
     const input = $('#hnCmdInput', cmdBackdrop);
+    const clearBtn = $('#hnCmdClear', cmdBackdrop);
+    const cmdList = $('#hnCmdList', cmdBackdrop);
+    const cmdTopBtn = $('#hnCmdTopBtn', cmdBackdrop);
+
+    const syncCmdClear = () => {
+      if (clearBtn) clearBtn.classList.toggle('hidden', !input.value.trim());
+    };
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        cmdState.query = '';
+        cmdState.activeIndex = 0;
+        syncCmdClear();
+        renderCommandResults();
+        input.focus({ preventScroll: true });
+      });
+    }
+
+    if (cmdList && cmdTopBtn) {
+      cmdList.addEventListener('scroll', () => {
+        cmdTopBtn.classList.toggle('hidden', cmdList.scrollTop < 120);
+      }, { passive: true });
+      cmdTopBtn.addEventListener('click', () => {
+        cmdList.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    input.addEventListener('input', () => {
+      syncCmdClear();
+    });
     input.addEventListener('input', debounce(() => {
       cmdState.query = input.value;
       cmdState.activeIndex = 0;
@@ -2858,6 +3040,8 @@
     cmdState.activeIndex = 0;
     const input = $('#hnCmdInput', cmdBackdrop);
     if (input) input.value = '';
+    $('#hnCmdClear', cmdBackdrop)?.classList.add('hidden');
+    $('#hnCmdTopBtn', cmdBackdrop)?.classList.add('hidden');
     renderCommandResults();
     cmdBackdrop.classList.add('is-open');
     cmdBackdrop.setAttribute('aria-hidden', 'false');
@@ -3029,6 +3213,7 @@
       currentTab = visible;
       if (homeSection) homeSection.classList.add('hidden');
       document.body.classList.remove('tab-hoje-active');
+      syncDocumentTitle(visible);
       updateBottomNavActive(visible);
       if (visible === 'estudo') updateAtlasHeader();
       if (visible === 'quiz') syncFlashcardFocus();
