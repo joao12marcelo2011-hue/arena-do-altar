@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.2.0 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.3.0 — Hoje Editorial Pro + Card PNG + Fix Modal Duelo
    Arquivo: ./js/hoje-nav.js (100% offline-first, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.2.0';
+  const VERSION = '3.3.0';
   const BASE_DOC_TITLE = 'Arena do Altar';
   const TAB_TITLES = {
     hoje: 'Hoje',
@@ -771,6 +771,52 @@
         body.hn-reading-focus #tab-estudo li {
           font-size: 1.03em; line-height: 1.72 !important; letter-spacing: 0.01em;
         }
+        /* FIX v3.3.0: garante que o modal oficial do Duelo Relâmpago abra sempre centralizado */
+        #duelModal,
+        #modalDuel,
+        [id*="duel" i].modal-backdrop,
+        [id*="duel" i].hn-v3-modal-backdrop,
+        .modal-backdrop.is-open,
+        .modal-backdrop.open,
+        .modal-backdrop.show {
+          position: fixed !important;
+          inset: 0 !important;
+          top: 0 !important;
+          right: 0 !important;
+          bottom: 0 !important;
+          left: 0 !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 14px !important;
+          z-index: 120 !important;
+        }
+        #duelModal > *,
+        #modalDuel > *,
+        [id*="duel" i].modal-backdrop > *,
+        [id*="duel" i].hn-v3-modal-backdrop > * {
+          max-height: 90dvh !important;
+          overflow-y: auto !important;
+          margin: auto !important;
+          transform: none !important;
+        }
+        /* Preview do Card PNG de Conquistas */
+        .hn-card-preview-wrap {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          margin: 10px 0 12px;
+        }
+        .hn-card-img-preview {
+          width: 100%;
+          max-width: 340px;
+          height: auto;
+          border-radius: var(--radius-md);
+          border: 1px solid var(--border-gold);
+          box-shadow: var(--shadow-md);
+          display: block;
+        }
         @media print {
           .hn-v3-pomo-pill, .hn-v3-exit-focus { display: none !important; }
           #hnBlitzBackdrop, #hnCmdBackdrop { display: none !important; }
@@ -1452,6 +1498,257 @@
     ];
   }
 
+  /* ==================== CARD DE CONQUISTAS OFFLINE (PNG) ==================== */
+  function generateAchievementCardPng() {
+    const canvas = document.createElement('canvas');
+    const w = 750;
+    const h = 1000;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+
+    const state = readAppState();
+    const c = buildCoachSummary(state);
+    const badges = computeBadges(c);
+
+    // Fundo - Gradiente Safira Profundo
+    const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, h * 0.7);
+    bgGrad.addColorStop(0, '#0c1a35');
+    bgGrad.addColorStop(0.5, '#071022');
+    bgGrad.addColorStop(1, '#040812');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Linhas geométricas de fundo
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.05)';
+    ctx.lineWidth = 1;
+    for (let r = 100; r <= 600; r += 100) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Moldura Dourada Ornamentada
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(22, 22, w - 44, h - 44);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(30, 30, w - 60, h - 60);
+
+    const drawCorner = (cx, cy, rx, ry) => {
+      ctx.fillStyle = '#d4af37';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + rx * 28, cy);
+      ctx.lineTo(cx + rx * 14, cy + ry * 14);
+      ctx.lineTo(cx, cy + ry * 28);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawCorner(22, 22, 1, 1);
+    drawCorner(w - 22, 22, -1, 1);
+    drawCorner(22, h - 22, 1, -1);
+    drawCorner(w - 22, h - 22, -1, -1);
+
+    // Cabeçalho
+    ctx.fillStyle = '#d4af37';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('PREPARATÓRIO OFICIAL', w / 2, 60);
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '36px sans-serif';
+    ctx.fillText('🔥', w / 2, 105);
+
+    ctx.fillStyle = '#d4af37';
+    ctx.font = 'bold 34px serif';
+    ctx.fillText('ARENA DO ALTAR', w / 2, 155);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('CARTÃO DE CONQUISTAS', w / 2, 185);
+
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.3)';
+    ctx.beginPath(); ctx.moveTo(80, 205); ctx.lineTo(w - 80, 205); ctx.stroke();
+
+    // Card do Nível
+    ctx.fillStyle = 'rgba(12, 26, 53, 0.7)';
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(60, 225, w - 120, 100, 12); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#d4af37';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`NÍVEL ${c.xp.level} • ${c.xp.rank.toUpperCase()}`, 85, 268);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(`${c.xp.xp} XP ACUMULADOS • Prontidão ${c.avgReadiness}%`, 85, 298);
+
+    // Anel de Prontidão
+    const rx = w - 125;
+    const ry = 275;
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.15)';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(rx, ry, 28, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#d4af37';
+    ctx.beginPath(); ctx.arc(rx, ry, 28, -Math.PI / 2, (-Math.PI / 2) + (Math.PI * 2 * (c.avgReadiness / 100))); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${c.avgReadiness}%`, rx, ry + 5);
+
+    // Métricas
+    const mw = (w - 120 - 24) / 3;
+    const my = 345;
+    const mh = 85;
+    const metrics = [
+      { val: `${c.streaks.current} dias`, label: 'OFENSIVA', icon: '🔥' },
+      { val: `${c.streaks.goalHits} vezes`, label: 'METAS BATIDAS', icon: '✓' },
+      { val: `${c.totalAnswered}`, label: 'QUESTÕES', icon: '📚' }
+    ];
+
+    metrics.forEach((m, idx) => {
+      const mx = 60 + idx * (mw + 12);
+      ctx.fillStyle = 'rgba(12, 26, 53, 0.6)';
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.3)';
+      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 8); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '16px sans-serif';
+      ctx.fillText(m.icon, mx + mw / 2, my + 26);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 17px sans-serif';
+      ctx.fillText(m.val, mx + mw / 2, my + 48);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(m.label, mx + mw / 2, my + 68);
+    });
+
+    // Selos
+    ctx.fillStyle = '#d4af37';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('SELOS DESBLOQUEADOS', w / 2, 465);
+
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.2)';
+    ctx.beginPath(); ctx.moveTo(60, 480); ctx.lineTo(w - 60, 480); ctx.stroke();
+
+    const bx = 60;
+    const by = 500;
+    const bw = (w - 120 - 16) / 2;
+    const bh = 85;
+    badges.forEach((b, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const curX = bx + col * (bw + 16);
+      const curY = by + row * (bh + 12);
+
+      ctx.fillStyle = b.unlocked ? 'rgba(212, 175, 55, 0.12)' : 'rgba(15, 23, 42, 0.4)';
+      ctx.strokeStyle = b.unlocked ? 'rgba(212, 175, 55, 0.5)' : 'rgba(148, 163, 184, 0.15)';
+      ctx.beginPath(); ctx.roundRect(curX, curY, bw, bh, 10); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = b.unlocked ? '#d4af37' : '#475569';
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'left';
+      const bIcon = idx === 0 ? '🏆' : idx === 1 ? '🔥' : idx === 2 ? '📖' : idx === 3 ? '🛡️' : '⚡';
+      ctx.fillText(bIcon, curX + 18, curY + 50);
+
+      ctx.fillStyle = b.unlocked ? '#ffffff' : '#64748b';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(b.label, curX + 55, curY + 36);
+
+      ctx.fillStyle = b.unlocked ? '#d4af37' : '#475569';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(b.desc, curX + 55, curY + 56);
+
+      ctx.fillStyle = b.unlocked ? '#10b981' : '#64748b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(b.unlocked ? 'CONQUISTADO ✓' : 'EM PROGRESSO', curX + 55, curY + 72);
+    });
+
+    // Rodapé
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(212, 175, 55, 0.5)';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('Arena do Altar — Edição Editorial Pro', w / 2, h - 75);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Gerado offline em seu dispositivo', w / 2, h - 55);
+
+    return canvas.toDataURL('image/png');
+  }
+
+  function openShareCardModal() {
+    const dataUrl = generateAchievementCardPng();
+    if (!dataUrl) {
+      showToast('Não foi possível gerar a imagem neste aparelho.');
+      return;
+    }
+
+    let modal = document.getElementById('hnCardModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'hnCardModal';
+      modal.className = 'hn-v3-modal-backdrop';
+      modal.setAttribute('aria-hidden', 'true');
+      modal.innerHTML = `
+        <div class="hn-v3-modal" role="dialog" aria-modal="true" aria-labelledby="hnCardModalTitle">
+          <div class="hn-sheet-head">
+            <div>
+              <span class="hn-v3-card-kicker">Compartilhar progresso</span>
+              <h3 id="hnCardModalTitle">Seu Card de Conquistas</h3>
+            </div>
+            <button type="button" class="icon-btn" id="hnCardModalClose" aria-label="Fechar">✕</button>
+          </div>
+          <div class="hn-card-preview-wrap">
+            <img id="hnCardPreviewImg" class="hn-card-img-preview" alt="Card de conquistas Arena do Altar">
+            <div class="hn-v3-row" style="width:100%;justify-content:center;margin-top:4px;">
+              <button type="button" class="btn btn-primary" id="hnCardBtnDownload" style="flex:1;">Baixar Imagem (PNG)</button>
+              <button type="button" class="btn btn-teal" id="hnCardBtnShare" style="flex:1;">Compartilhar</button>
+            </div>
+          </div>
+          <p class="muted" style="text-align:center;font-size:0.75rem;margin:0;">Imagem gerada 100% offline para salvar ou enviar.</p>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal || ev.target.closest('#hnCardModalClose')) {
+          modal.classList.remove('is-open');
+          modal.setAttribute('aria-hidden', 'true');
+          syncModalScrollLock();
+        } else if (ev.target.closest('#hnCardBtnDownload')) {
+          const a = document.createElement('a');
+          a.href = document.getElementById('hnCardPreviewImg').src;
+          a.download = 'arena-do-altar-conquistas.png';
+          a.click();
+          showToast('Imagem salva!');
+        } else if (ev.target.closest('#hnCardBtnShare')) {
+          const imgUrl = document.getElementById('hnCardPreviewImg').src;
+          if (navigator.share) {
+            fetch(imgUrl).then((r) => r.blob()).then((blob) => {
+              const file = new File([blob], 'arena-do-altar-conquistas.png', { type: 'image/png' });
+              navigator.share({ title: 'Minhas Conquistas — Arena do Altar', files: [file] });
+            }).catch(() => showToast('Não suportado, use Baixar Imagem.'));
+          } else {
+            showToast('Use Baixar Imagem para salvar.');
+          }
+        }
+      });
+    }
+
+    document.getElementById('hnCardPreviewImg').src = dataUrl;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    syncModalScrollLock();
+  }
+
   /* ==================== POMODORO CURTO & MODO FOCO ==================== */
   function ensurePomoPill() {
     if (pomoPill && pomoPill.isConnected) return pomoPill;
@@ -1914,6 +2211,7 @@
       else if (act === 'plano') goToTab('plano');
       else if (act === 'blitz') openPreferredDuel(btn.dataset.mode || 'classic');
       else if (act === 'pomo') openPomodoro(Number(btn.dataset.min) || 15);
+      else if (act === 'share-card') openShareCardModal();
       else if (act === 'study-menu') openSheet('study');
       else if (act === 'atlas') openAtlasModule(btn.dataset.atlas || 'licoes');
       else if (act === 'backup') {
@@ -2129,7 +2427,10 @@
             <span class="hn-v3-card-kicker">Conquistas offline</span>
             <h2 class="hn-v3-card-title">Selos de Progresso</h2>
           </div>
-          <span class="chip ${unlockedCount === badges.length ? 'ok' : 'gold'}">${unlockedCount}/${badges.length}</span>
+          <div class="hn-v3-row" style="gap:6px;">
+            <span class="chip ${unlockedCount === badges.length ? 'ok' : 'gold'}">${unlockedCount}/${badges.length}</span>
+            <button type="button" class="hn-v3-inline-btn" data-hn-action="share-card">Card PNG</button>
+          </div>
         </div>
         <div class="hn-v3-badges">
           ${badges.map((b) => `
@@ -2529,6 +2830,7 @@
       else if (act === 'account') $('#btnAccount')?.click();
       else if (act === 'pomo') openPomodoro(Number(arg) || 15);
       else if (act === 'focus') toggleReadingFocus();
+      else if (act === 'share-card') openShareCardModal();
     });
 
     let startY = 0;
@@ -2617,6 +2919,7 @@
         { act: 'quick-session', arg: '', icon: 'timer', tone: 'is-teal', title: 'Sessão Rápida (5 min)', sub: 'Sessão integrada: questões + flashcards' },
         { act: 'pomo', arg: '15', icon: 'clock', tone: '', title: 'Cronômetro (15 / 25 min)', sub: 'Pomodoro curto com pausa e aviso sonoro' },
         { act: 'focus', arg: '', icon: 'book', tone: 'is-teal', title: 'Modo Foco de Leitura', sub: 'Esconde barras extras para telas pequenas' },
+        { act: 'share-card', arg: '', icon: 'share', tone: '', title: 'Gerar Card PNG de Conquistas', sub: 'Salve ou compartilhe seu progresso offline' },
         { act: 'favorites', arg: '', icon: 'star', tone: '', title: 'Favoritas / Dúvidas', sub: `${getFavoritesCount(state)} questões salvas` },
         { act: 'tab', arg: 'erros', icon: 'alert', tone: 'is-bad', title: 'Desempenho & Erros', sub: `${errs} ${errs === 1 ? 'erro ativo' : 'erros ativos'} no caderno` },
         { act: 'tab', arg: 'jogo', icon: 'game', tone: 'is-teal', title: 'Jogos de Fixação', sub: 'Associação de pares e cronologia' },
@@ -2747,15 +3050,23 @@
 
   /* ==================== DUELO RELÂMPAGO PRO ==================== */
   function openPreferredDuel(mode) {
-    if (typeof window.ALTAR_APP?.openDuelDirect === 'function') {
-      window.ALTAR_APP.openDuelDirect();
-      return;
+    if (sheetBackdrop?.classList.contains('is-open')) {
+      closeSheet(true);
     }
-    if (typeof window.ALTAR_EXTRAS?.openDuel === 'function') {
-      window.ALTAR_EXTRAS.openDuel();
-      return;
-    }
-    openBlitzModal(mode || 'classic');
+    const launch = () => {
+      if (typeof window.ALTAR_APP?.openDuelDirect === 'function') {
+        window.ALTAR_APP.openDuelDirect();
+        return;
+      }
+      if (typeof window.ALTAR_EXTRAS?.openDuel === 'function') {
+        window.ALTAR_EXTRAS.openDuel();
+        return;
+      }
+      openBlitzModal(mode || 'classic');
+    };
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(launch);
+    });
   }
 
   function buildBlitzModal() {
@@ -3217,6 +3528,7 @@
       { title: 'Cronômetro Pomodoro 15 min', sub: 'Abrir cronômetro curto com pausa e alerta sonoro', tag: 'Foco', run: () => openPomodoro(15) },
       { title: 'Cronômetro Pomodoro 25 min', sub: 'Abrir cronômetro padrão com pausa e alerta sonoro', tag: 'Foco', run: () => openPomodoro(25) },
       { title: 'Alternar Modo Foco de Leitura', sub: 'Esconder barras e cabeçalhos extras nas lições', tag: 'Foco', run: () => toggleReadingFocus() },
+      { title: 'Gerar Card PNG de Conquistas', sub: 'Exportar imagem offline com nível, ofensiva e selos', tag: 'Ação', run: () => openShareCardModal() },
       { title: 'Imprimir Cola de Revisão (PDF)', sub: 'Resumo pronto para impressão', tag: 'Ação', run: () => $('#btnPrintCheatSheet')?.click() }
     ];
 
@@ -3553,6 +3865,8 @@
     closePomodoro,
     toggleReadingFocus,
     setReadingFocus,
+    openShareCardModal,
+    generateAchievementCardPng,
     getSessions: getSessionLogs,
     destroyTimer
   };
