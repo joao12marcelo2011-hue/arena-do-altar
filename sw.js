@@ -5,7 +5,7 @@
  *   - Inclui ./css/correcoes-ui-v341.css
  *   - Mantém ./js/consulta-rapida.js, ./js/cola-erros.js e ./js/ui-upgrade-v34.js
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.4.5';
+const SW_VERSION = 'arena-do-altar-v3.4.6';
 
 const PRECACHE_ASSETS = [
   './',
