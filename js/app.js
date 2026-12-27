@@ -5075,3 +5075,147 @@
   if (Array.isArray(D.CHRONO_ROUNDS)) D.CHRONO_ROUNDS.push(...EXTRA_CHRONO_ROUNDS);
   else D.CHRONO_ROUNDS = EXTRA_CHRONO_ROUNDS;
 })();
+
+
+/* ===== V2.9 ADDITIONS: Alertas de Banca (L01-L04), Troca Fina 2027, Checklist ARC e Destaque de Negativas ===== */
+(function () {
+  const ALERTAS_BANCA_2027 = [
+    {
+      licao: 'L01',
+      titulo: "Capa: 'Levíticos' vs. lição: 'Levítico'",
+      apostila: "Capa grafa no plural ('Levíticos').",
+      biblia_ou_fato: "Título correto no singular ('Levítico').",
+      tipo: 'grafia'
+    },
+    {
+      licao: 'L01',
+      titulo: 'Origem da Vulgata',
+      apostila: 'Texto cita a Vulgata vindo do grego.',
+      biblia_ou_fato: 'Fora da apostila, o AT veio principalmente do hebraico (com trechos em aramaico).',
+      tipo: 'divergencia'
+    },
+    {
+      licao: 'L01',
+      titulo: 'Quem cita Lc 10.27',
+      apostila: 'Atribui a citação a Jesus.',
+      biblia_ou_fato: 'Quem cita Lc 10.27 no texto bíblico é o doutor da lei.',
+      tipo: 'atribuicao'
+    },
+    {
+      licao: 'L02',
+      titulo: 'Texto-base Lv 9.15.24',
+      apostila: "Grafado como 'Lv 9.15.24'.",
+      biblia_ou_fato: 'Atenção à pontuação/referência na hora de ler a questão.',
+      tipo: 'grafia'
+    },
+    {
+      licao: 'L02',
+      titulo: 'Rótulos invertidos (pecado × culpa)',
+      apostila: 'Inverte os rótulos entre oferta pelo pecado e pela culpa em relação à L01.',
+      biblia_ou_fato: 'Conferir sempre se a questão segue a L01 ou a L02.',
+      tipo: 'divergencia'
+    },
+    {
+      licao: 'L02',
+      titulo: "Item 2.5 ('oferta de animais')",
+      apostila: "Usa Lv 5.14-19 no item 'oferta de animais'.",
+      biblia_ou_fato: 'Passagem trata da oferta pela culpa.',
+      tipo: 'referencia'
+    },
+    {
+      licao: 'L02',
+      titulo: 'Referências inválidas/imprecisas',
+      apostila: 'Cita Am 4.15 e Jo 1.1-32.',
+      biblia_ou_fato: 'Am 4.15 não existe; a referência correta de João é Jo 1.32.',
+      tipo: 'referencia'
+    },
+    {
+      licao: 'L03',
+      titulo: 'Retorno de Neemias',
+      apostila: 'Cita volta em 432 a.C. e ausência entre 433–425 a.C.',
+      biblia_ou_fato: 'Atentar para a faixa 433–425 a.C. vs. ano pontual 432 a.C.',
+      tipo: 'cronologia'
+    },
+    {
+      licao: 'L03',
+      titulo: 'Texto-base Ml 2.10-16',
+      apostila: 'Não é explicado versículo por versículo na lição.',
+      biblia_ou_fato: 'Vale leitura direta na ARC.',
+      tipo: 'leitura'
+    },
+    {
+      licao: 'L04',
+      titulo: 'Fp 3.17 no lugar de Cl 3.17',
+      apostila: 'Cita Fp 3.17 para o conteúdo de Cl 3.17.',
+      biblia_ou_fato: 'O conteúdo corresponde a Colossenses 3.17.',
+      tipo: 'referencia'
+    },
+    {
+      licao: 'L04',
+      titulo: 'At 10.45 no lugar de At 10.25',
+      apostila: 'Cita At 10.45 ao falar de prostração.',
+      biblia_ou_fato: 'O episódio da prostração está em Atos 10.25.',
+      tipo: 'referencia'
+    },
+    {
+      licao: 'L04',
+      titulo: 'Referência de Bruce',
+      apostila: "Indica 'p. 2026'.",
+      biblia_ou_fato: 'O ano da obra é 2010 (não 2026).',
+      tipo: 'bibliografia'
+    }
+  ];
+
+  const TROCAS_FINAS_2027 = [
+    { a: 'Malakhyah', b: 'Maleachy', foco: 'Grafia/origem do nome Malaquias' },
+    { a: 'Ml 3.10 (multiplicação)', b: 'Ml 3.11 (proteção)', foco: 'Promessas distintas' },
+    { a: 'Ml 3.11 (proteção)', b: 'Ml 3.12 (prosperidade)', foco: 'Sequência de bênçãos' },
+    { a: '56× "Disse o Senhor"', b: '73× "santo"', foco: 'Contagem de termos-chave' },
+    { a: '≈40 citações no NT', b: '56× / 73×', foco: 'Não trocar contagem de citações' },
+    { a: 'Lv 19 = Sermão do Monte', b: 'Hebreus = comentário de Levítico', foco: 'Paralelos bíblicos' },
+    { a: 'Ageu e Zacarias', b: 'Esdras e Neemias', foco: 'Profetas vs. livros históricos' }
+  ];
+
+  const LEITURA_ARC_OBRIGATORIA = [
+    'Lv 1', 'Lv 2', 'Lv 3', 'Lv 4', 'Lv 5',
+    'Lv 8', 'Lv 9', 'Lv 16', 'Lv 19', 'Lv 23', 'Lv 27',
+    'Ml 1', 'Ml 2', 'Ml 3', 'Ml 4'
+  ];
+
+  const ARC_KEY = 'arena_do_altar_leitura_arc_v1';
+  const getArcDone = () => {
+    try { return JSON.parse(localStorage.getItem(ARC_KEY) || '[]'); } catch { return []; }
+  };
+  const setArcDone = (arr) => {
+    try { localStorage.setItem(ARC_KEY, JSON.stringify(arr)); } catch {}
+  };
+
+  window.ALTAR_BANCA_2027 = {
+    ALERTAS_BANCA_2027,
+    TROCAS_FINAS_2027,
+    LEITURA_ARC_OBRIGATORIA,
+    getArcDone,
+    toggleArcChapter(cap) {
+      const done = new Set(getArcDone());
+      if (done.has(cap)) done.delete(cap); else done.add(cap);
+      const next = Array.from(done);
+      setArcDone(next);
+      return next;
+    },
+    arcProgress() {
+      const done = getArcDone().filter((c) => LEITURA_ARC_OBRIGATORIA.includes(c));
+      return {
+        lidos: done.length,
+        total: LEITURA_ARC_OBRIGATORIA.length,
+        pct: Math.round((done.length / LEITURA_ARC_OBRIGATORIA.length) * 100)
+      };
+    },
+    highlightNegativas(texto) {
+      if (typeof texto !== 'string') return '';
+      return texto.replace(
+        /\b(INCORRETA|INCORRETO|EXCETO|NÃO É|NAO E|NÃO CORRESPONDE|NAO CORRESPONDE|NÃO)\b/gi,
+        '<mark class="neg-alert" style="background:#ffe4e6;color:#9f1239;padding:0 3px;border-radius:4px;font-weight:700;">$1</mark>'
+      );
+    }
+  };
+})();
