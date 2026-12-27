@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.0.3 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.0.4 — Hoje Editorial Pro + Motor Adaptativo
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -7,7 +7,7 @@
      - Roteamento unificado (Hoje + 5 abas + deep-links por hash)
      - Cabeçalho dinâmico do módulo ativo (#hnAtlasHeader) + atlas-non-licoes
      - Dashboard Editorial "Hoje": anel de meta, trilha de níveis, ofensiva
-       backup-safe, streak recorde, heatmap de 28 dias e plano express de 5 min
+       backup-safe, streak recorde, heatmap de 28 dias interativo e plano express de 5 min
      - Motor Adaptativo (SmartCoach): detecta lição mais fraca, erros ativos,
        cards SRS vencidos e simulado salvo para montar a melhor próxima ação
      - Busca Rápida / Command Palette (Ctrl+K / Cmd+K) com filtro sem acentos
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.0.3';
+  const VERSION = '3.0.4';
 
   // Chaves preservadas da v2.9.2 (compatibilidade total com progresso existente)
   const DAYS_KEY = 'arena_do_altar_days_v1';
@@ -212,6 +212,7 @@
   let lastAtlasHeaderKey = '';
   let verseOffset = 0;
   let heatmapOpen = false;
+  let selectedHeatDay = dateKeyFromDate(new Date());
   let noteOpen = false;
   let currentTab = 'hoje';
 
@@ -478,7 +479,7 @@
     const style = document.createElement('style');
     style.id = 'hnV3Styles';
     style.textContent = `
-      /* Arena do Altar — Extensões Visuais v3.0 (herda tokens dos 4 temas) */
+      /* Arena do Altar — Extensões Visuais v3.0.4 (herda tokens dos 4 temas) */
       .hn-v3-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .hn-v3-search-btn {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -530,12 +531,25 @@
         display: flex; align-items: center; justify-content: center;
         font-size: 0.66rem; font-weight: 700; font-variant-numeric: tabular-nums;
         background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+        cursor: pointer; transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
       }
+      .hn-v3-heat-cell:hover { border-color: var(--gold-bright); transform: translateY(-1px); }
+      .hn-v3-heat-cell.is-selected { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
       .hn-v3-heat-cell.lv-1 { background: var(--gold-bg); border-color: var(--border-gold); color: var(--gold-bright); }
       .hn-v3-heat-cell.lv-2 { background: var(--gold-bg-strong); border-color: var(--gold); color: var(--gold-bright); }
       .hn-v3-heat-cell.lv-3 { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
       .hn-v3-heat-cell.lv-4 { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
       .hn-v3-heat-cell.is-today { box-shadow: 0 0 0 2px var(--gold-bright); }
+      .hn-v3-day-detail {
+        margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-md);
+        background: var(--surface-2); border: 1px solid var(--border-gold);
+        display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem;
+        animation: hnV3FadeIn 0.2s var(--ease);
+      }
+      .hn-v3-day-detail strong { color: var(--text); font-size: 0.84rem; }
+      .hn-v3-day-detail span { color: var(--muted); }
+      .hn-ring-fill.is-done { filter: drop-shadow(0 0 6px var(--ok)); }
+      @keyframes hnV3FadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
       .hn-v3-stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
       .hn-v3-mini-stat {
         padding: 8px 9px; border-radius: var(--radius-sm);
@@ -907,9 +921,21 @@
     const level = Math.max(1, Number(official?.level) || Number(state?.level) || (Number.isFinite(lvlFromDom) ? lvlFromDom : Math.floor(xp / 100) + 1));
     const rank = String(official?.rank || state?.rank || $('#xpRank')?.textContent || 'Iniciante do Altar').trim();
     const officialPct = Number(official?.pct);
-    const xpInLevel = Number.isFinite(officialPct) ? clamp(officialPct, 0, 100) : (xp % 100);
-    const pctToNext = clamp(xpInLevel, 0, 100);
-    return { xp, level, rank, xpInLevel, pctToNext };
+    const pctToNext = Number.isFinite(officialPct) ? clamp(Math.round(officialPct), 0, 100) : (xp % 100);
+
+    // Calcula XP real restante caso storage.js forneça remaining / next / max
+    let xpRemaining = null;
+    if (Number.isFinite(Number(official?.remaining))) {
+      xpRemaining = Math.max(0, Math.round(Number(official.remaining)));
+    } else if (Number.isFinite(Number(official?.nextXp))) {
+      xpRemaining = Math.max(0, Math.round(Number(official.nextXp) - xp));
+    } else if (Number.isFinite(Number(official?.next))) {
+      xpRemaining = Math.max(0, Math.round(Number(official.next) - xp));
+    } else if (Number.isFinite(Number(official?.max))) {
+      xpRemaining = Math.max(0, Math.round(Number(official.max) - xp));
+    }
+
+    return { xp, level, rank, xpInLevel: pctToNext, pctToNext, xpRemaining };
   }
 
   function computeStreaks(goal) {
@@ -1594,6 +1620,9 @@
       } else if (act === 'next-verse') {
         verseOffset += 1;
         renderHome();
+      } else if (act === 'select-heat-day') {
+        selectedHeatDay = btn.dataset.day || dateKeyFromDate(new Date());
+        renderHome();
       } else if (act === 'toggle-heat') {
         heatmapOpen = !heatmapOpen;
         savePrefs({ heatmapOpen });
@@ -1702,15 +1731,33 @@
       `;
     }).join('');
 
+    const selectedDayObj = heat.find((d) => d.key === selectedHeatDay) || heat[heat.length - 1] || null;
+    const daySessions = selectedDayObj
+      ? getSessionLogs().filter((s) => dateKeyFromDate(new Date(s.ts)) === selectedDayObj.key)
+      : [];
+    const dayHits = daySessions.reduce((acc, s) => acc + (Number(s.hits) || 0), 0);
+    const dayTotal = daySessions.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+    const daySec = daySessions.reduce((acc, s) => acc + (Number(s.sec) || 0), 0);
+
+    const dayDetailHtml = (heatmapOpen && selectedDayObj) ? `
+      <div class="hn-v3-day-detail" aria-live="polite">
+        <strong>Dia ${esc(formatShortBrDate(selectedDayObj.key + 'T12:00:00'))}${selectedDayObj.isToday ? ' (Hoje)' : ''}</strong>
+        <span>${selectedDayObj.count} ${selectedDayObj.count === 1 ? 'questão registrada' : 'questões registradas'} • Meta: ${selectedDayObj.count >= c.goal ? 'Batida ✓' : 'Não atingida'}</span>
+        ${daySessions.length ? `<span>Duelos/sessões: ${daySessions.length} • ${dayHits}/${dayTotal} acertos • ${formatDuration(daySec)}</span>` : '<span>Nenhuma sessão de Duelo registrada neste dia.</span>'}
+      </div>
+    ` : '';
+
     const heatHtml = heatmapOpen ? `
+      <div class="hn-trail" aria-label="Trilha de níveis" style="margin-top:6px;">${trailHtml}</div>
       <div class="hn-v3-stats-row">
         <div class="hn-v3-mini-stat"><span>Sequência</span><strong>${c.streaks.current}d</strong></div>
         <div class="hn-v3-mini-stat"><span>Recorde</span><strong>${c.streaks.best}d</strong></div>
         <div class="hn-v3-mini-stat"><span>Metas batidas</span><strong>${c.streaks.goalHits}d</strong></div>
       </div>
       <div class="hn-v3-heatmap" aria-label="Atividade dos últimos 28 dias">
-        ${heat.map((d) => `<div class="hn-v3-heat-cell ${d.lvl ? `lv-${d.lvl}` : ''} ${d.isToday ? 'is-today' : ''}" title="${esc(d.key)}: ${d.count} questões">${d.dayNum}</div>`).join('')}
+        ${heat.map((d) => `<button type="button" class="hn-v3-heat-cell ${d.lvl ? `lv-${d.lvl}` : ''} ${d.isToday ? 'is-today' : ''} ${d.key === selectedHeatDay ? 'is-selected' : ''}" data-hn-action="select-heat-day" data-day="${esc(d.key)}" title="${esc(d.key)}: ${d.count} questões">${d.dayNum}</button>`).join('')}
       </div>
+      ${dayDetailHtml}
     ` : '';
 
     const pinsHtml = pins.length ? `
@@ -1770,7 +1817,10 @@
       </button>
     `).join('');
 
-    const nextXpMissing = Math.max(0, 100 - c.xp.xpInLevel);
+    const nextXpMissingPct = Math.max(0, 100 - c.xp.pctToNext);
+    const nextXpLabel = c.xp.xpRemaining !== null
+      ? `Faltam ${c.xp.xpRemaining} XP p/ nív. ${c.xp.level + 1}`
+      : `Faltam ${nextXpMissingPct}% p/ nív. ${c.xp.level + 1}`;
     const goalDesc = doneGoal
       ? 'Meta concluída hoje! Mantenha o ritmo com um Duelo Relâmpago ou revise favoritos.'
       : `Faltam ${c.remaining} ${c.remaining === 1 ? 'questão' : 'questões'} para fechar seu alvo diário.`;
@@ -1798,14 +1848,13 @@
               <p class="hn-goal-desc">${esc(goalDesc)}</p>
               <div class="hn-xp-line">
                 <span><strong>${c.xp.xp} XP</strong> • Prontidão ${c.avgReadiness}%</span>
-                <span>+${nextXpMissing} p/ nív. ${c.xp.level + 1}</span>
+                <span>${esc(nextXpLabel)}</span>
               </div>
             </div>
           </div>
-          <div class="hn-trail" aria-label="Trilha de níveis">${trailHtml}</div>
           <div class="hn-recovered-bar">
             <span>Erros ativos: <strong>${c.errors}</strong> • Recuperados: <strong>${c.recovered}</strong></span>
-            <button type="button" class="hn-v3-inline-btn" data-hn-action="toggle-heat">${heatmapOpen ? 'Ocultar 28d' : 'Ver 28 dias'}</button>
+            <button type="button" class="hn-v3-inline-btn" data-hn-action="toggle-heat">${heatmapOpen ? 'Recolher detalhes' : 'Ver detalhes e 28d'}</button>
           </div>
           <div class="hn-week" aria-label="Últimos 7 dias">${weekHtml}</div>
           ${heatHtml}
