@@ -1,41 +1,18 @@
 /* =====================================================================
- * Arena do Altar — Utilitários & Versão Centralizada (v3.3.2)
- * Arquivo: ./js/utils.js (100% offline-first, zero deps, CSP-safe)
+ * Arena do Altar — Utilitários Gerais & Versão Centralizada (v3.3.2)
  * ===================================================================== */
 (function (global) {
   'use strict';
 
   const APP_VERSION = 'v3.3.2';
   const CACHE_NAME = `arena-do-altar-${APP_VERSION}`;
-  const THEME_KEY = 'arena_do_altar_theme';
-  const ALLOWED_THEMES = ['dark', 'light', 'emerald', 'oled'];
-  const THEME_META_COLOR = {
-    dark: '#080E1B',
-    light: '#F5EFE3',
-    emerald: '#07120F',
-    oled: '#000000'
-  };
+  const THEME_KEY = 'arena_do_altar_theme_v1';
 
-  /* -------------------- DOM Helpers -------------------- */
-  function $(sel, root) {
-    try {
-      return (root || document).querySelector(sel);
-    } catch (_) {
-      return null;
-    }
-  }
+  const $ = (sel, root = document) => (root ? root.querySelector(sel) : null);
+  const $$ = (sel, root = document) => (root ? Array.from(root.querySelectorAll(sel)) : []);
 
-  function $$(sel, root) {
-    try {
-      return Array.from((root || document).querySelectorAll(sel));
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /* -------------------- Segurança & Texto -------------------- */
-  function esc(val) {
-    return String(val ?? '')
+  function escapeHtml(str) {
+    return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -43,197 +20,172 @@
       .replace(/'/g, '&#39;');
   }
 
-  function normText(val) {
-    return String(val ?? '')
-      .toLowerCase()
+  function normalizeText(str) {
+    return String(str ?? '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
   }
 
-  function norm(val) {
-    return normText(val);
-  }
-
-  function uid(prefix) {
-    const p = prefix ? String(prefix) : 'id';
-    return `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function clamp(num, min, max) {
-    const n = Number(num);
-    if (!Number.isFinite(n)) return min;
-    return Math.min(max, Math.max(min, n));
+  function levenshtein(a, b) {
+    const s = String(a || '');
+    const t = String(b || '');
+    const m = s.length;
+    const n = t.length;
+    if (!m) return n;
+    if (!n) return m;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return dp[m][n];
   }
 
   function shuffle(arr) {
     const copy = Array.isArray(arr) ? arr.slice() : [];
-    for (let i = copy.length - 1; i > 0; i -= 1) {
+    for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
   }
 
-  function debounce(fn, wait) {
-    let t = null;
-    return function debounced(...args) {
-      global.clearTimeout(t);
-      t = global.setTimeout(() => fn.apply(this, args), wait || 120);
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const mm = String(Math.floor(s / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    return `${mm}:${ss}`;
+  }
+
+  function todayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDateBR(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString('pt-BR');
+  }
+
+  function debounce(fn, wait = 160) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
     };
   }
 
-  /* -------------------- Datas -------------------- */
-  function todayKey(d) {
-    const dt = d instanceof Date ? d : new Date();
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-  }
-
-  function formatDateBR(dateOrIso) {
-    const dt = dateOrIso instanceof Date ? dateOrIso : new Date(dateOrIso);
-    if (Number.isNaN(dt.getTime())) return '—';
-    return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
-  }
-
-  function formatTime(sec) {
-    const s = Math.max(0, Math.floor(Number(sec) || 0));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-  }
-
-  /* -------------------- Storage Seguro -------------------- */
-  function safeGet(key, fallback) {
-    try {
-      const val = global.localStorage.getItem(key);
-      return val === null ? fallback : val;
-    } catch (_) {
-      return fallback;
-    }
-  }
-
-  function safeSet(key, value) {
-    try {
-      global.localStorage.setItem(key, value);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function safeReadJSON(key, fallback) {
-    const raw = safeGet(key, '');
-    if (!raw) return fallback;
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed !== null && parsed !== undefined ? parsed : fallback;
-    } catch (_) {
-      return fallback;
-    }
-  }
-
-  function safeWriteJSON(key, value) {
-    try {
-      return safeSet(key, JSON.stringify(value));
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /* -------------------- Toast -------------------- */
   let toastTimer = null;
-
-  function toast(msg, ms) {
+  function toast(msg, ms = 2400) {
     const el = $('#toast');
     if (!el) return;
     el.textContent = String(msg ?? '');
     el.classList.add('show');
-    global.clearTimeout(toastTimer);
-    toastTimer = global.setTimeout(() => {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
       el.classList.remove('show');
-    }, Number(ms) || 2400);
+    }, ms);
   }
 
   function hideToast() {
-    global.clearTimeout(toastTimer);
-    const el = $('#toast');
-    if (el) el.classList.remove('show');
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    $('#toast')?.classList.remove('show');
   }
 
-  /* -------------------- Tema & Versão -------------------- */
+  function haptic(pattern = 15, enabled = true) {
+    if (!enabled) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) { /* noop */ }
+  }
+
+  function beep(enabled = true) {
+    if (!enabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 660;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.16);
+      setTimeout(() => ctx.close().catch(() => {}), 260);
+    } catch (_) { /* noop */ }
+  }
+
+  function openModal(sel) {
+    const el = typeof sel === 'string' ? $(sel) : sel;
+    if (!el) return;
+    el.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeModal(sel) {
+    const el = typeof sel === 'string' ? $(sel) : sel;
+    if (!el) return;
+    el.classList.add('hidden');
+    if (!$$('.modal-backdrop:not(.hidden)').length) {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
   function getActiveTheme() {
     try {
-      const current =
+      return (
         document.documentElement.getAttribute('data-theme') ||
-        (document.body && document.body.getAttribute('data-theme')) ||
-        safeGet(THEME_KEY, 'dark') ||
-        'dark';
-      return ALLOWED_THEMES.includes(current) ? current : 'dark';
+        localStorage.getItem(THEME_KEY) ||
+        'dark'
+      );
     } catch (_) {
       return 'dark';
     }
   }
 
   function applyTheme(theme) {
-    const safe = ALLOWED_THEMES.includes(theme) ? theme : 'dark';
+    const allowed = ['dark', 'light', 'emerald', 'oled'];
+    const safe = allowed.includes(theme) ? theme : 'dark';
     document.documentElement.setAttribute('data-theme', safe);
-    if (document.body) {
-      document.body.setAttribute('data-theme', safe);
-    }
-    safeSet(THEME_KEY, safe);
-
-    const meta = $('#metaThemeColor') || $('meta[name="theme-color"]');
-    if (meta && THEME_META_COLOR[safe]) {
-      meta.setAttribute('content', THEME_META_COLOR[safe]);
-    }
-
-    const sel = $('#themeSelect');
-    if (sel && sel.value !== safe) {
-      sel.value = safe;
-    }
+    try {
+      localStorage.setItem(THEME_KEY, safe);
+    } catch (_) { /* noop */ }
     return safe;
   }
 
   function syncVersionElements() {
-    $$('[data-app-version]').forEach((el) => {
+    document.querySelectorAll('[data-app-version]').forEach((el) => {
       el.textContent = APP_VERSION;
     });
   }
 
-  /* -------------------- Inicialização -------------------- */
-  function boot() {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncVersionElements);
+  } else {
     syncVersionElements();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot, { once: true });
-  } else {
-    boot();
-  }
-
   global.ALTAR_UTILS = {
-    APP_VERSION,
-    CACHE_NAME,
-    $,
-    $$,
-    esc,
-    norm,
-    normText,
-    uid,
-    clamp,
-    shuffle,
-    debounce,
-    todayKey,
-    formatDateBR,
-    formatTime,
-    safeGet,
-    safeSet,
-    safeReadJSON,
-    safeWriteJSON,
-    toast,
-    hideToast,
-    getActiveTheme,
-    applyTheme,
-    syncVersionElements
+    APP_VERSION, CACHE_NAME, getActiveTheme, applyTheme, syncVersionElements,
+    $, $$, escapeHtml, normalizeText, levenshtein, shuffle,
+    formatTime, todayKey, formatDateBR, debounce, toast, hideToast,
+    haptic, beep, openModal, closeModal
   };
 })(window);
