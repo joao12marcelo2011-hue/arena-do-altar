@@ -1385,8 +1385,8 @@
   function formatQuestionWithNegHighlight(text) {
     const safe = U.escapeHtml(String(text || ''));
     return safe.replace(
-      /\b(INCORRET[AO]S?|EXCETO|FALS[AO]S?|ERRAD[AO]S?|N[ÃA]O\s+(?:[ÉE]|CORRESPONDE|FAZ|EST[ÁA]|PERTENCE|ERA|FOI))\b/gi,
-      '<mark style="background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad-border);border-radius:4px;padding:0 4px;font-weight:800;">$1</mark>'
+      /(^|[\s([{"'“‘])(INCORRET[AO]S?|EXCETO|FALS[AO]S?|ERRAD[AO]S?|N[ÃA]O\s+(?:[ÉE]|CORRESPONDE|FAZ|EST[ÁA]|PERTENCE|ERA|FOI|PODE|DEVE|SE\s+APLICA)|N[ÃA]O)(?=$|[\s.,;:!?)\]}"'”’])/gi,
+      '$1<mark class="neg-alert" style="background:var(--bad-bg, #ffe4e6);color:var(--bad, #9f1239);border:1px solid var(--bad-border, #fda4af);border-radius:4px;padding:0 4px;font-weight:800;">$2</mark>'
     );
   }
 
@@ -5218,4 +5218,129 @@
       );
     }
   };
+
+  function renderBanca2027Cards() {
+    const estudoTab = U.$('#tab-estudo');
+    if (!estudoTab) return;
+
+    // 1) Checklist de Leitura Bíblica ARC Obrigatória
+    let arcCard = U.$('#arcChecklistCard');
+    if (!arcCard) {
+      arcCard = document.createElement('div');
+      arcCard.id = 'arcChecklistCard';
+      arcCard.className = 'card';
+      arcCard.style.marginTop = '16px';
+      const anchor = U.$('#confusionComparatorCard') || estudoTab;
+      if (anchor === estudoTab) estudoTab.appendChild(arcCard);
+      else anchor.parentNode.insertBefore(arcCard, anchor.nextSibling);
+    }
+
+    const prog = window.ALTAR_BANCA_2027.arcProgress();
+    const doneSet = new Set(window.ALTAR_BANCA_2027.getArcDone());
+    const capsHtml = LEITURA_ARC_OBRIGATORIA.map((cap) => {
+      const done = doneSet.has(cap);
+      return `<button type="button" class="seg-btn${done ? ' active' : ''}" data-arc-cap="${cap}" aria-pressed="${done ? 'true' : 'false'}" style="min-width:64px;">${done ? '✓ ' : ''}${cap}</button>`;
+    }).join('');
+
+    arcCard.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Leitura Obrigatória • Salva no aparelho</span>
+          <h3>Checklist de Leitura Bíblica (ARC)</h3>
+        </div>
+        <span class="chip ${prog.pct === 100 ? 'ok' : 'teal'}" id="arcProgChip">${prog.lidos}/${prog.total} (${prog.pct}%)</span>
+      </div>
+      <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" id="arcProgFill" style="width:${prog.pct}%;"></div></div>
+      <div class="btn-row" style="flex-wrap:wrap;gap:8px;" id="arcCapsRow">${capsHtml}</div>
+    `;
+
+    U.$$('[data-arc-cap]', arcCard).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.ALTAR_BANCA_2027.toggleArcChapter(btn.dataset.arcCap);
+        renderBanca2027Cards();
+      });
+    });
+
+    // 2) Card de Alertas de Banca (Na apostila × Na Bíblia)
+    let alertasCard = U.$('#alertasBanca2027Card');
+    if (!alertasCard) {
+      alertasCard = document.createElement('div');
+      alertasCard.id = 'alertasBanca2027Card';
+      alertasCard.className = 'card';
+      alertasCard.style.marginTop = '16px';
+      arcCard.parentNode.insertBefore(alertasCard, arcCard.nextSibling);
+    }
+
+    const alertsHtml = ALERTAS_BANCA_2027.map((a) => `
+      <div class="study-block" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <strong style="font-size:0.9rem;">${U.escapeHtml(a.titulo)}</strong>
+          <span class="chip gold" style="font-size:0.72rem;">${U.escapeHtml(a.licao)} • ${U.escapeHtml(a.tipo)}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;">
+          <div style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);">
+            <span class="kicker" style="font-size:0.68rem;">Na apostila</span>
+            <p style="font-size:0.82rem;margin:2px 0 0;">${U.escapeHtml(a.apostila)}</p>
+          </div>
+          <div style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);">
+            <span class="kicker" style="font-size:0.68rem;color:var(--teal);">Na Bíblia / Fato</span>
+            <p style="font-size:0.82rem;margin:2px 0 0;">${U.escapeHtml(a.biblia_ou_fato)}</p>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    alertasCard.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Revisão L01–L04 • Divergências</span>
+          <h3>Alertas de Banca: Na apostila × Na Bíblia</h3>
+        </div>
+        <span class="chip warn">${ALERTAS_BANCA_2027.length} alertas</span>
+      </div>
+      ${alertsHtml}
+    `;
+
+    // 3) Card visual de Troca Fina de Palavras (2027)
+    let trocasCard = U.$('#trocasFinas2027Card');
+    if (!trocasCard) {
+      trocasCard = document.createElement('div');
+      trocasCard.id = 'trocasFinas2027Card';
+      trocasCard.className = 'card';
+      trocasCard.style.marginTop = '16px';
+      alertasCard.parentNode.insertBefore(trocasCard, alertasCard.nextSibling);
+    }
+
+    const trocasHtml = TROCAS_FINAS_2027.map((t) => `
+      <div class="study-block" style="margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span class="chip teal" style="font-size:0.72rem;">${U.escapeHtml(t.foco)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.88rem;">
+          <strong>${U.escapeHtml(t.a)}</strong>
+          <span class="muted">×</span>
+          <strong>${U.escapeHtml(t.b)}</strong>
+        </div>
+      </div>
+    `).join('');
+
+    trocasCard.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="kicker">Pegadinhas de 2027</span>
+          <h3>Troca Fina de Palavras</h3>
+        </div>
+        <span class="chip gold">${TROCAS_FINAS_2027.length} pares</span>
+      </div>
+      ${trocasHtml}
+    `;
+  }
+
+  window.ALTAR_BANCA_2027.renderCards = renderBanca2027Cards;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(renderBanca2027Cards, 80));
+  } else {
+    setTimeout(renderBanca2027Cards, 80);
+  }
+
 })();
