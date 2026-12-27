@@ -1,0 +1,108 @@
+/* =====================================================================
+ * Arena do Altar v3.4.1 — Correções Visuais & UI (Patch do Vídeo)
+ * Arquivo: ./css/correcoes-ui-v341.css
+ * Carregar POR ÚLTIMO no <head> do index.html (após ui-upgrade-v34.css)
+ * ===================================================================== */
+
+/* 1. CORREÇÃO CRÍTICA: SVGs gigantes dentro de "Estudos à parte" (.ep-card)
+ *    No vídeo (00:48–01:12), os ícones de check, balança e alerta ocupavam
+ *    quase toda a largura do card por falta de width/height no SVG/CSS. */
+.ep-card svg:not(.chart-svg):not(.tabernacle-svg),
+.ep-callout svg,
+.ep-card-head svg,
+.ep-details summary svg,
+.ep-actions svg {
+  width: 18px !important;
+  height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  flex: 0 0 18px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.ep-card-head > svg,
+.ep-card > svg:not(.chart-svg):not(.tabernacle-svg) {
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  flex: 0 0 22px;
+}
+
+/* Mantém alinhamento limpo de texto + ícone dentro dos botões e badges */
+.ep-card-head,
+.ep-callout,
+.ep-actions .btn,
+.ep-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ep-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.ep-callout {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* 2. Blindagem extra: nenhum ícone genérico em cards de estudo/alertas estoura */
+#atlas-estudos-aparte svg:not(.chart-svg):not(.tabernacle-svg),
+#atlas-estudos-parte svg:not(.chart-svg):not(.tabernacle-svg),
+#alertsGrid svg {
+  width: 18px;
+  height: 18px;
+  max-width: 24px;
+  max-height: 24px;
+  flex-shrink: 0;
+}
+
+/* 3. Toast sem cobrir o enunciado da questão (vídeo 02:20 — Modo Reta Final) */
+#toast,
+.toast {
+  top: auto !important;
+  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 14px) !important;
+  z-index: 980 !important;
+  pointer-events: none;
+}
+
+body.ex-tts-visible #toast,
+body.ex-tts-visible .toast {
+  bottom: calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + 78px) !important;
+}
+
+/* 4. Estabilidade de abertura do modal Duelo Relâmpago (vídeo 02:16) */
+.modal-backdrop .modal-sheet {
+  will-change: transform, opacity;
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 5. Contraste do palco do Tabernáculo no tema Pergaminho Claro (vídeo 02:00) */
+[data-theme="light"] .tabernacle-stage {
+  background:
+    radial-gradient(circle at 31% 48%, rgba(166, 126, 22, 0.14), transparent 36%),
+    radial-gradient(circle at 80% 42%, rgba(29, 75, 143, 0.08), transparent 34%),
+    #EAE0CA;
+  border-color: rgba(20, 35, 63, 0.22);
+}
+
+/* 6. Evita seleção acidental ao tocar rápido em botões/cards no Chrome Android (vídeo 00:36) */
+.btn,
+.seg-btn,
+.opt-btn,
+.hn-nav-btn,
+.ep-tag,
+.ep-details summary {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
