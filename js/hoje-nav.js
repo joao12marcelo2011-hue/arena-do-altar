@@ -1,5 +1,5 @@
 /* =====================================================================
-   Arena do Altar v3.0.0 — Hoje Editorial Pro + Motor Adaptativo
+   Arena do Altar v3.0.1 — Hoje Editorial Pro + Motor Adaptativo
    Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.0.0';
+  const VERSION = '3.0.1';
 
   // Chaves preservadas da v2.9.2 (compatibilidade total com progresso existente)
   const DAYS_KEY = 'arena_do_altar_days_v1';
@@ -733,18 +733,23 @@
     const todayKey = dateKeyFromDate(new Date());
     const map = readDaysMap();
 
-    // Sincroniza valor diário sem sobrescrever para baixo (backup-safe)
+    // Sincroniza valor diário sem sobrescrever para baixo (backup-safe).
     if (todayVal > (Number(map[todayKey]) || 0)) {
       map[todayKey] = todayVal;
       writeDaysMap(map);
     } else if (lastSyncedAnswered >= 0 && totalAnswered > lastSyncedAnswered) {
       const diff = totalAnswered - lastSyncedAnswered;
-      if (diff > 0 && diff <= 50 && todayVal <= lastSyncedToday) {
-        recordDayActivity(diff, state);
-      }
+      if (diff > 0 && diff <= 50 && todayVal <= lastSyncedToday) recordDayActivity(diff, state);
     }
     lastSyncedAnswered = totalAnswered;
     lastSyncedToday = todayVal;
+  }
+
+  function clearActivityHistory() {
+    safeWriteJSON(DAYS_KEY, {});
+    lastSyncedAnswered = getTotalAnswered(readAppState());
+    lastSyncedToday = 0;
+    scheduleRefresh();
   }
 
   function getSessionLogs() {
@@ -767,7 +772,17 @@
 
   function getBackupMeta() {
     const m = safeReadJSON(V3_BACKUP_KEY, {});
-    return { lastAt: Number(m.lastAt) || 0 };
+    let lastAt = Number(m.lastAt) || 0;
+    if (!lastAt && typeof S.getDaysSinceBackup === 'function') {
+      try {
+        const rawDays = S.getDaysSinceBackup(readAppState());
+        const days = Number(rawDays);
+        if (rawDays !== null && rawDays !== undefined && rawDays !== '' && Number.isFinite(days) && days >= 0) {
+          lastAt = Date.now() - days * 86400000;
+        }
+      } catch (_) {}
+    }
+    return { lastAt };
   }
 
   function markBackupDone() {
@@ -827,24 +842,72 @@
   }
 
   function getDueSrsCount(state) {
-    const fromChip = parseInt($('#fcDueChip')?.textContent || '', 10);
+    const chipText = $('#fcDueChip')?.textContent || '';
+    const fromChip = parseInt(chipText, 10);
     if (Number.isFinite(fromChip) && fromChip >= 0) return fromChip;
-    const srs = state?.srs || state?.flashcards || {};
+
+    const primarySrs = state?.srs;
+    const alternateSrs = state?.flashcards;
+    const hasEntries = (value) => value && typeof value === 'object' && Object.keys(value).length > 0;
+    const srs = hasEntries(primarySrs) ? primarySrs : (hasEntries(alternateSrs) ? alternateSrs : (primarySrs || alternateSrs || {}));
     const now = Date.now();
-    return Object.values(srs).filter((item) => {
-      if (!item || typeof item !== 'object') return false;
-      const due = Number(item.due || item.nextReview || item.nextAt) || 0;
+    const todayKey = dateKeyFromDate(new Date());
+
+    const dueTime = (value) => {
+      if (value instanceof Date) return value.getTime();
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        // Aceita timestamps em segundos ou milissegundos.
+        return value > 0 && value < 1e12 ? value * 1000 : value;
+      }
+      if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (!trimmed) return 0;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+          // O SRS legado considera o card vencido durante todo o dia indicado.
+          return trimmed <= todayKey ? 1 : Number.POSITIVE_INFINITY;
+        }
+        const numeric = Number(trimmed);
+        if (Number.isFinite(numeric)) return numeric > 0 && numeric < 1e12 ? numeric * 1000 : numeric;
+        const parsed = Date.parse(trimmed);
+        return Number.isFinite(parsed) ? parsed : 0;
+      }
+      return 0;
+    };
+
+    const isDue = (entry) => {
+      // No formato antigo, um card sem registro ou sem due entrava na fila de revisão.
+      if (entry === undefined || entry === null) return true;
+      const rawDue = entry && typeof entry === 'object'
+        ? (entry.due ?? entry.nextReview ?? entry.nextAt)
+        : entry;
+      if (rawDue === undefined || rawDue === null || rawDue === '' || rawDue === 0 || rawDue === false) return true;
+      const due = dueTime(rawDue);
       return due > 0 && due <= now;
-    }).length;
+    };
+
+    const fastCards = Array.isArray(D.FLASHCARDS) ? D.FLASHCARDS : [];
+    const quizCards = Array.isArray(D.QUESTIONS) ? D.QUESTIONS : [];
+    if (fastCards.length || quizCards.length) {
+      const fastDue = fastCards.filter((card) => isDue(srs[card.id])).length;
+      const quizDue = quizCards.filter((question) => isDue(srs[`QFC_${question.id}`])).length;
+      return fastDue + quizDue;
+    }
+
+    return Object.values(srs).filter(isDue).length;
   }
 
   function getXpAndLevel(state) {
     const xpFromDom = parseInt($('#xpLabel')?.textContent || '', 10);
     const lvlFromDom = parseInt($('#xpLevel')?.textContent || '', 10);
     const xp = Math.max(0, Number(state?.xp) || (Number.isFinite(xpFromDom) ? xpFromDom : 0));
-    const level = Math.max(1, Number(state?.level) || (Number.isFinite(lvlFromDom) ? lvlFromDom : Math.floor(xp / 100) + 1));
-    const rank = String(state?.rank || $('#xpRank')?.textContent || 'Iniciante do Altar').trim();
-    const xpInLevel = xp % 100;
+    let official = null;
+    try {
+      if (typeof S.getLevelInfo === 'function') official = S.getLevelInfo(xp);
+    } catch (_) {}
+    const level = Math.max(1, Number(official?.level) || Number(state?.level) || (Number.isFinite(lvlFromDom) ? lvlFromDom : Math.floor(xp / 100) + 1));
+    const rank = String(official?.rank || state?.rank || $('#xpRank')?.textContent || 'Iniciante do Altar').trim();
+    const officialPct = Number(official?.pct);
+    const xpInLevel = Number.isFinite(officialPct) ? clamp(officialPct, 0, 100) : (xp % 100);
     const pctToNext = clamp(xpInLevel, 0, 100);
     return { xp, level, rank, xpInLevel, pctToNext };
   }
@@ -983,7 +1046,17 @@
 
   function getBlitzBest(modeId) {
     if (modeId === 'classic' || !modeId) {
-      return Number(safeStorageGet(BLITZ_BEST_KEY, '0')) || 0;
+      const localBest = Math.max(
+        Number(safeStorageGet(BLITZ_BEST_KEY, '0')) || 0,
+        Number(safeStorageGet(DUEL_BEST_KEY, '0')) || 0
+      );
+      let extrasBest = 0;
+      try {
+        if (typeof window.ALTAR_EXTRAS?.getDuelBest === 'function') {
+          extrasBest = Number(window.ALTAR_EXTRAS.getDuelBest()) || 0;
+        }
+      } catch (_) {}
+      return Math.max(0, localBest, extrasBest);
     }
     const map = safeReadJSON(V3_BLITZ_MODES_KEY, {});
     return Number(map[modeId]) || 0;
@@ -995,11 +1068,13 @@
       const prev = getBlitzBest('classic');
       if (val > prev) {
         safeStorageSet(BLITZ_BEST_KEY, String(val));
-        // Mantém sincronia compatível com DUEL_BEST_KEY legado se maior
-        const prevDuel = Number(safeStorageGet(DUEL_BEST_KEY, '0')) || 0;
-        if (val > prevDuel) safeStorageSet(DUEL_BEST_KEY, String(val));
+        safeStorageSet(DUEL_BEST_KEY, String(Math.max(val, Number(safeStorageGet(DUEL_BEST_KEY, '0')) || 0)));
         return true;
       }
+      // Harmoniza as chaves antigas sem reduzir nenhum recorde existente.
+      const legacy = Math.max(val, prev, Number(safeStorageGet(DUEL_BEST_KEY, '0')) || 0);
+      safeStorageSet(BLITZ_BEST_KEY, String(legacy));
+      safeStorageSet(DUEL_BEST_KEY, String(legacy));
       return false;
     }
     const map = safeReadJSON(V3_BLITZ_MODES_KEY, {});
@@ -1090,9 +1165,15 @@
     const totalAnswered = getTotalAnswered(state);
 
     const readCount = lessons.filter((l) => l.read).length;
-    const avgReadiness = lessons.length
+    let avgReadiness = lessons.length
       ? Math.round(lessons.reduce((a, b) => a + b.readiness, 0) / lessons.length)
       : 0;
+    try {
+      const officialReadiness = typeof S.getReadiness === 'function'
+        ? Number(S.getReadiness(state, lessons.length, (D.SCHEDULE_ITEMS || []).length))
+        : NaN;
+      if (Number.isFinite(officialReadiness)) avgReadiness = clamp(Math.round(officialReadiness), 0, 100);
+    } catch (_) {}
 
     // Identifica lição prioritária (menor prontidão com questões ou não lida)
     const sortedWeak = lessons.slice().sort((a, b) => {
@@ -1106,7 +1187,7 @@
 
     const resumeVisible = Boolean($('#btnResumeExam') && !$('#btnResumeExam').classList.contains('hidden'));
     const backupDays = backup.lastAt ? Math.floor((Date.now() - backup.lastAt) / 86400000) : 999;
-    const needsBackup = totalAnswered >= BACKUP_MIN_ANSWERS && backupDays >= BACKUP_WARN_DAYS;
+    const needsBackup = (totalAnswered >= BACKUP_MIN_ANSWERS || readCount >= 1) && backupDays >= BACKUP_WARN_DAYS;
 
     let cta;
     if (resumeVisible) {
@@ -1363,6 +1444,10 @@
     goToTab('quiz', true);
     const btn = $(`#tab-quiz [data-qmode="${modeId}"]`);
     if (btn) btn.click();
+    if (modeId === 'flash') {
+      const fastSource = $('#tab-quiz [data-fcsource="fast"]');
+      if (fastSource) fastSource.click();
+    }
     syncFlashcardFocus();
     const anchor = $(`#quizMode-${modeId}`);
     if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1372,6 +1457,33 @@
     goToTab('jogo', true);
     const btn = $(`#tab-jogo [data-gmode="${modeId}"]`);
     if (btn) btn.click();
+  }
+
+  function openLesson(id) {
+    openAtlasModule('licoes');
+    const lessonId = String(id || '');
+    const btn = $$('#chaptersGrid [data-open-lesson]').find((el) => el.dataset.openLesson === lessonId);
+    if (btn) btn.click();
+  }
+
+  function resetQuizFilters(favorites) {
+    const chapter = $('#chapterFilter');
+    if (chapter && chapter.value !== 'all') {
+      chapter.value = 'all';
+      chapter.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    try { window.ALTAR_APP?.setTrapMode?.(false, true); } catch (_) {}
+    try { window.ALTAR_APP?.setFavMode?.(Boolean(favorites), true); } catch (_) {}
+  }
+
+  function openQuizAll() {
+    resetQuizFilters(false);
+    setQuizMode('mc');
+  }
+
+  function openQuizFavs() {
+    resetQuizFilters(true);
+    setQuizMode('mc');
   }
 
   function goToTab(tabId, skipHash) {
@@ -1459,15 +1571,11 @@
       const act = btn.dataset.hnAction;
       if (act === 'cta') executeCoachAction(btn.dataset.kind, btn.dataset.lesson);
       else if (act === 'step') executeCoachAction(btn.dataset.kind, btn.dataset.lesson);
+      else if (act === 'lesson') openLesson(btn.dataset.lesson);
       else if (act === 'search') openCommandPalette();
       else if (act === 'quiz') {
-        goToTab('quiz');
-        if (btn.dataset.fav === '1') {
-          window.setTimeout(() => {
-            const favBtn = $('#btnFavFilter');
-            if (favBtn && favBtn.getAttribute('aria-pressed') !== 'true') favBtn.click();
-          }, 80);
-        }
+        if (btn.dataset.fav === '1') openQuizFavs();
+        else openQuizAll();
       }
       else if (act === 'flash') setQuizMode('flash');
       else if (act === 'short') setQuizMode('short');
@@ -1525,6 +1633,9 @@
       openBlitzModal('classic');
     } else if (kind === 'blitz-sprint') {
       openBlitzModal('sprint');
+    } else if (kind === 'quick-session') {
+      if (typeof window.ALTAR_EXTRAS?.openQuickSession === 'function') window.ALTAR_EXTRAS.openQuickSession();
+      else openQuizAll();
     } else if (kind === 'quiz-weak') {
       setQuizMode('mc');
       if (lesson && lesson !== 'all') {
@@ -1633,7 +1744,7 @@
       const tone = l.acc !== null ? (l.acc >= 80 ? 'is-done' : l.acc < 55 ? 'is-low' : '') : (l.read ? 'is-done' : '');
       const width = l.acc !== null ? l.acc : (l.read ? 30 : 0);
       return `
-        <button type="button" class="hn-lesson-row" data-hn-action="atlas" data-atlas="licoes">
+        <button type="button" class="hn-lesson-row" data-hn-action="lesson" data-lesson="${esc(l.id)}">
           <div class="hn-lesson-main">
             <div class="hn-lesson-top">
               <span class="hn-lesson-name">${esc(l.title)}</span>
@@ -1978,6 +2089,8 @@
       const arg = item.dataset.sheetArg || '';
       closeSheet();
       if (act === 'atlas') openAtlasModule(arg);
+      else if (act === 'quick-session') executeCoachAction('quick-session');
+      else if (act === 'favorites') openQuizFavs();
       else if (act === 'tab') goToTab(arg);
       else if (act === 'blitz') openBlitzModal(arg || 'classic');
       else if (act === 'search') openCommandPalette();
@@ -2070,6 +2183,8 @@
       const due = getDueSrsCount(state);
       const ep = getEpDoneStats();
       const entries = [
+        { act: 'quick-session', arg: '', icon: 'timer', tone: 'is-teal', title: 'Sessão Rápida (5 min)', sub: 'Sessão integrada: questões + flashcards' },
+        { act: 'favorites', arg: '', icon: 'star', tone: '', title: 'Favoritas / Dúvidas', sub: `${getFavoritesCount(state)} questões salvas` },
         { act: 'tab', arg: 'erros', icon: 'alert', tone: 'is-bad', title: 'Desempenho & Erros', sub: `${errs} ${errs === 1 ? 'erro ativo' : 'erros ativos'} no caderno` },
         { act: 'tab', arg: 'jogo', icon: 'game', tone: 'is-teal', title: 'Jogos de Fixação', sub: 'Associação de pares e cronologia' },
         { act: 'blitz', arg: 'classic', icon: 'bolt', tone: '', title: 'Duelo Relâmpago (60s)', sub: `3 modos • Recorde: ${getBlitzBest('classic')} pts` },
@@ -2591,7 +2706,9 @@
   function getAllCommandItems() {
     const base = [
       { title: 'Hoje — Painel Diário', sub: 'Meta, ofensiva, prontidão e plano express', tag: 'Aba', run: () => goToTab('hoje') },
-      { title: 'Quiz — Múltipla Escolha', sub: 'Questões ME, VF e MS das lições 01–04', tag: 'Quiz', run: () => setQuizMode('mc') },
+      { title: 'Quiz — Múltipla Escolha', sub: 'Questões ME, VF e MS das lições 01–04', tag: 'Quiz', run: () => openQuizAll() },
+      { title: 'Favoritas / Dúvidas', sub: 'Questões salvas para revisão', tag: 'Quiz', run: () => openQuizFavs() },
+      { title: 'Sessão Rápida (5 min)', sub: 'Questões e flashcards integrados', tag: 'Ação', run: () => executeCoachAction('quick-session') },
       { title: 'Quiz — Resposta Curta', sub: 'Treino de memória ativa', tag: 'Quiz', run: () => setQuizMode('short') },
       { title: 'Flashcards SRS', sub: 'Revisão espaçada com gestos', tag: 'Quiz', run: () => setQuizMode('flash') },
       { title: 'Duelo Relâmpago (60s)', sub: 'Modo clássico com recorde', tag: 'Ação', run: () => openBlitzModal('classic') },
@@ -2767,10 +2884,9 @@
         applyTheme(themePill.dataset.hnTheme);
         return;
       }
-      if (ev.target.closest('#btnCopyBackup, #btnExport')) {
-        window.setTimeout(markBackupDone, 250);
-        return;
-      }
+      // O backup só é marcado após confirmação real do módulo exportador.
+      // O exportador deve disparar altar:backup-success ou chamar markBackupDone().
+      if (ev.target.closest('#btnCopyBackup, #btnExport')) return;
       if (ev.target.closest('#tab-quiz [data-qmode], #fcCard, #btnFcFail, #btnFcHard, #btnFcOk, #btnFcNext, #btnFcPrev')) {
         window.setTimeout(() => {
           syncFlashcardFocus();
@@ -2793,6 +2909,9 @@
       if (id === 'dailyGoalSelect' || id === 'examDateInput') scheduleRefresh();
     });
 
+    window.addEventListener('altar:backup-success', markBackupDone);
+    window.addEventListener('altar:export-success', markBackupDone);
+    window.addEventListener('altar:progress-reset', clearActivityHistory);
     window.addEventListener('hashchange', () => handleHashNavigation());
     window.addEventListener('storage', (ev) => {
       if (ev.key === MAIN_STORAGE_KEY || ev.key === DAYS_KEY || ev.key === EP_DONE_KEY) scheduleRefresh();
@@ -2828,12 +2947,35 @@
   }
 
   /* ==================== INICIALIZAÇÃO ==================== */
+  function observeExternalTabChanges() {
+    const observer = new MutationObserver(() => {
+      if (ignoringObserver) return;
+      const visible = ORIGINAL_TABS.find((id) => {
+        const section = $(`#tab-${id}`);
+        return section && !section.classList.contains('hidden');
+      });
+      if (!visible) return;
+      currentTab = visible;
+      if (homeSection) homeSection.classList.add('hidden');
+      document.body.classList.remove('tab-hoje-active');
+      updateBottomNavActive(visible);
+      if (visible === 'estudo') updateAtlasHeader();
+      if (visible === 'quiz') syncFlashcardFocus();
+      syncAtlasNonLicoesClass();
+    });
+    ORIGINAL_TABS.forEach((id) => {
+      const section = $(`#tab-${id}`);
+      if (section) observer.observe(section, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
   function init() {
     injectEnhancedStyles();
     buildHomeContainer();
     buildBottomNav();
     buildSheet();
     observeStudyArea();
+    observeExternalTabChanges();
     bindGlobalEvents();
 
     const prefs = getPrefs();
@@ -2869,9 +3011,11 @@
     closeBlitz: closeBlitzModal,
     openCommandPalette,
     closeCommandPalette,
+    openQuickSession: () => executeCoachAction('quick-session'),
     applyTheme,
     togglePin,
     markBackupDone,
+    clearActivityHistory,
     clearNote: () => {
       safeStorageSet(V3_NOTE_KEY, '');
       renderHome();
@@ -2883,6 +3027,20 @@
       stopBlitzTimer();
       window.clearInterval(quizSyncTimer);
     }
+  };
+
+  // API legada preservada para app.js, extras e módulos externos da v2.9.2.
+  window.ALTAR_HOJE = {
+    render: scheduleRefresh,
+    getBlitzBest: () => getBlitzBest('classic'),
+    openDuel: () => {
+      if (typeof window.ALTAR_APP?.openDuelDirect === 'function') window.ALTAR_APP.openDuelDirect();
+      else if (typeof window.ALTAR_EXTRAS?.openDuel === 'function') window.ALTAR_EXTRAS.openDuel();
+      else openBlitzModal('classic');
+    },
+    openQuickSession: () => executeCoachAction('quick-session'),
+    openAtlas: openAtlasModule,
+    syncAtlas: updateAtlasHeader
   };
 
   if (document.readyState === 'loading') {
