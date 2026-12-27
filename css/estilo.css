@@ -2246,3 +2246,214 @@ button.hero-pill-info:active {
 [data-theme="light"] .topbar {
   box-shadow: 0 4px 16px rgba(20, 35, 63, 0.06);
 }
+
+/* =====================================================================
+ * Arena do Altar — Polimento Visual Mobile & Revisão de Erros (v3.3.3)
+ * ===================================================================== */
+
+/* Área de toque confortável (>= 44px) no Hero e botões de tema */
+button.hero-pill-info,
+[data-hn-theme],
+[data-hn-hero] {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+button.hero-pill-info:active,
+[data-hn-theme]:active,
+[data-hn-hero]:active {
+  transform: scale(0.97);
+}
+
+[data-hn-theme].active,
+[data-hn-theme][aria-pressed="true"] {
+  outline: 2px solid var(--accent, #d4af37);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.18);
+}
+
+/* Barra do Modo Revisão + selo Offline */
+.rev-bar-host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+
+.rev-pill-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.16));
+  background: var(--card-bg, rgba(255, 255, 255, 0.06));
+  color: var(--text, #f5f5f5);
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.rev-pill-btn.is-empty {
+  opacity: 0.72;
+}
+
+.rev-badge {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent, #d4af37);
+  color: #111;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.offline-pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 190, 92, 0.4);
+  background: rgba(255, 190, 92, 0.14);
+  color: #ffcf82;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Modal de Revisão de Erros */
+.rev-modal-card {
+  width: min(92vw, 480px);
+  border-radius: 18px;
+  padding: 18px;
+  background: var(--surface, #16181d);
+  color: var(--text, #f5f5f5);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.rev-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.rev-close-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rev-progress {
+  font-size: 0.84rem;
+  opacity: 0.8;
+  margin: 0 0 8px;
+}
+
+.rev-question {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 0 0 14px;
+}
+
+.rev-opts {
+  display: grid;
+  gap: 8px;
+}
+
+.rev-opt-btn {
+  min-height: 44px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.16));
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+}
+
+.rev-opt-btn.is-correct {
+  border-color: #2ecc71;
+  background: rgba(46, 204, 113, 0.18);
+}
+
+.rev-opt-btn.is-wrong {
+  border-color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.16);
+}
+
+.rev-feedback {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.rev-feedback.is-ok {
+  background: rgba(46, 204, 113, 0.14);
+  color: #7ee7a8;
+}
+
+.rev-feedback.is-err {
+  background: rgba(255, 107, 107, 0.14);
+  color: #ff9c9c;
+}
+
+.rev-modal-foot {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.rev-btn-sec,
+.rev-btn-pri {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rev-btn-sec {
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.18));
+  background: transparent;
+  color: inherit;
+}
+
+.rev-btn-pri {
+  border: none;
+  background: var(--accent, #d4af37);
+  color: #111;
+}
+
+.rev-empty {
+  text-align: center;
+  padding: 20px 8px;
+  opacity: 0.9;
+}
+
+/* Barra fina de progresso dentro dos cards de #chaptersGrid */
+#chaptersGrid .chapter-card progress,
+#chaptersGrid .progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+}
