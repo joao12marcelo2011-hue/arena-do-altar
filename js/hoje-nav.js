@@ -1,6 +1,6 @@
 /* =====================================================================
-   Arena do Altar v3.0.4 — Hoje Editorial Pro + Motor Adaptativo
-   Arquivo: ./js/hoje-nav.js (100% offline-first, CSP-safe, zero deps)
+   Arena do Altar v3.0.5 — Hoje Editorial Pro + Motor Adaptativo
+   Arquivo: ./js/hoje-nav.js (100% offline-first, zero deps)
    Compatível com: index.html v2.9.3+, css/hoje-nav.css v2.9.2+,
                    safira (dark), pergaminho (light), esmeralda, ônix (oled)
    Inclui:
@@ -29,7 +29,7 @@
   window.__ALTAR_HOJE_NAV_V3_BOOTED__ = true;
 
   /* ==================== CONSTANTES & CHAVES ==================== */
-  const VERSION = '3.0.4';
+  const VERSION = '3.0.5';
 
   // Chaves preservadas da v2.9.2 (compatibilidade total com progresso existente)
   const DAYS_KEY = 'arena_do_altar_days_v1';
@@ -227,12 +227,17 @@
   let atlasHeader = null;
   let blitzBackdrop = null;
   let cmdBackdrop = null;
-  let lastFocusedEl = null;
+
+  // FIX v3.0.5: foco independente por modal para evitar retorno a elemento oculto
+  let sheetLastFocus = null;
+  let cmdLastFocus = null;
+  let blitzLastFocus = null;
 
   // Observers e timers
   let atlasClassObs = null;
   let atlasHostObs = null;
   let fcCardObs = null;
+  let externalTabObs = null;
   let quizSyncTimer = null;
   let blitzInterval = null;
   let lastSyncedAnswered = -1;
@@ -383,6 +388,14 @@
     else $('#toast')?.classList.remove('show');
   }
 
+  function restoreFocus(el) {
+    if (el && el.isConnected && typeof el.focus === 'function') {
+      try {
+        el.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  }
+
   function shuffleArray(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -473,192 +486,189 @@
     } catch (_) {}
   }
 
-  /* ==================== ESTILOS COMPLEMENTARES V3 (CSP-SAFE) ==================== */
+  /* ==================== ESTILOS COMPLEMENTARES V3 ==================== */
   function injectEnhancedStyles() {
     if ($('#hnV3Styles')) return;
-    const style = document.createElement('style');
-    style.id = 'hnV3Styles';
-    style.textContent = `
-      /* Arena do Altar — Extensões Visuais v3.0.4 (herda tokens dos 4 temas) */
-      .hn-v3-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .hn-v3-search-btn {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        width: 100%; padding: 10px 13px; border-radius: var(--radius-md);
-        background: var(--surface); border: 1px solid var(--border);
-        color: var(--muted); font-size: 0.82rem; font-weight: 600;
-        cursor: pointer; transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
-      }
-      .hn-v3-search-btn:hover { background: var(--surface-2); border-color: var(--border-gold); color: var(--text); }
-      .hn-v3-search-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-      .hn-v3-search-left svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; flex-shrink: 0; }
-      .hn-v3-kbd {
-        padding: 2px 7px; border-radius: 6px; font-family: var(--font-mono);
-        font-size: 0.68rem; font-weight: 700; color: var(--muted);
-        background: var(--surface-2); border: 1px solid var(--border-strong);
-      }
-      /* Plano express de 5 minutos */
-      .hn-v3-card {
-        display: flex; flex-direction: column; gap: 9px;
-        padding: 13px 14px; border-radius: var(--radius-lg);
-        background: var(--surface); border: 1px solid var(--border);
-        box-shadow: var(--shadow-sm), var(--surface-rim);
-      }
-      .hn-v3-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .hn-v3-card-kicker {
-        font-size: 0.66rem; font-weight: 800; letter-spacing: 0.085em;
-        text-transform: uppercase; color: var(--gold-bright);
-      }
-      .hn-v3-card-title { font-family: var(--font-display); font-size: 1rem; color: var(--text); }
-      .hn-v3-express { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-      @media (max-width: 580px) { .hn-v3-express { grid-template-columns: 1fr; } }
-      .hn-v3-step {
-        display: flex; flex-direction: column; gap: 3px; text-align: left;
-        padding: 10px 11px; border-radius: var(--radius-md);
-        background: var(--surface-2); border: 1px solid var(--border);
-        cursor: pointer; transition: border-color 0.15s var(--ease), transform 0.12s var(--ease);
-      }
-      .hn-v3-step:hover { border-color: var(--border-gold); background: var(--surface-hover); }
-      .hn-v3-step:active { transform: scale(0.98); }
-      .hn-v3-step.is-done { border-color: var(--ok-border); background: var(--ok-bg); }
-      .hn-v3-step-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.66rem; font-weight: 800; color: var(--gold-bright); text-transform: uppercase; }
-      .hn-v3-step.is-done .hn-v3-step-top { color: var(--ok); }
-      .hn-v3-step strong { font-size: 0.83rem; color: var(--text); line-height: 1.25; }
-      .hn-v3-step span { font-size: 0.72rem; color: var(--muted); line-height: 1.25; }
-      /* Heatmap de 28 dias */
-      .hn-v3-heatmap { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
-      .hn-v3-heat-cell {
-        aspect-ratio: 1 / 1; min-height: 28px; border-radius: 7px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 0.66rem; font-weight: 700; font-variant-numeric: tabular-nums;
-        background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
-        cursor: pointer; transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
-      }
-      .hn-v3-heat-cell:hover { border-color: var(--gold-bright); transform: translateY(-1px); }
-      .hn-v3-heat-cell.is-selected { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
-      .hn-v3-heat-cell.lv-1 { background: var(--gold-bg); border-color: var(--border-gold); color: var(--gold-bright); }
-      .hn-v3-heat-cell.lv-2 { background: var(--gold-bg-strong); border-color: var(--gold); color: var(--gold-bright); }
-      .hn-v3-heat-cell.lv-3 { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
-      .hn-v3-heat-cell.lv-4 { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
-      .hn-v3-heat-cell.is-today { box-shadow: 0 0 0 2px var(--gold-bright); }
-      .hn-v3-day-detail {
-        margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-md);
-        background: var(--surface-2); border: 1px solid var(--border-gold);
-        display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem;
-        animation: hnV3FadeIn 0.2s var(--ease);
-      }
-      .hn-v3-day-detail strong { color: var(--text); font-size: 0.84rem; }
-      .hn-v3-day-detail span { color: var(--muted); }
-      .hn-ring-fill.is-done { filter: drop-shadow(0 0 6px var(--ok)); }
-      @keyframes hnV3FadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
-      .hn-v3-stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-      .hn-v3-mini-stat {
-        padding: 8px 9px; border-radius: var(--radius-sm);
-        background: var(--surface-2); border: 1px solid var(--border);
-        display: flex; flex-direction: column; gap: 2px;
-      }
-      .hn-v3-mini-stat span { font-size: 0.66rem; text-transform: uppercase; font-weight: 700; color: var(--muted); }
-      .hn-v3-mini-stat strong { font-size: 0.96rem; font-variant-numeric: tabular-nums; color: var(--text); }
-      /* Módulos fixados */
-      .hn-v3-pins { display: flex; flex-wrap: wrap; gap: 6px; }
-      .hn-v3-pin-chip {
-        display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
-        border-radius: var(--radius-pill); background: var(--surface-2);
-        border: 1px solid var(--border-gold); color: var(--gold-bright);
-        font-size: 0.76rem; font-weight: 700; cursor: pointer;
-      }
-      .hn-v3-pin-chip:hover { background: var(--gold-bg-strong); }
-      .hn-v3-pin-btn {
-        display: inline-flex; align-items: center; justify-content: center;
-        min-width: 34px; min-height: 34px; padding: 0 8px; border-radius: var(--radius-sm);
-        background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted);
-        cursor: pointer; transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-      }
-      .hn-v3-pin-btn.is-pinned { background: var(--gold-bg-strong); border-color: var(--border-gold); color: var(--gold-bright); }
-      .hn-v3-pin-btn svg, .hn-atlas-head-actions .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
-      .hn-v3-card-title, .hn-goal-info h1 { margin: 0; }
-      .hn-goal-info h1 { font-family: var(--font-display); font-size: clamp(1.18rem, 3.8vw, 1.42rem); line-height: 1.18; color: var(--text); }
-      body.hn-modal-open { overflow: hidden; }
-      /* Nota de véspera */
-      .hn-v3-note-ta {
-        width: 100%; min-height: 82px; resize: vertical; padding: 9px 11px;
-        border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
-        background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.84rem;
-        line-height: 1.45;
-      }
-      .hn-v3-note-ta:focus { outline: none; border-color: var(--gold-bright); }
-      /* Modal Duelo Relâmpago Pro */
-      .hn-v3-modal-backdrop {
-        position: fixed; inset: 0; z-index: 95;
-        display: flex; align-items: center; justify-content: center; padding: 14px;
-        background: var(--backdrop); backdrop-filter: blur(8px) saturate(135%);
-        -webkit-backdrop-filter: blur(8px) saturate(135%);
-        opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease);
-      }
-      .hn-v3-modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
-      .hn-v3-modal {
-        width: min(100%, 560px); max-height: 90dvh; overflow-y: auto;
-        background: var(--surface); color: var(--text);
-        border: 1px solid var(--border-strong); border-radius: var(--radius-xl);
-        padding: 16px; box-shadow: var(--shadow-lg), var(--surface-rim);
-        transform: translateY(12px) scale(0.985); transition: transform 0.2s var(--ease);
-      }
-      .hn-v3-modal-backdrop.is-open .hn-v3-modal { transform: translateY(0) scale(1); }
-      .hn-v3-blitz-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 10px 0; }
-      .hn-v3-mode-card {
-        display: flex; flex-direction: column; gap: 2px; padding: 9px 10px;
-        border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border);
-        text-align: left; cursor: pointer;
-      }
-      .hn-v3-mode-card.is-active { background: var(--gold-bg-strong); border-color: var(--border-gold); }
-      .hn-v3-mode-card strong { font-size: 0.82rem; color: var(--text); }
-      .hn-v3-mode-card span { font-size: 0.68rem; color: var(--muted); }
-      .hn-v3-blitz-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-      .hn-v3-combo { color: var(--gold-bright); font-weight: 800; font-size: 0.82rem; }
-      .hn-v3-lives { color: var(--bad); font-weight: 800; letter-spacing: 0.08em; }
-      .hn-v3-miss-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
-      .hn-v3-miss-item { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 0.79rem; line-height: 1.38; }
-      .hn-v3-miss-item strong { display: block; color: var(--text); margin-bottom: 2px; }
-      .hn-v3-miss-item span { color: var(--ok); }
-      /* Command Palette */
-      .hn-v3-cmd-input {
-        width: 100%; padding: 11px 13px; border-radius: var(--radius-md);
-        background: var(--surface-2); border: 1px solid var(--border-gold);
-        color: var(--text); font: inherit; font-size: 0.92rem; margin-bottom: 10px;
-      }
-      .hn-v3-cmd-input:focus { outline: none; box-shadow: 0 0 0 2px var(--gold-ring); }
-      .hn-v3-cmd-list { display: flex; flex-direction: column; gap: 5px; max-height: 54dvh; overflow-y: auto; }
-      .hn-v3-cmd-item {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        width: 100%; padding: 9px 11px; border-radius: var(--radius-sm);
-        background: var(--surface-2); border: 1px solid var(--border);
-        text-align: left; cursor: pointer;
-      }
-      .hn-v3-cmd-item.is-active, .hn-v3-cmd-item:hover { background: var(--gold-bg); border-color: var(--border-gold); }
-      .hn-v3-cmd-item strong { display: block; font-size: 0.86rem; color: var(--text); }
-      .hn-v3-cmd-item span { display: block; font-size: 0.73rem; color: var(--muted); }
-      .hn-v3-cmd-tag {
-        flex-shrink: 0; font-size: 0.65rem; font-weight: 800; text-transform: uppercase;
-        padding: 3px 7px; border-radius: var(--radius-pill);
-        background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted);
-      }
-      .hn-v3-sheet-item-wrap { display: flex; align-items: stretch; gap: 5px; }
-      .hn-v3-sheet-item-wrap > .hn-sheet-item { flex: 1 1 auto; min-width: 0; }
-      .hn-v3-verse-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-      .hn-v3-verse-tip { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
-      .hn-v3-inline-btn {
-        background: transparent; border: 1px solid var(--border-strong); color: var(--text-soft);
-        border-radius: var(--radius-pill); padding: 4px 10px; font-size: 0.71rem; font-weight: 700;
-        cursor: pointer; transition: border-color 0.14s ease, color 0.14s ease;
-      }
-      .hn-v3-inline-btn:hover { border-color: var(--border-gold); color: var(--gold-bright); }
-      @media (prefers-reduced-motion: reduce) {
-        .hn-home.is-entering > *, .hn-v3-modal, .hn-sheet, .hn-ring-fill { animation: none !important; transition: none !important; }
-      }
-      @media print {
-        #hnBlitzBackdrop, #hnCmdBackdrop { display: none !important; }
-      }
-    `;
-    document.head.appendChild(style);
+    try {
+      const style = document.createElement('style');
+      style.id = 'hnV3Styles';
+      style.textContent = `
+        /* Arena do Altar — Extensões Visuais v3.0.5 (herda tokens dos 4 temas) */
+        .hn-v3-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .hn-v3-search-btn {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          width: 100%; padding: 10px 13px; border-radius: var(--radius-md);
+          background: var(--surface); border: 1px solid var(--border);
+          color: var(--muted); font-size: 0.82rem; font-weight: 600;
+          cursor: pointer; transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+        }
+        .hn-v3-search-btn:hover { background: var(--surface-2); border-color: var(--border-gold); color: var(--text); }
+        .hn-v3-search-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+        .hn-v3-search-left svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; flex-shrink: 0; }
+        .hn-v3-kbd {
+          padding: 2px 7px; border-radius: 6px; font-family: var(--font-mono);
+          font-size: 0.68rem; font-weight: 700; color: var(--muted);
+          background: var(--surface-2); border: 1px solid var(--border-strong);
+        }
+        .hn-v3-card {
+          display: flex; flex-direction: column; gap: 9px;
+          padding: 13px 14px; border-radius: var(--radius-lg);
+          background: var(--surface); border: 1px solid var(--border);
+          box-shadow: var(--shadow-sm), var(--surface-rim);
+        }
+        .hn-v3-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .hn-v3-card-kicker {
+          font-size: 0.66rem; font-weight: 800; letter-spacing: 0.085em;
+          text-transform: uppercase; color: var(--gold-bright);
+        }
+        .hn-v3-card-title { font-family: var(--font-display); font-size: 1rem; color: var(--text); margin: 0; }
+        .hn-v3-express { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+        @media (max-width: 580px) { .hn-v3-express { grid-template-columns: 1fr; } }
+        .hn-v3-step {
+          display: flex; flex-direction: column; gap: 3px; text-align: left;
+          padding: 10px 11px; border-radius: var(--radius-md);
+          background: var(--surface-2); border: 1px solid var(--border);
+          cursor: pointer; transition: border-color 0.15s var(--ease), transform 0.12s var(--ease);
+        }
+        .hn-v3-step:hover { border-color: var(--border-gold); background: var(--surface-hover); }
+        .hn-v3-step:active { transform: scale(0.98); }
+        .hn-v3-step.is-done { border-color: var(--ok-border); background: var(--ok-bg); }
+        .hn-v3-step-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.66rem; font-weight: 800; color: var(--gold-bright); text-transform: uppercase; }
+        .hn-v3-step.is-done .hn-v3-step-top { color: var(--ok); }
+        .hn-v3-step strong { font-size: 0.83rem; color: var(--text); line-height: 1.25; }
+        .hn-v3-step span { font-size: 0.72rem; color: var(--muted); line-height: 1.25; }
+        .hn-v3-heatmap { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+        .hn-v3-heat-cell {
+          aspect-ratio: 1 / 1; min-height: 28px; border-radius: 7px;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 0.66rem; font-weight: 700; font-variant-numeric: tabular-nums;
+          background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+          cursor: pointer; transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+        }
+        .hn-v3-heat-cell:hover { border-color: var(--gold-bright); transform: translateY(-1px); }
+        .hn-v3-heat-cell.is-selected { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
+        .hn-v3-heat-cell.lv-1 { background: var(--gold-bg); border-color: var(--border-gold); color: var(--gold-bright); }
+        .hn-v3-heat-cell.lv-2 { background: var(--gold-bg-strong); border-color: var(--gold); color: var(--gold-bright); }
+        .hn-v3-heat-cell.lv-3 { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+        .hn-v3-heat-cell.lv-4 { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
+        .hn-v3-heat-cell.is-today { box-shadow: 0 0 0 2px var(--gold-bright); }
+        .hn-v3-day-detail {
+          margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-md);
+          background: var(--surface-2); border: 1px solid var(--border-gold);
+          display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem;
+          animation: hnV3FadeIn 0.2s var(--ease);
+        }
+        .hn-v3-day-detail strong { color: var(--text); font-size: 0.84rem; }
+        .hn-v3-day-detail span { color: var(--muted); }
+        .hn-ring-fill.is-done { filter: drop-shadow(0 0 6px var(--ok)); }
+        @keyframes hnV3FadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        .hn-v3-stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+        .hn-v3-mini-stat {
+          padding: 8px 9px; border-radius: var(--radius-sm);
+          background: var(--surface-2); border: 1px solid var(--border);
+          display: flex; flex-direction: column; gap: 2px;
+        }
+        .hn-v3-mini-stat span { font-size: 0.66rem; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+        .hn-v3-mini-stat strong { font-size: 0.96rem; font-variant-numeric: tabular-nums; color: var(--text); }
+        .hn-v3-pins { display: flex; flex-wrap: wrap; gap: 6px; }
+        .hn-v3-pin-chip {
+          display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+          border-radius: var(--radius-pill); background: var(--surface-2);
+          border: 1px solid var(--border-gold); color: var(--gold-bright);
+          font-size: 0.76rem; font-weight: 700; cursor: pointer;
+        }
+        .hn-v3-pin-chip:hover { background: var(--gold-bg-strong); }
+        .hn-v3-pin-btn {
+          display: inline-flex; align-items: center; justify-content: center;
+          min-width: 34px; min-height: 34px; padding: 0 8px; border-radius: var(--radius-sm);
+          background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted);
+          cursor: pointer; transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+        }
+        .hn-v3-pin-btn.is-pinned { background: var(--gold-bg-strong); border-color: var(--border-gold); color: var(--gold-bright); }
+        .hn-v3-pin-btn svg, .hn-atlas-head-actions .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+        .hn-goal-info h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.18rem, 3.8vw, 1.42rem); line-height: 1.18; color: var(--text); }
+        body.hn-modal-open { overflow: hidden; }
+        .hn-v3-note-ta {
+          width: 100%; min-height: 82px; resize: vertical; padding: 9px 11px;
+          border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+          background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.84rem;
+          line-height: 1.45;
+        }
+        .hn-v3-note-ta:focus { outline: none; border-color: var(--gold-bright); }
+        .hn-v3-modal-backdrop {
+          position: fixed; inset: 0; z-index: 95;
+          display: flex; align-items: center; justify-content: center; padding: 14px;
+          background: var(--backdrop); backdrop-filter: blur(8px) saturate(135%);
+          -webkit-backdrop-filter: blur(8px) saturate(135%);
+          opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease);
+        }
+        .hn-v3-modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+        .hn-v3-modal {
+          width: min(100%, 560px); max-height: 90dvh; overflow-y: auto;
+          background: var(--surface); color: var(--text);
+          border: 1px solid var(--border-strong); border-radius: var(--radius-xl);
+          padding: 16px; box-shadow: var(--shadow-lg), var(--surface-rim);
+          transform: translateY(12px) scale(0.985); transition: transform 0.2s var(--ease);
+        }
+        .hn-v3-modal-backdrop.is-open .hn-v3-modal { transform: translateY(0) scale(1); }
+        .hn-v3-blitz-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 10px 0; }
+        .hn-v3-mode-card {
+          display: flex; flex-direction: column; gap: 2px; padding: 9px 10px;
+          border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border);
+          text-align: left; cursor: pointer;
+        }
+        .hn-v3-mode-card.is-active { background: var(--gold-bg-strong); border-color: var(--border-gold); }
+        .hn-v3-mode-card strong { font-size: 0.82rem; color: var(--text); }
+        .hn-v3-mode-card span { font-size: 0.68rem; color: var(--muted); }
+        .hn-v3-blitz-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .hn-v3-combo { color: var(--gold-bright); font-weight: 800; font-size: 0.82rem; }
+        .hn-v3-lives { color: var(--bad); font-weight: 800; letter-spacing: 0.08em; }
+        .hn-v3-miss-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+        .hn-v3-miss-item { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 0.79rem; line-height: 1.38; }
+        .hn-v3-miss-item strong { display: block; color: var(--text); margin-bottom: 2px; }
+        .hn-v3-miss-item span { color: var(--ok); }
+        .hn-v3-cmd-input {
+          width: 100%; padding: 11px 13px; border-radius: var(--radius-md);
+          background: var(--surface-2); border: 1px solid var(--border-gold);
+          color: var(--text); font: inherit; font-size: 0.92rem; margin-bottom: 10px;
+        }
+        .hn-v3-cmd-input:focus { outline: none; box-shadow: 0 0 0 2px var(--gold-ring); }
+        .hn-v3-cmd-list { display: flex; flex-direction: column; gap: 5px; max-height: 54dvh; overflow-y: auto; }
+        .hn-v3-cmd-item {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          width: 100%; padding: 9px 11px; border-radius: var(--radius-sm);
+          background: var(--surface-2); border: 1px solid var(--border);
+          text-align: left; cursor: pointer;
+        }
+        .hn-v3-cmd-item.is-active, .hn-v3-cmd-item:hover { background: var(--gold-bg); border-color: var(--border-gold); }
+        .hn-v3-cmd-item strong { display: block; font-size: 0.86rem; color: var(--text); }
+        .hn-v3-cmd-item span { display: block; font-size: 0.73rem; color: var(--muted); }
+        .hn-v3-cmd-tag {
+          flex-shrink: 0; font-size: 0.65rem; font-weight: 800; text-transform: uppercase;
+          padding: 3px 7px; border-radius: var(--radius-pill);
+          background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted);
+        }
+        .hn-v3-sheet-item-wrap { display: flex; align-items: stretch; gap: 5px; }
+        .hn-v3-sheet-item-wrap > .hn-sheet-item { flex: 1 1 auto; min-width: 0; }
+        .hn-v3-verse-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .hn-v3-verse-tip { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+        .hn-v3-inline-btn {
+          background: transparent; border: 1px solid var(--border-strong); color: var(--text-soft);
+          border-radius: var(--radius-pill); padding: 4px 10px; font-size: 0.71rem; font-weight: 700;
+          cursor: pointer; transition: border-color 0.14s ease, color 0.14s ease;
+        }
+        .hn-v3-inline-btn:hover { border-color: var(--border-gold); color: var(--gold-bright); }
+        @media (prefers-reduced-motion: reduce) {
+          .hn-home.is-entering > *, .hn-v3-modal, .hn-sheet, .hn-ring-fill { animation: none !important; transition: none !important; }
+        }
+        @media print {
+          #hnBlitzBackdrop, #hnCmdBackdrop { display: none !important; }
+        }
+      `;
+      document.head.appendChild(style);
+    } catch (_) {
+      // Caso a CSP bloqueie style inline, os estilos devem vir do css/hoje-nav.css
+    }
   }
 
   /* ==================== PONTE DE ESTADO & ARMAZENAMENTO ==================== */
@@ -718,7 +728,6 @@
   }
 
   function writeDaysMap(map) {
-    // Mantém até os últimos 120 dias para manter o localStorage leve
     const keys = Object.keys(map).sort();
     if (keys.length > 120) {
       keys.slice(0, keys.length - 120).forEach((k) => delete map[k]);
@@ -747,7 +756,6 @@
     const todayKey = dateKeyFromDate(new Date());
     const map = readDaysMap();
 
-    // Sincroniza valor diário sem sobrescrever para baixo (backup-safe).
     if (todayVal > (Number(map[todayKey]) || 0)) {
       map[todayKey] = todayVal;
       writeDaysMap(map);
@@ -870,14 +878,12 @@
     const dueTime = (value) => {
       if (value instanceof Date) return value.getTime();
       if (typeof value === 'number' && Number.isFinite(value)) {
-        // Aceita timestamps em segundos ou milissegundos.
         return value > 0 && value < 1e12 ? value * 1000 : value;
       }
       if (typeof value === 'string') {
         const trimmed = value.trim();
         if (!trimmed) return 0;
         if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-          // O SRS legado considera o card vencido durante todo o dia indicado.
           return trimmed <= todayKey ? 1 : Number.POSITIVE_INFINITY;
         }
         const numeric = Number(trimmed);
@@ -889,7 +895,6 @@
     };
 
     const isDue = (entry) => {
-      // No formato antigo, um card sem registro ou sem due entrava na fila de revisão.
       if (entry === undefined || entry === null) return true;
       const rawDue = entry && typeof entry === 'object'
         ? (entry.due ?? entry.nextReview ?? entry.nextAt)
@@ -923,7 +928,6 @@
     const officialPct = Number(official?.pct);
     const pctToNext = Number.isFinite(officialPct) ? clamp(Math.round(officialPct), 0, 100) : (xp % 100);
 
-    // Calcula XP real restante caso storage.js forneça remaining / nextIn / missing / next / max
     let xpRemaining = null;
     if (Number.isFinite(Number(official?.nextIn))) {
       xpRemaining = Math.max(0, Math.round(Number(official.nextIn)));
@@ -947,7 +951,6 @@
     const today = new Date();
     const todayKey = dateKeyFromDate(today);
 
-    // Sequência atual (backup-safe: tolera se o usuário ainda não respondeu hoje mas respondeu ontem)
     let current = 0;
     const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     if ((Number(map[todayKey]) || 0) <= 0) cursor.setDate(cursor.getDate() - 1);
@@ -961,7 +964,6 @@
       }
     }
 
-    // Melhor sequência histórica registrada no mapa local
     const activeKeys = Object.keys(map).filter((k) => (Number(map[k]) || 0) > 0).sort();
     let best = 0;
     let run = 0;
@@ -1101,7 +1103,6 @@
         safeStorageSet(DUEL_BEST_KEY, String(Math.max(val, Number(safeStorageGet(DUEL_BEST_KEY, '0')) || 0)));
         return true;
       }
-      // Harmoniza as chaves antigas sem reduzir nenhum recorde existente.
       const legacy = Math.max(val, prev, Number(safeStorageGet(DUEL_BEST_KEY, '0')) || 0);
       safeStorageSet(BLITZ_BEST_KEY, String(legacy));
       safeStorageSet(DUEL_BEST_KEY, String(legacy));
@@ -1131,7 +1132,6 @@
       if (Array.isArray(src) && src.length) combined = combined.concat(src);
     });
 
-    // Deduplica por id ou enunciado normalizado
     const seen = new Set();
     const out = [];
     combined.forEach((q) => {
@@ -1140,7 +1140,7 @@
       const rawOpts = q.options || q.opts || q.alternativas || [];
       if (!text || !Array.isArray(rawOpts) || rawOpts.length < 2) return;
       const type = String(q.type || 'ME').toUpperCase();
-      if (type === 'MS') return; // Duelo Relâmpago usa apenas resposta única para agilidade
+      if (type === 'MS') return;
 
       const lesson = String(q.chapter || q.lesson || q.ch || q.licao || '').trim().toUpperCase();
       if (lessonFilter && lessonFilter !== 'all') {
@@ -1154,13 +1154,14 @@
       if (seen.has(key)) return;
       seen.add(key);
 
+      // FIX v3.0.5: aceita gabarito em letra A–E (e não apenas A–D)
       let correctIdx = -1;
       if (typeof q.answer === 'number') correctIdx = q.answer;
       else if (typeof q.correct === 'number') correctIdx = q.correct;
       else if (typeof q.ans === 'number') correctIdx = q.ans;
       else if (typeof q.gabarito === 'number') correctIdx = q.gabarito;
-      else if (typeof q.answer === 'string' && /^[a-d]$/i.test(q.answer)) {
-        correctIdx = q.answer.toUpperCase().charCodeAt(0) - 65;
+      else if (typeof q.answer === 'string' && /^[a-e]$/i.test(q.answer.trim())) {
+        correctIdx = q.answer.trim().toUpperCase().charCodeAt(0) - 65;
       }
       if (correctIdx < 0 || correctIdx >= rawOpts.length) return;
 
@@ -1205,7 +1206,6 @@
       if (Number.isFinite(officialReadiness)) avgReadiness = clamp(Math.round(officialReadiness), 0, 100);
     } catch (_) {}
 
-    // Identifica lição prioritária (menor prontidão com questões ou não lida)
     const sortedWeak = lessons.slice().sort((a, b) => {
       if (a.total > 0 && b.total > 0) return (a.acc ?? 0) - (b.acc ?? 0);
       if (a.total > 0 && b.total === 0) return (a.acc ?? 0) < 75 ? -1 : 1;
@@ -1263,7 +1263,6 @@
       };
     }
 
-    // Plano Express de 5 minutos (3 micro-ações clicáveis)
     const expressSteps = [
       {
         id: 'read',
@@ -1315,13 +1314,15 @@
     const meta = $('#metaThemeColor') || $('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', found.meta);
 
+    // FIX v3.0.5: atualiza #themeSelect sem acionar syncThemeSwatches em duplicidade
     const sel = $('#themeSelect');
     if (sel && sel.value !== found.id) {
       sel.value = found.id;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      syncThemeSwatches(found.id);
     }
 
-    syncThemeSwatches(found.id);
     if (!silent) showToast(`Tema: ${found.full}`);
   }
 
@@ -1438,13 +1439,11 @@
     const norm = normalizeAtlasId(atlasId);
     goToTab('estudo', true);
 
-    // Procura botão na subrail (ou alias estudos-parte)
     const btn = $(`#tab-estudo .subrail [data-atlas="${norm}"]`)
       || (norm === 'estudos-aparte' ? $('#tab-estudo .subrail [data-atlas="estudos-parte"]') : null);
     if (btn) {
       btn.click();
     } else {
-      // Fallback direto nos panes
       $$('#tab-estudo .atlas-pane').forEach((pane) => {
         const match = pane.id === `atlas-${norm}` || (norm === 'estudos-aparte' && pane.id === 'atlas-estudos-parte');
         pane.classList.toggle('hidden', !match);
@@ -1533,7 +1532,6 @@
       if (homeSection) {
         homeSection.classList.remove('hidden');
         homeSection.classList.remove('is-entering');
-        // Force reflow para reiniciar a entrada suave
         void homeSection.offsetWidth;
         homeSection.classList.add('is-entering');
       }
@@ -1690,8 +1688,8 @@
     if (!homeSection) buildHomeContainer();
     if (!homeSection) return;
 
+    // FIX v3.0.5: renderHome() permanece apenas de leitura (sem gravar localStorage no rAF)
     const state = readAppState();
-    syncActivityFromState(state);
     const c = buildCoachSummary(state);
     const curTheme = getCurrentTheme();
     const verse = getDailyVerse();
@@ -1704,7 +1702,6 @@
     const week = getLast7Days(c.goal);
     const heat = heatmapOpen ? getLast28Days(c.goal) : [];
 
-    // Título e texto dinâmico da contagem regressiva
     let topRightPill = `<button type="button" class="hn-pill is-gold is-btn" data-hn-action="plano">Nív. ${c.xp.level} • ${esc(c.xp.rank)}</button>`;
     if (c.countdown) {
       const cdTxt = c.countdown.days > 0
@@ -2025,7 +2022,6 @@
       </button>
     `).join('');
 
-    // Usa o pai real do #main-content; não presume que seja a primeira .wrap.
     const main = $('#main-content');
     if (main && main.parentNode) {
       main.parentNode.insertBefore(bottomNav, main);
@@ -2033,7 +2029,6 @@
       document.body.appendChild(bottomNav);
     }
 
-    // Só oculta a navegação legada depois de confirmar a inserção da nova barra.
     if (legacyDock && bottomNav.isConnected) {
       legacyDock.classList.add('hn-hidden-legacy');
     }
@@ -2164,7 +2159,6 @@
       else if (act === 'account') $('#btnAccount')?.click();
     });
 
-    // Gesto de arrastar para baixo no mobile fecha a sheet
     let startY = 0;
     let deltaY = 0;
     let dragging = false;
@@ -2215,7 +2209,7 @@
 
   function openSheet(mode) {
     if (!sheetBackdrop) buildSheet();
-    lastFocusedEl = document.activeElement;
+    sheetLastFocus = document.activeElement;
     const state = readAppState();
 
     if (mode === 'study') {
@@ -2283,14 +2277,12 @@
     $('#hnSheetClose', sheetBackdrop)?.focus({ preventScroll: true });
   }
 
-  function closeSheet() {
+  function closeSheet(skipRestoreFocus) {
     if (!sheetBackdrop || !sheetBackdrop.classList.contains('is-open')) return;
     sheetBackdrop.classList.remove('is-open');
     sheetBackdrop.setAttribute('aria-hidden', 'true');
     syncModalScrollLock();
-    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
-      lastFocusedEl.focus({ preventScroll: true });
-    }
+    if (!skipRestoreFocus) restoreFocus(sheetLastFocus);
   }
 
   /* ==================== FLASHCARDS LIMPOS & SWIPE TOUCH ==================== */
@@ -2311,7 +2303,6 @@
     const okBtn = $('#btnFcOk');
     if (!stage || !fcCard || !failBtn || !hardBtn || !okBtn) return;
 
-    // Cria botão "Mostrar resposta" + wrapper .hn-srs-row apenas uma vez
     let revealBtn = $('#hnFcRevealBtn');
     let srsRow = $('#hnSrsRow');
     if (!srsRow) {
@@ -2334,12 +2325,10 @@
       srsRow.parentNode.insertBefore(revealBtn, srsRow);
     }
 
-    // Observa virada do card (compatível com clique, espaço e app.js)
     if (!fcCardObs) {
       fcCardObs = new MutationObserver(() => updateFlashRevealState());
       fcCardObs.observe(fcCard, { attributes: true, attributeFilter: ['class'] });
 
-      // Gestos swipe touch no mobile (Esquerda = Errei | Direita = Lembrei)
       let startX = 0;
       let startY = 0;
       fcCard.addEventListener('touchstart', (ev) => {
@@ -2458,7 +2447,7 @@
     buildBlitzModal();
     stopBlitzTimer();
     if (defaultMode && BLITZ_MODES.some((m) => m.id === defaultMode)) blitzState.mode = defaultMode;
-    lastFocusedEl = document.activeElement;
+    blitzLastFocus = document.activeElement;
     renderBlitzLobby();
     blitzBackdrop.classList.add('is-open');
     blitzBackdrop.setAttribute('aria-hidden', 'false');
@@ -2474,9 +2463,7 @@
     blitzBackdrop.setAttribute('aria-hidden', 'true');
     syncModalScrollLock();
     scheduleRefresh();
-    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
-      lastFocusedEl.focus({ preventScroll: true });
-    }
+    restoreFocus(blitzLastFocus);
   }
 
   function stopBlitzTimer() {
@@ -2671,7 +2658,6 @@
     const elapsedSec = Math.max(1, Math.round((Date.now() - blitzState.startedAt) / 1000));
     const acc = blitzState.total > 0 ? Math.round((blitzState.hits / blitzState.total) * 100) : 0;
 
-    // Atualiza ofensiva e histórico de sessões
     recordDayActivity(blitzState.total, readAppState());
     logSession({
       kind: `blitz-${blitzState.mode}`,
@@ -2859,8 +2845,14 @@
 
   function openCommandPalette() {
     buildCommandPalette();
-    closeSheet();
-    lastFocusedEl = document.activeElement;
+    // FIX v3.0.5: se a sheet estava aberta, preserva o foco original dela em vez de capturar o botão oculto
+    const wasSheetOpen = Boolean(sheetBackdrop?.classList.contains('is-open'));
+    if (wasSheetOpen) {
+      cmdLastFocus = sheetLastFocus || null;
+      closeSheet(true);
+    } else {
+      cmdLastFocus = document.activeElement;
+    }
     cmdState.open = true;
     cmdState.query = '';
     cmdState.activeIndex = 0;
@@ -2879,9 +2871,7 @@
     cmdBackdrop.classList.remove('is-open');
     cmdBackdrop.setAttribute('aria-hidden', 'true');
     syncModalScrollLock();
-    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
-      lastFocusedEl.focus({ preventScroll: true });
-    }
+    restoreFocus(cmdLastFocus);
   }
 
   /* ==================== OBSERVERS & EVENTOS GLOBAIS ==================== */
@@ -2903,7 +2893,6 @@
     $$('.atlas-pane', tabEstudo).forEach(attachAtlasPaneObserver);
     atlasClassObs?.observe(tabEstudo, { attributes: true, attributeFilter: ['class'] });
 
-    // Captura panes criados dinamicamente depois (ex.: estudos-aparte.js)
     if (!atlasHostObs) {
       atlasHostObs = new MutationObserver((muts) => {
         let found = false;
@@ -2927,7 +2916,6 @@
   }
 
   function bindGlobalEvents() {
-    // Atalhos de teclado: Ctrl+K (Command Palette), Esc (fechar modais), 1/2/3 (Flashcards)
     document.addEventListener('keydown', (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
         ev.preventDefault();
@@ -2949,7 +2937,6 @@
       }
     });
 
-    // Sincroniza cliques nos botões hero, temas, modos do Quiz e backup
     document.addEventListener('click', (ev) => {
       const heroPill = ev.target.closest('[data-hn-hero]');
       if (heroPill) {
@@ -2970,8 +2957,6 @@
         applyTheme(themePill.dataset.hnTheme);
         return;
       }
-      // O backup só é marcado após confirmação real do módulo exportador.
-      // O exportador deve disparar altar:backup-success ou chamar markBackupDone().
       if (ev.target.closest('#btnCopyBackup, #btnExport')) return;
       if (ev.target.closest('#tab-quiz [data-qmode], #fcCard, #btnFcFail, #btnFcHard, #btnFcOk, #btnFcNext, #btnFcPrev')) {
         window.setTimeout(() => {
@@ -2988,7 +2973,6 @@
       }
     });
 
-    // Atualiza swatches quando #themeSelect ou #dailyGoalSelect mudam
     document.addEventListener('change', (ev) => {
       const id = ev.target?.id;
       if (id === 'themeSelect') syncThemeSwatches(ev.target.value);
@@ -3003,7 +2987,7 @@
       if (ev.key === MAIN_STORAGE_KEY || ev.key === DAYS_KEY || ev.key === EP_DONE_KEY) scheduleRefresh();
     });
 
-    // Atualiza contagem silenciosamente a cada 6s quando usuário está no Quiz/Prova
+    if (quizSyncTimer) window.clearInterval(quizSyncTimer);
     quizSyncTimer = window.setInterval(() => {
       if (document.hidden) return;
       if (currentTab === 'quiz' || currentTab === 'prova' || currentTab === 'hoje') {
@@ -3034,7 +3018,8 @@
 
   /* ==================== INICIALIZAÇÃO ==================== */
   function observeExternalTabChanges() {
-    const observer = new MutationObserver(() => {
+    if (externalTabObs) externalTabObs.disconnect();
+    externalTabObs = new MutationObserver(() => {
       if (ignoringObserver) return;
       const visible = ORIGINAL_TABS.find((id) => {
         const section = $(`#tab-${id}`);
@@ -3051,8 +3036,32 @@
     });
     ORIGINAL_TABS.forEach((id) => {
       const section = $(`#tab-${id}`);
-      if (section) observer.observe(section, { attributes: true, attributeFilter: ['class'] });
+      if (section) externalTabObs.observe(section, { attributes: true, attributeFilter: ['class'] });
     });
+  }
+
+  function destroyTimer() {
+    stopBlitzTimer();
+    if (quizSyncTimer) {
+      window.clearInterval(quizSyncTimer);
+      quizSyncTimer = null;
+    }
+    if (atlasClassObs) {
+      atlasClassObs.disconnect();
+      atlasClassObs = null;
+    }
+    if (atlasHostObs) {
+      atlasHostObs.disconnect();
+      atlasHostObs = null;
+    }
+    if (fcCardObs) {
+      fcCardObs.disconnect();
+      fcCardObs = null;
+    }
+    if (externalTabObs) {
+      externalTabObs.disconnect();
+      externalTabObs = null;
+    }
   }
 
   function init() {
@@ -3069,24 +3078,20 @@
       heatmapOpen = prefs.heatmapOpen;
       noteOpen = prefs.noteOpen;
 
-      // Aplica sincronia inicial do tema e metadados
       syncThemeSwatches();
       updateMoreBadge();
       syncActivityFromState(readAppState());
 
-      // Se não houver hash específico, inicia em "Hoje"
       if (!handleHashNavigation()) {
         goToTab('hoje', true);
       }
 
-      // Re-sincroniza após scripts posteriores (extras-v23, estudos-aparte, modulos-pro)
       window.setTimeout(() => {
         observeStudyArea();
         scheduleRefresh();
       }, 220);
     } catch (err) {
       console.error('[hoje-nav] Falha ao inicializar:', err);
-      // Mantém a navegação antiga disponível caso qualquer etapa da inicialização falhe.
       $('#nav-dock')?.classList.remove('hn-hidden-legacy');
     }
   }
@@ -3115,10 +3120,7 @@
     getStats: () => buildCoachSummary(readAppState()),
     getPins,
     getSessions: getSessionLogs,
-    destroyTimer: () => {
-      stopBlitzTimer();
-      window.clearInterval(quizSyncTimer);
-    }
+    destroyTimer
   };
 
   // API legada preservada para app.js, extras e módulos externos da v2.9.2.
