@@ -1,11 +1,11 @@
 /* =====================================================================
- * Arena do Altar v3.4.0 — Service Worker Offline-First
+ * Arena do Altar v3.4.1 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
- * Atualizações v3.4.0:
- *   - Inclui ./js/consulta-rapida.js e ./js/cola-erros.js (faltavam no cache!)
- *   - Inclui ./css/ui-upgrade-v34.css e ./js/ui-upgrade-v34.js
+ * Atualizações v3.4.1:
+ *   - Inclui ./css/correcoes-ui-v341.css
+ *   - Mantém ./js/consulta-rapida.js, ./js/cola-erros.js e ./js/ui-upgrade-v34.js
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.4.0';
+const SW_VERSION = 'arena-do-altar-v3.4.1';
 
 const PRECACHE_ASSETS = [
   './',
@@ -20,6 +20,7 @@ const PRECACHE_ASSETS = [
   './css/estudos-aparte.css',
   './css/modulos-pro.css',
   './css/ui-upgrade-v34.css',
+  './css/correcoes-ui-v341.css',
   './js/utils.js',
   './js/dados-altar.js',
   './js/questoes.js',
