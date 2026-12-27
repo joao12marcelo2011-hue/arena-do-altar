@@ -1,5 +1,5 @@
 /* =====================================================================
- * Arena do Altar v3.0.1 — Navegação "Hoje", Dock 5 Abas & UI Polida
+ * Arena do Altar v3.0.5 — Navegação "Hoje", Dock 5 Abas & UI Polida
  * Arquivo: ./css/hoje-nav.css
  * Compatível com: dark (Safira) | light (Pergaminho) | emerald | oled
  * 100% offline-first • CSP-safe • Sem URLs externas • Mobile-first
@@ -2115,7 +2115,7 @@ body.is-real-exam #hnSheetBackdrop {
 }
 
 /* =====================================================================
- * 12. COMPATIBILIDADE VISUAL — COMPONENTES AINDA GERADOS PELO JS v3.0.1
+ * 22. COMPATIBILIDADE VISUAL — COMPONENTES GERADOS PELO JS v3.0.x
  * Consolidação dos estilos que existiam na folha v2.9.2 e continuam
  * sendo utilizados pela navegação/JS atual. Reestilizados com tokens v3.
  * ===================================================================== */
@@ -2344,4 +2344,41 @@ body.is-real-exam #hnSheetBackdrop {
   #hnAtlasHeader {
     display: none !important;
   }
+}
+
+/* =====================================================================
+ * 23. AJUSTES v3.0.5 — HERO PILLS & ALINHAMENTO CSP-SAFE
+ * ===================================================================== */
+button.hero-pill-info {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform var(--hn-t-fast) var(--hn-ease),
+    border-color var(--hn-t-fast) var(--hn-ease),
+    background var(--hn-t-fast) var(--hn-ease),
+    color var(--hn-t-fast) var(--hn-ease);
+}
+
+button.hero-pill-info:hover {
+  border-color: var(--gold-bright, #E8C96A);
+  color: var(--gold-bright, #E8C96A);
+  background: var(--gold-bg, rgba(201, 162, 63, 0.14));
+}
+
+button.hero-pill-info:active {
+  transform: scale(0.96);
+}
+
+button.hero-pill-info:focus-visible {
+  outline: var(--hn-focus-ring);
+  outline-offset: var(--hn-focus-offset);
+}
+
+/* Garante contraste nítido no tema Pergaminho Claro */
+[data-theme="light"] button.hero-pill-info:hover {
+  border-color: #7A5A0A;
+  color: #7A5A0A;
+  background: rgba(166, 126, 22, 0.14);
 }
