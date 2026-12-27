@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v3.2.3 — Service Worker Offline-First
+ * Arena do Altar v2.9.5 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.2.3';
+const SW_VERSION = 'arena-do-altar-v2.9.5';
 
 const PRECACHE_ASSETS = [
   './',
@@ -37,12 +37,11 @@ const PRECACHE_ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
-  /* Novas pastas autônomas (sem tocar no app.js) */
-  './modulos/vespera/index.html',
+  './jogos/lacunas/index.html',
+  './jogos/referencias/index.html',
   './modulos/banca/index.html',
   './modulos/leitura/index.html',
-  './jogos/referencias/index.html',
-  './jogos/lacunas/index.html'
+  './modulos/vespera/index.html'
 ];
 
 self.addEventListener('install', (event) => {
@@ -89,6 +88,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
@@ -96,6 +96,7 @@ self.addEventListener('fetch', (event) => {
     req.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('/');
+
   const isCodeOrData =
     url.pathname.endsWith('.json') ||
     url.pathname.endsWith('.css') ||
