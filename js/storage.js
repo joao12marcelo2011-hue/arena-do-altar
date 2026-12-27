@@ -11,6 +11,7 @@
  * - Limite correct <= total em sanitizeExamHistory
  * - Proteção contra datas futuras absurdas em sanitizeStudyDays (+1 dia fuso)
  * - Normalização de cardId/qid e proteção de tipos em save/isFlashXpEligible/updateSrs
+ * Ajuste XP: LEVEL_THRESHOLDS reduzidos em 20% para subida de nível mais fluida
  * ===================================================================== */
 (function () {
   'use strict';
@@ -21,15 +22,15 @@
 
   const LEVEL_THRESHOLDS = [
     0,     // Nível 1: Iniciante do Altar
-    250,   // Nível 2: Ouvinte Fiel
-    650,   // Nível 3: Estudante da Lei
-    1250,  // Nível 4: Levita em Treino
-    2100,  // Nível 5: Escriba Fiel
-    3200,  // Nível 6: Guardião da Aliança
-    4600,  // Nível 7: Mestre das Ofertas
-    6400,  // Nível 8: Doutor da Palavra
-    8600,  // Nível 9: Sacerdote do Estudo
-    11500  // Nível 10: Campeão do Altar
+    200,   // Nível 2: Ouvinte Fiel (antes: 250)
+    520,   // Nível 3: Estudante da Lei (antes: 650)
+    1000,  // Nível 4: Levita em Treino (antes: 1250)
+    1680,  // Nível 5: Escriba Fiel (antes: 2100)
+    2560,  // Nível 6: Guardião da Aliança (antes: 3200)
+    3680,  // Nível 7: Mestre das Ofertas (antes: 4600)
+    5120,  // Nível 8: Doutor da Palavra (antes: 6400)
+    6880,  // Nível 9: Sacerdote do Estudo (antes: 8600)
+    9200   // Nível 10: Campeão do Altar (antes: 11500)
   ];
 
   const RANKS = [
