@@ -1,8 +1,8 @@
 /* =====================================================================
- * Arena do Altar v3.3.2 — Service Worker Offline-First
+ * Arena do Altar v2.9.5 — Service Worker Offline-First
  * Arquivo: ./sw.js (colocar na RAIZ do projeto, junto do index.html)
  * ===================================================================== */
-const SW_VERSION = 'arena-do-altar-v3.3.2.1';
+const SW_VERSION = 'arena-do-altar-v2.9.5';
 
 const PRECACHE_ASSETS = [
   './',
@@ -33,9 +33,6 @@ const PRECACHE_ASSETS = [
   './js/estudos-aparte.js',
   './js/modulos-pro.js',
   './js/tutorial.js',
-  './js/alertas-treino.js',
-  './js/pwa-checklist.js',
-  './js/retorno-padrao.js',
   './data/midia-altar.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -47,18 +44,6 @@ const PRECACHE_ASSETS = [
   './modulos/vespera/index.html'
 ];
 
-function cleanCacheKey(requestOrUrl) {
-  try {
-    const raw = typeof requestOrUrl === 'string' ? requestOrUrl : requestOrUrl.url;
-    const u = new URL(raw, self.location.origin);
-    u.search = '';
-    u.hash = '';
-    return u.href;
-  } catch (_) {
-    return requestOrUrl;
-  }
-}
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SW_VERSION).then(async (cache) => {
@@ -67,7 +52,7 @@ self.addEventListener('install', (event) => {
           try {
             const resp = await fetch(new Request(url, { cache: 'reload' }));
             if (resp && resp.ok) {
-              await cache.put(cleanCacheKey(url), resp);
+              await cache.put(url, resp);
             }
           } catch (_) {
             /* ignora asset temporariamente inacessível */
@@ -107,8 +92,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const cacheKey = cleanCacheKey(req);
-
   const isHtml =
     req.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
@@ -116,7 +99,6 @@ self.addEventListener('fetch', (event) => {
 
   const isCodeOrData =
     url.pathname.endsWith('.json') ||
-    url.pathname.endsWith('.webmanifest') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.js');
 
@@ -130,12 +112,12 @@ self.addEventListener('fetch', (event) => {
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            caches.open(SW_VERSION).then((c) => c.put(cacheKey, copy));
+            caches.open(SW_VERSION).then((c) => c.put(req, copy));
           }
           return resp;
         })
         .catch(() =>
-          caches.match(cacheKey, { ignoreSearch: true }).then((cached) => {
+          caches.match(req, { ignoreSearch: true }).then((cached) => {
             if (cached) return cached;
             if (isHtml) {
               return caches.match('./index.html', { ignoreSearch: true }).then(
@@ -150,12 +132,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(cacheKey, { ignoreSearch: true }).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req)
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            caches.open(SW_VERSION).then((c) => c.put(cacheKey, copy));
+            caches.open(SW_VERSION).then((c) => c.put(req, copy));
           }
           return resp;
         })
